@@ -2,16 +2,38 @@
    SYSTEMINFO.JS — Modal de Novidades e Versão do Sistema
    ------------------------------------------------------------
    Gerencia a abertura e fechamento do modal com o resumo de
-   funcionalidades e melhorias do sistema (v2.5.0), bem como
-   o badge/indicador de novidades não lidas.
+   funcionalidades e melhorias do sistema (v2.6.0), navegação
+   no histórico de versões e o badge/indicador de novidades.
    ============================================================ */
 
-const CURRENT_VERSION = '2.5.0';
+export const CURRENT_VERSION = '2.6.0';
 const STORAGE_KEY = 'punk_seen_version';
 
 let modalEl = null;
 let btnEl = null;
 let dotEl = null;
+
+/**
+ * Seleciona e exibe uma aba de versão específica no modal.
+ * @param {string} targetVersion - Código da versão (ex.: 'v260', 'v250', 'v240').
+ */
+export function selectTab(targetVersion = 'v260') {
+  if (!modalEl) return;
+  const tabButtons = modalEl.querySelectorAll('[data-system-info-tab]');
+  const panels = modalEl.querySelectorAll('.system-info-version-panel');
+
+  tabButtons.forEach((btn) => {
+    const isActive = btn.dataset.systemInfoTab === targetVersion;
+    btn.classList.toggle('is-active', isActive);
+    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  });
+
+  panels.forEach((panel) => {
+    const isActive = panel.id === `panelVersion-${targetVersion}`;
+    panel.classList.toggle('is-active', isActive);
+    panel.hidden = !isActive;
+  });
+}
 
 export function init() {
   modalEl = document.getElementById('modalSystemInfo');
@@ -25,6 +47,15 @@ export function init() {
   if (seenVersion !== CURRENT_VERSION && dotEl) {
     dotEl.classList.add('has-unread');
   }
+
+  // Alternância de abas de versões
+  const tabButtons = modalEl.querySelectorAll('[data-system-info-tab]');
+  tabButtons.forEach((tabBtn) => {
+    tabBtn.addEventListener('click', () => {
+      const targetVersion = tabBtn.dataset.systemInfoTab;
+      selectTab(targetVersion);
+    });
+  });
 
   // Abrir modal ao clicar no botão da versão
   btnEl.addEventListener('click', openModal);
@@ -44,6 +75,7 @@ export function init() {
 
 export function openModal() {
   if (!modalEl) return;
+  selectTab('v260');
   modalEl.classList.add('open');
 
   // Marca a versão como visualizada
@@ -57,3 +89,4 @@ export function closeModal() {
   if (!modalEl) return;
   modalEl.classList.remove('open');
 }
+

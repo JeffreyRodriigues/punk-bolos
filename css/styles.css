@@ -5611,6 +5611,54 @@ html.dark .badge-purple {
   line-height: 1.4;
 }
 
+.system-info-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.system-info-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.system-info-tab:hover {
+  background-color: var(--color-surface-2, var(--color-border));
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+.system-info-tab.is-active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(230, 0, 102, 0.25);
+}
+
+.system-info-version-panel {
+  display: none;
+}
+
+.system-info-version-panel.is-active {
+  display: block;
+}
+
 .system-info-body {
   padding: 16px 20px;
   max-height: 70vh;
@@ -5670,6 +5718,16 @@ html.dark .badge-purple {
 .tag-cardapio {
   background-color: rgba(168, 85, 247, 0.15);
   color: #a855f7;
+}
+
+.tag-pedidos {
+  background-color: rgba(230, 0, 102, 0.15);
+  color: var(--color-primary);
+}
+
+.tag-compras {
+  background-color: rgba(14, 165, 233, 0.15);
+  color: #0ea5e9;
 }
 
 .release-card-title {

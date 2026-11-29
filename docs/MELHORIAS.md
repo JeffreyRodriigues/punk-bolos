@@ -401,6 +401,20 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
 - **Compilação CSS & Cache-Buster:**
   - CSS inline sincronizado via node tools/build-css.js e cache-buster atualizado para app.js?v=58.
 
+### 54. Release v2.6.0 — Modo Fornada em Lote, Atalhos na Tabela de Estoque e Central de Histórico de Novidades
+- **Produção em Lote & Modo Fornada (estoque.js, estoqueView.js, index.html, css/styles.css):**
+  - Implementada a função pura buildBatchProductions para geração e validação de registros de produção em lote com data, observações e identificadores únicos.
+  - Modal "Registrar Fornada (Lote)" (#fornadaModal) com visualização em grade dos itens do catálogo, filtros rápidos de categoria (.fornada-cat-pill), busca instantânea, steppers ergonômicos e atalhos rápidos (+5, +10, +12) para apontar fornadas completas em 1 único clique.
+  - Atalhos instantâneos na tabela de saldo de estoque: botões compactos +1, +5, +10 na linha de cada produto para registrar produção no dia sem abrir modal.
+- **Sincronização em Tempo Real & Cozinha (realtime.js, index.html, test/realtime.test.js):**
+  - Integração nativa com Supabase WebSockets (Phoenix Channels) escutando eventos de INSERT, UPDATE e DELETE na tabela de pedidos com autenticação RLS.
+  - Alerta sonoro de comanda sintetizado localmente via Web Audio API com 2 tons harmônicos puros e controle de som ativado/desativado.
+  - Destaque visual pulsante na esteira da cozinha para novos pedidos recebidos em tempo real.
+- **Central de Novidades & Histórico de Versões (systemInfo.js, index.html, css/styles.css):**
+  - Modal de Novidades (#modalSystemInfo) modernizado com abas de navegação no histórico de versões (v2.6.0, v2.5.0 e v2.4.0).
+  - Preservação integral do histórico das versões anteriores para consulta contínua da equipe.
+  - Atualização da versão do sistema para v2.6.0 na barra lateral e acionamento inteligente do badge de novidades não lidas (#versionDot).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

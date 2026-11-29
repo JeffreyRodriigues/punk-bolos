@@ -39,6 +39,16 @@
     grid-template-columns: 1fr;
   }
 
+  .system-info-tabs {
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  .system-info-tab {
+    padding: 5px 12px;
+    font-size: 0.78rem;
+  }
+
   .app-layout {
     display: block;
     min-height: auto;

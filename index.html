@@ -146,6 +146,7 @@
 
 
 
+
 <!-- CSS_INLINE:START -->
 
 <style>
@@ -5850,6 +5851,54 @@ html.dark .badge-purple {
   line-height: 1.4;
 }
 
+.system-info-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.system-info-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.system-info-tab:hover {
+  background-color: var(--color-surface-2, var(--color-border));
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+.system-info-tab.is-active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(230, 0, 102, 0.25);
+}
+
+.system-info-version-panel {
+  display: none;
+}
+
+.system-info-version-panel.is-active {
+  display: block;
+}
+
 .system-info-body {
   padding: 16px 20px;
   max-height: 70vh;
@@ -5909,6 +5958,16 @@ html.dark .badge-purple {
 .tag-cardapio {
   background-color: rgba(168, 85, 247, 0.15);
   color: #a855f7;
+}
+
+.tag-pedidos {
+  background-color: rgba(230, 0, 102, 0.15);
+  color: var(--color-primary);
+}
+
+.tag-compras {
+  background-color: rgba(14, 165, 233, 0.15);
+  color: #0ea5e9;
 }
 
 .release-card-title {
@@ -6418,6 +6477,16 @@ html.dark .badge-purple {
 
   .release-grid {
     grid-template-columns: 1fr;
+  }
+
+  .system-info-tabs {
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  .system-info-tab {
+    padding: 5px 12px;
+    font-size: 0.78rem;
   }
 
   .app-layout {
@@ -7168,6 +7237,7 @@ html.dark .badge-purple {
 
 
 
+
   <!-- Fonte Quicksand: preconnect + carga assíncrona (não bloqueia o LCP) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -7317,7 +7387,7 @@ html.dark .badge-purple {
       <div class="nav-footer">
         <button id="btnSystemInfo" class="nav-version-btn" type="button" title="Ver versão e novidades do sistema" aria-label="Ver versão e novidades do sistema">
           <div class="nav-version-info">
-            <span class="version-tag">v2.5.0</span>
+            <span class="version-tag">v2.6.0</span>
             <span class="version-label">Novidades</span>
           </div>
           <span class="version-dot" id="versionDot"></span>
@@ -9778,64 +9848,186 @@ html.dark .badge-purple {
       <div class="modal-header system-info-header">
         <div class="system-info-header-content">
           <div class="system-info-badge-row">
-            <span class="badge badge-version">v2.5.0</span>
+            <span class="badge badge-version">v2.6.0</span>
             <span class="badge badge-status-prod">Ambiente Atual</span>
           </div>
           <h2 id="systemInfoTitle" class="system-info-title">Novidades do Sistema Punk Bolos</h2>
-          <p class="system-info-subtitle">Confira as últimas melhorias, ferramentas e otimizações implementadas para a sua equipe.</p>
+          <p class="system-info-subtitle">Confira as últimas melhorias, ferramentas e o histórico de evolução do sistema.</p>
+          <div class="system-info-tabs" id="systemInfoTabs" role="tablist" aria-label="Histórico de versões">
+            <button type="button" class="system-info-tab is-active" data-system-info-tab="v260" role="tab" aria-selected="true">v2.6.0 (Atual)</button>
+            <button type="button" class="system-info-tab" data-system-info-tab="v250" role="tab" aria-selected="false">v2.5.0</button>
+            <button type="button" class="system-info-tab" data-system-info-tab="v240" role="tab" aria-selected="false">v2.4.0</button>
+          </div>
         </div>
         <button type="button" class="modal-close" data-close-modal aria-label="Fechar">✕</button>
       </div>
 
       <div class="modal-body system-info-body">
-        <div class="release-grid">
-          <!-- Card 1: Precificação & Ficha Técnica Profissional -->
-          <div class="release-card">
-            <div class="release-card-header">
-              <span class="release-category-tag tag-precificacao">Precificação Profissional</span>
-              <h3 class="release-card-title">DRE Sebrae, Preço Alvo & Alertas</h3>
+        <!-- Painel v2.6.0 (Atual) -->
+        <div class="system-info-version-panel is-active" id="panelVersion-v260" role="tabpanel">
+          <div class="release-grid">
+            <!-- Card 1: Produção em Lote & Fornada Rápida -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-producao">Produção & Cozinha</span>
+                <h3 class="release-card-title">Modo Fornada em Lote & Atalhos na Tabela</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Registrar Fornada (Lote):</strong> Novo modal dedicado com visualização em grade, steppers ergonômicos e atalhos rápidos (+5, +10, +12) para apontar uma fornada inteira em 1 clique.</li>
+                <li><strong>Atalhos Instantâneos na Tabela:</strong> Botões de adição direta (+1, +5, +10) na linha de cada produto para registrar produção no mesmo instante sem abrir modal.</li>
+                <li><strong>Filtros e Pílulas Ergonômicas:</strong> Busca em tempo real e alternador rápido por categoria com destaque visual nos itens apontados.</li>
+              </ul>
             </div>
-            <ul class="release-list">
-              <li><strong>Formação de Preço via Markup Divisor:</strong> Demonstrativo completo DRE com Margem de Contribuição Sebrae, custos variáveis (insumos + embalagens) e despesas de taxas de cartão/impostos.</li>
-              <li><strong>Preço Alvo / Fixar Preço:</strong> Campo inteligente que permite fixar o preço de venda pretendido e calcula a margem líquida automaticamente.</li>
-              <li><strong>Alerta de Custo Zero:</strong> Sinalização imediata caso algum ingrediente esteja sem compra cadastrada no estoque.</li>
-            </ul>
-          </div>
 
-          <!-- Card 2: Dashboard & Indicadores de Equilíbrio -->
-          <div class="release-card">
-            <div class="release-card-header">
-              <span class="release-category-tag tag-producao">Dashboard Gerencial</span>
-              <h3 class="release-card-title">Ponto de Equilíbrio & Categorias</h3>
+            <!-- Card 2: Tempo Real & Cozinha -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-pedidos">Comandas em Tempo Real</span>
+                <h3 class="release-card-title">WebSockets & Alerta Sonoro de Cozinha</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Sincronização Instantânea (WebSockets):</strong> Conexão nativa via Phoenix Channels (Supabase Realtime) autenticada com RLS para receber novos pedidos e atualizações ao vivo sem recarregar a página.</li>
+                <li><strong>Alerta Sonoro de Comanda (Web Audio API):</strong> Sinal sonoro de cozinha com osciladores puros sintetizados localmente no navegador (zero latência, 100% offline).</li>
+                <li><strong>Destaque Visual Pulsante:</strong> Novos pedidos recebem animação pulsante na esteira da cozinha para chamar a atenção da equipe imediatamente.</li>
+              </ul>
             </div>
-            <ul class="release-list">
-              <li><strong>Metas & Fechamento de Mês:</strong> Indicador inteligente de Ponto de Equilíbrio mensal e diário com status de Meta Atingida (excedente) ou Não Atingido em meses encerrados.</li>
-              <li><strong>Suporte a Docinhos e Bolos Naked:</strong> Visualização e filtros rápidos de desempenho por categoria expandidos para 4 frentes (Fatias, Punkitos, Bolos e Docinhos).</li>
-            </ul>
-          </div>
 
-          <!-- Card 3: Produção & Estoque do Dia -->
-          <div class="release-card">
-            <div class="release-card-header">
-              <span class="release-category-tag tag-clientes">Produção & Cozinha</span>
-              <h3 class="release-card-title">Apontamento Inteligente & Histórico</h3>
+            <!-- Card 3: Compras & Nuvem -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-compras">Gestão de Compras</span>
+                <h3 class="release-card-title">Compras na Nuvem & Leitor com IA</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Persistência em Nuvem (Supabase REST):</strong> Módulo de compras em lote sincronizado automaticamente na nuvem com chave única e migração progressiva.</li>
+                <li><strong>Atualização Atômica de Estoque:</strong> Ao salvar a compra, o estoque físico de cada insumo e o histórico de compras são atualizados automaticamente para a precificação.</li>
+                <li><strong>Leitor de Notas Fiscais com IA:</strong> Captura e leitura inteligente de cupons fiscais via Google Gemini Vision e arquivos XML de NF-e/NFC-e.</li>
+              </ul>
             </div>
-            <ul class="release-list">
-              <li><strong>Modal Dedicado de Produção:</strong> Registro rápido de fornadas e lotes com data, histórico auditável e sincronização automática com o cardápio.</li>
-              <li><strong>Resumo da Cozinha:</strong> Comanda consolidada de bolos e encomendas do dia pronta para conferência e impressão.</li>
-            </ul>
-          </div>
 
-          <!-- Card 4: Cardápio Digital Público & Fidelidade -->
-          <div class="release-card">
-            <div class="release-card-header">
-              <span class="release-category-tag tag-cardapio">Cardápio & Fidelidade</span>
-              <h3 class="release-card-title">Cartão Fidelidade & Busca de CEP</h3>
+            <!-- Card 4: Pedidos & Operação -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-clientes">Pedidos & Usabilidade</span>
+                <h3 class="release-card-title">Novo Pedido Modernizado & Visão do Dia</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Modal "Novo Pedido" Ergonômico:</strong> Seleção dinâmica com steppers de quantidade, atalho rápido para cliente Balcão e rodapé fixo.</li>
+                <li><strong>Painel "Visão do Dia":</strong> Widget no topo do Dashboard com foco imediato na rotina da cozinha (encomendas de hoje, pronta entrega e alertas de reposição).</li>
+                <li><strong>Termômetro de Ponto de Equilíbrio:</strong> Indicador financeiro consolidado do faturamento necessário para cobrir custos e metas.</li>
+              </ul>
             </div>
-            <ul class="release-list">
-              <li><strong>Programa de Selos Fidelidade:</strong> Acompanhamento transparente de pedidos acumulados com recompensa automática a cada 10 compras.</li>
-              <li><strong>Checkout com CEP Automático:</strong> Preenchimento ágil de endereço via ViaCEP com validação de taxas de entrega e envio direto ao WhatsApp.</li>
-            </ul>
+          </div>
+        </div>
+
+        <!-- Painel v2.5.0 -->
+        <div class="system-info-version-panel" id="panelVersion-v250" role="tabpanel" hidden>
+          <div class="release-grid">
+            <!-- Card 1: Precificação & Ficha Técnica Profissional -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-precificacao">Precificação Profissional</span>
+                <h3 class="release-card-title">DRE Sebrae, Preço Alvo & Alertas</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Formação de Preço via Markup Divisor:</strong> Demonstrativo completo DRE com Margem de Contribuição Sebrae, custos variáveis (insumos + embalagens) e despesas de taxas de cartão/impostos.</li>
+                <li><strong>Preço Alvo / Fixar Preço:</strong> Campo inteligente que permite fixar o preço de venda pretendido e calcula a margem líquida automaticamente.</li>
+                <li><strong>Alerta de Custo Zero:</strong> Sinalização imediata caso algum ingrediente esteja sem compra cadastrada no estoque.</li>
+              </ul>
+            </div>
+
+            <!-- Card 2: Dashboard & Indicadores de Equilíbrio -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-producao">Dashboard Gerencial</span>
+                <h3 class="release-card-title">Ponto de Equilíbrio & Categorias</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Metas & Fechamento de Mês:</strong> Indicador inteligente de Ponto de Equilíbrio mensal e diário com status de Meta Atingida (excedente) ou Não Atingido em meses encerrados.</li>
+                <li><strong>Suporte a Docinhos e Bolos Naked:</strong> Visualização e filtros rápidos de desempenho por categoria expandidos para 4 frentes (Fatias, Punkitos, Bolos e Docinhos).</li>
+              </ul>
+            </div>
+
+            <!-- Card 3: Produção & Estoque do Dia -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-clientes">Produção & Cozinha</span>
+                <h3 class="release-card-title">Apontamento Inteligente & Histórico</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Modal Dedicado de Produção:</strong> Registro rápido de fornadas e lotes com data, histórico auditável e sincronização automática com o cardápio.</li>
+                <li><strong>Resumo da Cozinha:</strong> Comanda consolidada de bolos e encomendas do dia pronta para conferência e impressão.</li>
+              </ul>
+            </div>
+
+            <!-- Card 4: Cardápio Digital Público & Fidelidade -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-cardapio">Cardápio & Fidelidade</span>
+                <h3 class="release-card-title">Cartão Fidelidade & Busca de CEP</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Programa de Selos Fidelidade:</strong> Acompanhamento transparente de pedidos acumulados com recompensa automática a cada 10 compras.</li>
+                <li><strong>Checkout com CEP Automático:</strong> Preenchimento ágil de endereço via ViaCEP com validação de taxas de entrega e envio direto ao WhatsApp.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel v2.4.0 -->
+        <div class="system-info-version-panel" id="panelVersion-v240" role="tabpanel" hidden>
+          <div class="release-grid">
+            <!-- Card 1: Dashboard Gerencial 360° -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-producao">Dashboard 360°</span>
+                <h3 class="release-card-title">Canais de Entrega & Meios de Pagamento</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Gráficos Donut de Distribuição:</strong> Participação de canais de entrega (Retirada, Entrega Própria, Uber Flash) e meios de pagamento (PIX, Cartão, Dinheiro).</li>
+                <li><strong>Métricas de Lucratividade:</strong> Subtítulo com Margem Média (%) e CMV Médio (%) (Custo da Mercadoria Vendida).</li>
+                <li><strong>Ranking de Docinhos:</strong> 4ª coluna de ranking de sabores dedicada a Docinhos no grid inferior.</li>
+              </ul>
+            </div>
+
+            <!-- Card 2: Catálogo de Produtos -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-cardapio">Catálogo & Vitrine</span>
+                <h3 class="release-card-title">Filtros Rápidos, Busca & Paginação</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Pílulas de Categoria com Contadores:</strong> Navegação rápida por Fatias, Punkitos, Bolos, Docinhos, Decorações e Adicionais.</li>
+                <li><strong>Busca Instantânea por Sabor:</strong> Filtro em tempo real por nome, sabor e detalhes do produto.</li>
+                <li><strong>Paginação Consistente:</strong> Grade e tabela padronizadas com 12 itens por página e rolagem suave.</li>
+              </ul>
+            </div>
+
+            <!-- Card 3: Gestão de Pedidos -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-pedidos">Fluxo de Cozinha</span>
+                <h3 class="release-card-title">Cards Compactos & Detalhes Expansíveis</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Cards Compactos Inteligentes:</strong> Resumo formatado com link direto para WhatsApp e ação rápida de concluir comanda.</li>
+                <li><strong>Painel de Detalhes Expansíveis:</strong> Exibição completa de itens, endereço, observações e ações de gestão sob demanda.</li>
+                <li><strong>Pílulas Interativas por Status:</strong> Filtros com contadores dinâmicos (Pendentes, Em Produção, Embalados, Concluídos).</li>
+              </ul>
+            </div>
+
+            <!-- Card 4: Inventário & Reposição -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-precificacao">Inventário & Reposição</span>
+                <h3 class="release-card-title">Lista de Compras Atacadista & IDs</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Lista de Compras Automática:</strong> Modal consolidado de compras para atacadista com cálculo de estoque de segurança (2x mínimo).</li>
+                <li><strong>Ações Rápidas de Compartilhamento:</strong> Botões instantâneos "Copiar p/ WhatsApp" e "Imprimir Lista" para prancheta física.</li>
+                <li><strong>IDs Sequenciais:</strong> Padronização com códigos de rastreabilidade (PIN0001, PBA0001).</li>
+              </ul>
+            </div>
           </div>
         </div>
 
@@ -9921,6 +10113,6 @@ html.dark .badge-purple {
   <script src="js/vendor/chart.umd.min.js?v=12" defer></script>
 
   <!-- Módulos ES6. app.js é o ponto de entrada que integra todos os módulos. -->
-  <script type="module" src="js/app.js?v=79"></script>
+  <script type="module" src="js/app.js?v=80"></script>
 </body>
 </html>
