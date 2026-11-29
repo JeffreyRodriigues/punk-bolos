@@ -179,14 +179,18 @@ export function quantityByType(items) {
 }
 
 /**
- * Valor total do pedido: soma dos itens; 0 quando a forma de pagamento
- * é Cortesia (pedido grátis).
+ * Valor total do pedido: soma dos itens menos o desconto; 0 quando a forma de pagamento
+ * é Cortesia (pedido grátis) ou quando o desconto iguala/supera o subtotal.
  * @param {Array<Object>} items - Itens do pedido.
  * @param {string} pagamento - Forma de pagamento.
+ * @param {number} [desconto=0] - Desconto em reais (R$).
  * @returns {number} Valor total arredondado para 2 casas (0 em cortesia).
  */
-export function orderTotalValue(items, pagamento) {
-  return isCortesia(pagamento) ? 0 : totalValue(items);
+export function orderTotalValue(items, pagamento, desconto = 0) {
+  if (isCortesia(pagamento)) return 0;
+  const subtotal = totalValue(items);
+  const desc = Math.max(0, Number(desconto) || 0);
+  return Math.max(0, Math.round((subtotal - desc) * 100) / 100);
 }
 
 /**
@@ -197,6 +201,7 @@ export function orderTotalValue(items, pagamento) {
  */
 export function createOrder(data, numero) {
   const items = normalizeItems(data.itens);
+  const desconto = Math.max(0, Math.round((Number(data.desconto) || 0) * 100) / 100);
 
   return {
     id: generateId(),
@@ -207,7 +212,8 @@ export function createOrder(data, numero) {
     itens: items,
     // Agregados calculados (para o dashboard e listas)
     quantidade: totalQuantity(items),
-    valorTotal: orderTotalValue(items, data.pagamento),
+    desconto,
+    valorTotal: orderTotalValue(items, data.pagamento, desconto),
     status: data.status || 'Pendente',
     pagamento: data.pagamento || 'PIX',
     entrega: data.entrega || 'Retirada',
@@ -233,6 +239,7 @@ export function duplicateOrder(order, numero) {
         cliente: order.cliente,
         contato: order.contato,
         itens: (order.itens || []).map((item) => ({ ...item })),
+        desconto: order.desconto || 0,
         status: 'Pendente',
         pagamento: order.pagamento,
         entrega: order.entrega,
@@ -269,6 +276,13 @@ export function validateOrder(data) {
       errors.itens = 'Selecione o produto em cada item.';
     } else if (items.some((item) => item.quantidade <= 0 || item.valorUnitario < 0)) {
       errors.itens = 'Quantidade deve ser maior que zero e valor não negativo.';
+    }
+  }
+
+  if (data.desconto !== undefined && data.desconto !== '' && data.desconto !== null) {
+    const desc = Number(data.desconto);
+    if (Number.isNaN(desc) || desc < 0) {
+      errors.desconto = 'O desconto não pode ser negativo.';
     }
   }
 

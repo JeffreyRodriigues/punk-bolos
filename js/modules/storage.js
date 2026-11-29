@@ -193,7 +193,10 @@ function migrateOrder(order) {
   if (legacy.consomeEstoque == null) {
     legacy.consomeEstoque = false;
   }
-  legacy.itens = items;
+  const allItens = Array.isArray(items) ? items : [];
+  const meta = allItens.find((i) => i && i._meta) || {};
+  legacy.desconto = legacy.desconto != null ? (Number(legacy.desconto) || 0) : (Number(meta.desconto) || 0);
+  legacy.itens = allItens.filter((i) => !i || !i._meta);
   return legacy;
 }
 
@@ -451,13 +454,15 @@ function readLocalCustomers() {
 
 /** Pedido (app) → linha do banco. */
 function toOrderRow(order) {
+  const rawItens = Array.isArray(order.itens) ? order.itens.filter((i) => !i || !i._meta) : [];
+  const metaObj = order.desconto > 0 ? [{ _meta: true, desconto: Number(order.desconto) }] : [];
   return {
     id: order.id,
     numero: order.numero,
     data: order.data || null,
     cliente: order.cliente || '',
     contato: order.contato || '',
-    itens: Array.isArray(order.itens) ? order.itens : [],
+    itens: [...rawItens, ...metaObj],
     quantidade: Number(order.quantidade) || 0,
     valor_total: Number(order.valorTotal) || 0,
     status: order.status || 'Pendente',
@@ -470,14 +475,20 @@ function toOrderRow(order) {
 
 /** Linha do banco → pedido (app). */
 function fromOrderRow(row) {
+  const allItens = Array.isArray(row.itens) ? row.itens : [];
+  const meta = allItens.find((i) => i && i._meta) || {};
+  const itens = allItens.filter((i) => !i || !i._meta);
+  const desconto = meta.desconto != null ? Number(meta.desconto) : (row.desconto != null ? Number(row.desconto) : 0);
+
   return {
     id: row.id,
     numero: Number(row.numero) || 0,
     data: row.data || '',
     cliente: row.cliente || '',
     contato: row.contato || '',
-    itens: Array.isArray(row.itens) ? row.itens : [],
+    itens: itens,
     quantidade: Number(row.quantidade) || 0,
+    desconto: desconto,
     valorTotal: Number(row.valor_total) || 0,
     status: row.status || 'Pendente',
     pagamento: row.pagamento || 'PIX',

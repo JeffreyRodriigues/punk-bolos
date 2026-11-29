@@ -422,6 +422,14 @@ function createCard(o) {
     headerBadges.appendChild(cortesiaBadge);
   }
 
+  if (o.desconto > 0 && !order.isCortesia(o.pagamento)) {
+    const descBadge = document.createElement('span');
+    descBadge.className = 'badge order-discount-pill';
+    descBadge.title = `Desconto de ${formatCurrency(o.desconto)}`;
+    descBadge.textContent = `Desc. -${formatCurrency(o.desconto)}`;
+    headerBadges.appendChild(descBadge);
+  }
+
   const headerTotal = document.createElement('span');
   headerTotal.className = 'order-header-total';
   headerTotal.textContent = formatCurrency(o.valorTotal);
@@ -652,6 +660,14 @@ function createCard(o) {
   const totalWrap = document.createElement('div');
   totalWrap.className = 'order-total-wrap';
 
+  if (o.desconto > 0 && !order.isCortesia(o.pagamento)) {
+    const subVal = (Number(o.valorTotal) || 0) + (Number(o.desconto) || 0);
+    const subDesc = document.createElement('span');
+    subDesc.className = 'order-subtotal-hint';
+    subDesc.textContent = `Sub: ${formatCurrency(subVal)} | Desc: -${formatCurrency(o.desconto)}`;
+    totalWrap.appendChild(subDesc);
+  }
+
   const totalLabel = document.createElement('span');
   totalLabel.className = 'order-total-label';
   totalLabel.textContent = 'Valor Total';
@@ -776,6 +792,13 @@ export function printOrders(ordersList = []) {
 
           <div class="print-ticket-footer">
             <div><strong>Pagamento:</strong> ${o.pagamento || 'PIX'}</div>
+            ${
+              o.desconto > 0 && !order.isCortesia(o.pagamento)
+                ? `<div style="font-size: 0.85rem; color: #444; margin-top: 4px;">
+                     Subtotal: ${formatCurrency((Number(o.valorTotal) || 0) + (Number(o.desconto) || 0))} | Desconto: -${formatCurrency(o.desconto)}
+                   </div>`
+                : ''
+            }
             <div class="print-ticket-total">TOTAL: ${formatCurrency(o.valorTotal)}</div>
           </div>
         </div>

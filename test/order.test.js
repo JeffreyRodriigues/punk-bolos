@@ -229,3 +229,84 @@ test('validateOrder: quantidade 0', () => {
   assert.equal(r.valid, false);
   assert.ok(r.errors.itens);
 });
+
+test('orderTotalValue: desconta valor em reais do subtotal', () => {
+  const items = [{ quantidade: 2, valorUnitario: 25 }]; // 50
+  assert.equal(order.orderTotalValue(items, 'PIX', 10), 40);
+  assert.equal(order.orderTotalValue(items, 'PIX', 15.5), 34.5);
+});
+
+test('orderTotalValue: desconto igual ou maior que subtotal resulta em zero', () => {
+  const items = [{ quantidade: 1, valorUnitario: 30 }];
+  assert.equal(order.orderTotalValue(items, 'PIX', 30), 0);
+  assert.equal(order.orderTotalValue(items, 'PIX', 50), 0);
+});
+
+test('orderTotalValue: pagamento Cortesia sempre zera mesmo com desconto', () => {
+  const items = [{ quantidade: 2, valorUnitario: 20 }];
+  assert.equal(order.orderTotalValue(items, 'Cortesia', 10), 0);
+});
+
+test('createOrder: persiste desconto informado e calcula valorTotal líquido', () => {
+  const p = order.createOrder(
+    {
+      cliente: 'João',
+      data: '2026-11-29',
+      itens: [{ tipoProduto: 'Punkitos', quantidade: 3, valorUnitario: 6 }], // 18
+      desconto: 5,
+    },
+    1020
+  );
+  assert.equal(p.desconto, 5);
+  assert.equal(p.valorTotal, 13);
+});
+
+test('createOrder: default de desconto é 0 quando omitido', () => {
+  const p = order.createOrder(
+    {
+      cliente: 'João',
+      data: '2026-11-29',
+      itens: [{ tipoProduto: 'Fatia', quantidade: 1, valorUnitario: 20 }],
+    },
+    1021
+  );
+  assert.equal(p.desconto, 0);
+  assert.equal(p.valorTotal, 20);
+});
+
+test('duplicateOrder: preserva o valor de desconto no novo pedido', () => {
+  const original = order.createOrder(
+    {
+      cliente: 'Ana',
+      data: '2026-11-29',
+      itens: [{ tipoProduto: 'Docinho', quantidade: 10, valorUnitario: 4 }], // 40
+      desconto: 10,
+    },
+    1022
+  );
+  const duplicado = order.duplicateOrder(original, 1023);
+  assert.equal(duplicado.numero, 1023);
+  assert.equal(duplicado.desconto, 10);
+  assert.equal(duplicado.valorTotal, 30);
+});
+
+test('validateOrder: rejeita desconto negativo', () => {
+  const r = order.validateOrder({
+    data: '2026-08-08',
+    cliente: 'Maria',
+    itens: [{ tipoProduto: 'Fatia', quantidade: 1, valorUnitario: 10 }],
+    desconto: -5,
+  });
+  assert.equal(r.valid, false);
+  assert.ok(r.errors.desconto);
+});
+
+test('validateOrder: aceita desconto válido ou zerado', () => {
+  const r = order.validateOrder({
+    data: '2026-08-08',
+    cliente: 'Maria',
+    itens: [{ tipoProduto: 'Fatia', quantidade: 1, valorUnitario: 10 }],
+    desconto: 5,
+  });
+  assert.equal(r.valid, true);
+});

@@ -406,10 +406,18 @@ export function gerarMensagemPedido(order) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  const subtotal = (Number(order.valorTotal) || 0) + (Number(order.desconto) || 0);
+  const subtotalStr = subtotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const descontoStr = (Number(order.desconto) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const isCortesia = String(order.pagamento || '') === 'Cortesia';
+  const descontoLinha = order.desconto > 0 && !isCortesia
+    ? `Subtotal: ${subtotalStr}\nDesconto: - ${descontoStr}\n`
+    : '';
+
   const formaPagamento = order.pagamento ? ` (está marcado como ${order.pagamento})` : '';
   const entregaStr = order.entrega ? `\nEntrega: ${order.entrega}` : '';
 
-  return `Olá ${cliente}! Tudo bem?\n\nSobre o seu pedido #${order.numero} da Punk Bolos:\n\n${itensList || '1 x Pedido Especial'}\n\nTotal ${valorTotalStr}${entregaStr}\n\nVocê confirma os itens do seu pedido? Qual seria a melhor forma de pagamento para você${formaPagamento}?`;
+  return `Olá ${cliente}! Tudo bem?\n\nSobre o seu pedido #${order.numero} da Punk Bolos:\n\n${itensList || '1 x Pedido Especial'}\n\n${descontoLinha}Total ${valorTotalStr}${entregaStr}\n\nVocê confirma os itens do seu pedido? Qual seria a melhor forma de pagamento para você${formaPagamento}?`;
 }
 
 /**

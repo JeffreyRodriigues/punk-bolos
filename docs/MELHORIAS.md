@@ -413,7 +413,25 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
 - **Central de Novidades & Histórico de Versões (systemInfo.js, index.html, css/styles.css):**
   - Modal de Novidades (#modalSystemInfo) modernizado com abas de navegação no histórico de versões (v2.6.0, v2.5.0 e v2.4.0).
   - Preservação integral do histórico das versões anteriores para consulta contínua da equipe.
-  - Atualização da versão do sistema para v2.6.0 na barra lateral e acionamento inteligente do badge de novidades não lidas (#versionDot).
+### 55. Campo de Desconto (R$) em Pedidos com Recálculo Dinâmico e Discriminação Visual
+- **Regras de Negócio e Cálculo Líquido (`order.js`, `test/order.test.js`):**
+  - Atualizada a função pura `orderTotalValue(items, pagamento, desconto)` para abater o desconto em reais do subtotal dos itens.
+  - Regra de proteção: total mínimo delimitado em R$ 0,00 (impede totais negativos caso o desconto supere o subtotal) e total zerado quando a forma de pagamento for *Cortesia*.
+  - `createOrder` e `duplicateOrder` preservam o atributo `desconto`, normalizado com precisão de 2 casas decimais.
+  - `validateOrder` valida se o desconto é não-negativo.
+  - 8 novos testes unitários automatizados cobrindo todos os fluxos de desconto (parcial, total, cortesia, duplicação e validação).
+- **Interface e Experiência do Usuário (`index.html`, `orderForm.js`, `orderList.js`, `css/styles.css`, `css/responsive.css`):**
+  - Campo "Desconto (R$)" com prefixo visual "R$" no modal de pedidos (`#orderModal`), disponível tanto para novos pedidos quanto para edição.
+  - Recálculo instantâneo (`recalcTotal`) enquanto o usuário digita: exibe Subtotal dos itens, tag de desconto (`- R$ X,XX`) e Total do Pedido líquido.
+  - Cards de pedidos em modo Grade exibem pílula destacada `.order-discount-pill` quando há desconto aplicado (`Desc. -R$ X,XX`).
+  - Modo Lista exibe linha de apoio `.order-subtotal-hint` com Subtotal e Desconto.
+  - Impressão de comanda/recibo (`printOrders`) discrimina Subtotal, Desconto e Total a pagar.
+- **Integração CRM & WhatsApp (`customerService.js`, `test/customer.test.js`):**
+  - Função `gerarMensagemPedido` atualizada para discriminar Subtotal e Desconto antes do Total na mensagem de confirmação para o cliente.
+- **Persistência Segura (`storage.js`):**
+  - Suporte a persistência retrocompatível no LocalStorage e no payload do Supabase através de metadados embutidos nos itens do pedido.
+- **Compilação CSS & Cache-Buster:**
+  - CSS inline compilado via `node tools/build-css.js` e cache-buster atualizado para `app.js?v=81`.
 
 ---
 

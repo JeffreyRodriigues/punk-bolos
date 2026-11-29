@@ -600,9 +600,24 @@
   }
 
   .order-modal-total-box {
-    flex-direction: row;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+  }
+
+  .order-modal-subtotal-line {
+    display: flex;
     justify-content: space-between;
     align-items: center;
+    width: 100%;
+  }
+
+  .order-modal-total-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
   }
 
   .order-modal-actions {

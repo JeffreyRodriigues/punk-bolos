@@ -473,6 +473,8 @@ export function openNew(prefill = {}) {
   document.getElementById('field-status').value = 'Pendente';
   document.getElementById('field-pagamento').value = 'PIX';
   document.getElementById('field-entrega').value = 'Retirada';
+  const descEl = document.getElementById('field-desconto');
+  if (descEl) descEl.value = '';
 
   if (prefill.cliente) {
     document.getElementById('field-cliente').value = prefill.cliente;
@@ -495,7 +497,7 @@ export function openNew(prefill = {}) {
   itemsContainer.innerHTML = '';
   const disponiveis = estoque.produtosDisponiveis(product.getProducts());
   addItemRow({ tipoProduto: defaultItemType(disponiveis.length > 0 ? disponiveis : product.getProducts(), order.PRODUCT_TYPES) });
-  totalEl.textContent = formatCurrency(0);
+  recalcTotal();
 
   titleEl.textContent = 'Novo Pedido';
   openModal();
@@ -521,6 +523,8 @@ export function openEdit(orderToEdit) {
   document.getElementById('field-pagamento').value = order.normalizePaymentMethod(orderToEdit.pagamento);
   document.getElementById('field-entrega').value = order.normalizeDeliveryMethod(orderToEdit.entrega);
   document.getElementById('field-observacoes').value = orderToEdit.observacoes || '';
+  const editDescEl = document.getElementById('field-desconto');
+  if (editDescEl) editDescEl.value = orderToEdit.desconto ? Number(orderToEdit.desconto) : '';
 
   updateLoyaltyHint(orderToEdit.cliente || '');
 
@@ -584,6 +588,7 @@ function saveDraft() {
     pagamento: document.getElementById('field-pagamento').value,
     entrega: document.getElementById('field-entrega').value,
     observacoes: document.getElementById('field-observacoes').value,
+    desconto: document.getElementById('field-desconto') ? document.getElementById('field-desconto').value : '',
     rows,
   };
 }
@@ -619,6 +624,8 @@ export function restorePending() {
   document.getElementById('field-pagamento').value = d.pagamento || 'PIX';
   document.getElementById('field-entrega').value = d.entrega || 'Retirada';
   document.getElementById('field-observacoes').value = d.observacoes || '';
+  const draftDescEl = document.getElementById('field-desconto');
+  if (draftDescEl) draftDescEl.value = d.desconto || '';
 
   itemsContainer.innerHTML = '';
   if (d.rows.length === 0) {
@@ -635,18 +642,39 @@ export function restorePending() {
 
   titleEl.textContent = d.id ? 'Editar Pedido' : 'Novo Pedido';
   openModal();
+  recalcTotal();
   return true;
 }
 
 /* ---------- Cálculo do total ---------- */
 
 /**
- * Recalcula e exibe o Valor Total somando todas as linhas de item.
+ * Recalcula e exibe o Valor Total somando todas as linhas de item e subtraindo o desconto.
  * Pedidos com pagamento CORTESIA ficam com valor R$ 0,00.
  */
 function recalcTotal() {
   const pagamento = document.getElementById('field-pagamento').value;
-  totalEl.textContent = formatCurrency(order.orderTotalValue(readItems(), pagamento));
+  const descInput = document.getElementById('field-desconto');
+  const descontoVal = descInput ? Math.max(0, Number(descInput.value) || 0) : 0;
+  const items = readItems();
+  const subtotal = order.totalValue(items);
+  const total = order.orderTotalValue(items, pagamento, descontoVal);
+
+  const subtotalRow = document.getElementById('orderSubtotalRow');
+  const subtotalValEl = document.getElementById('field-subtotal-val');
+  const descTagEl = document.getElementById('field-desconto-tag');
+
+  if (subtotalRow && subtotalValEl && descTagEl) {
+    if (descontoVal > 0 && !order.isCortesia(pagamento)) {
+      subtotalRow.hidden = false;
+      subtotalValEl.textContent = formatCurrency(subtotal);
+      descTagEl.textContent = `- ${formatCurrency(descontoVal)}`;
+    } else {
+      subtotalRow.hidden = true;
+    }
+  }
+
+  totalEl.textContent = formatCurrency(total);
 }
 
 /* ---------- Validação ---------- */
@@ -690,11 +718,13 @@ function showErrors(errors) {
  * @returns {Object} Dados brutos do formulário.
  */
 function readFormData() {
+  const descInput = document.getElementById('field-desconto');
   return {
     data: document.getElementById('field-data').value,
     cliente: document.getElementById('field-cliente').value,
     contato: document.getElementById('field-contato').value,
     itens: readItems(),
+    desconto: descInput ? Math.max(0, Number(descInput.value) || 0) : 0,
     status: document.getElementById('field-status').value,
     pagamento: document.getElementById('field-pagamento').value,
     entrega: document.getElementById('field-entrega').value,
@@ -908,6 +938,13 @@ if (btnQuickBalcao) {
 // (wrapper: captura o callback atual, não o valor no momento do bind)
 if (createProductBtn) {
   createProductBtn.addEventListener('click', () => onCreateProduct());
+}
+
+// Recálculo dinâmico ao digitar desconto
+const fieldDesconto = document.getElementById('field-desconto');
+if (fieldDesconto) {
+  fieldDesconto.addEventListener('input', recalcTotal);
+  fieldDesconto.addEventListener('change', recalcTotal);
 }
 
 // Submit do formulário

@@ -151,6 +151,21 @@ test('gerarMensagemPedido — gera resumo completo de itens, valor total e pedid
   assert.ok(msg.includes('Você confirma os itens do seu pedido?'));
 });
 
+test('gerarMensagemPedido — inclui subtotal e desconto quando desconto > 0', () => {
+  const orderComDesconto = {
+    numero: 1093,
+    cliente: 'Ana Clara',
+    valorTotal: 85.0,
+    desconto: 15.0,
+    pagamento: 'PIX',
+    itens: [{ tipoProduto: 'Fatia', sabor: 'Cenoura', quantidade: 5, valorUnitario: 20 }],
+  };
+  const msg = customerService.gerarMensagemPedido(orderComDesconto);
+  assert.ok(msg.includes('Subtotal: 100,00'));
+  assert.ok(msg.includes('Desconto: - 15,00'));
+  assert.ok(msg.includes('Total 85,00'));
+});
+
 test('obterHistoricoCliente e extrairSaborFavorito — agrega pedidos, LTV, ticket médio e sabor favorito', () => {
   const orders = [
     {

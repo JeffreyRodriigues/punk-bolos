@@ -147,6 +147,7 @@
 
 
 
+
 <!-- CSS_INLINE:START -->
 
 <style>
@@ -2149,6 +2150,66 @@ body.modal-open {
 .order-modal-total-box {
   display: flex;
   flex-direction: column;
+}
+
+.order-modal-subtotal-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
+.order-discount-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.order-modal-total-line {
+  display: flex;
+  flex-direction: column;
+}
+
+.order-discount-pill {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-weight: 700;
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.order-subtotal-hint {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
+.input-with-prefix {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-with-prefix .input-prefix {
+  position: absolute;
+  left: 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.input-with-prefix input {
+  padding-left: 38px;
+  width: 100%;
 }
 
 .order-modal-total-lbl {
@@ -7040,9 +7101,24 @@ html.dark .badge-purple {
   }
 
   .order-modal-total-box {
-    flex-direction: row;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+  }
+
+  .order-modal-subtotal-line {
+    display: flex;
     justify-content: space-between;
     align-items: center;
+    width: 100%;
+  }
+
+  .order-modal-total-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
   }
 
   .order-modal-actions {
@@ -7105,6 +7181,7 @@ html.dark .badge-purple {
 
 </style>
 <!-- CSS_INLINE:END -->
+
 
 
 
@@ -8787,6 +8864,16 @@ html.dark .badge-purple {
                 </select>
               </div>
 
+              <!-- Desconto do Pedido -->
+              <div class="form-field form-field-full">
+                <label for="field-desconto">Desconto (R$)</label>
+                <div class="input-with-prefix">
+                  <span class="input-prefix">R$</span>
+                  <input type="number" id="field-desconto" min="0" step="0.01" placeholder="0,00" inputmode="decimal">
+                </div>
+                <span class="error-hint" id="error-desconto"></span>
+              </div>
+
               <!-- Observações -->
               <div class="form-field form-field-full">
                 <label for="field-observacoes">Observações</label>
@@ -8799,8 +8886,14 @@ html.dark .badge-purple {
         <!-- Barra Inferior Fixa com Totalizador em Destaque -->
         <div class="modal-footer order-modal-footer">
           <div class="order-modal-total-box">
-            <span class="order-modal-total-lbl">Total do Pedido</span>
-            <strong id="field-valor-total" class="order-modal-total-val">R$ 0,00</strong>
+            <div class="order-modal-subtotal-line" id="orderSubtotalRow" hidden>
+              <span>Subtotal: <strong id="field-subtotal-val">R$ 0,00</strong></span>
+              <span class="order-discount-badge" id="field-desconto-tag">- R$ 0,00</span>
+            </div>
+            <div class="order-modal-total-line">
+              <span class="order-modal-total-lbl">Total do Pedido</span>
+              <strong id="field-valor-total" class="order-modal-total-val">R$ 0,00</strong>
+            </div>
           </div>
           <div class="order-modal-actions">
             <button type="button" class="btn btn-ghost" data-close-modal>Cancelar</button>
@@ -10113,6 +10206,6 @@ html.dark .badge-purple {
   <script src="js/vendor/chart.umd.min.js?v=12" defer></script>
 
   <!-- Módulos ES6. app.js é o ponto de entrada que integra todos os módulos. -->
-  <script type="module" src="js/app.js?v=80"></script>
+  <script type="module" src="js/app.js?v=81"></script>
 </body>
 </html>
