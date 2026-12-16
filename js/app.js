@@ -332,6 +332,7 @@ function init() {
   });
 
   // Precificação: após salvar/usar preço, re-renderiza e reflete no catálogo
+  pricingView.setOpenFinancialHandler(() => navigate('financeiro'));
   pricingView.setChangeListener(() => {
     invalidateViews(['precificacao', 'produtos', 'orders', 'dashboard']);
   });
@@ -393,6 +394,9 @@ function init() {
 
   // Inicializa tela de Gestão Financeira e Metas
   financialView.init();
+  financialView.setChangeListener(() => {
+    invalidateViews(['precificacao', 'produtos', 'dashboard']);
+  });
 
   // Inicializa modal de Lista de Compras Automática (Atacadista)
   shoppingList.init();

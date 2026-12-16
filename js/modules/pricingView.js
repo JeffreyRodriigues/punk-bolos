@@ -16,6 +16,7 @@ import * as pricing from './pricing.js';
 import * as base from './base.js';
 import * as inventory from './inventory.js';
 import * as costSettings from './costSettings.js';
+import * as brandConfig from './brandConfig.js';
 import { openExcelImportModal } from './excelModal.js';
 import { showToast } from './toast.js';
 import { formatCurrency } from '../utils/money.js';
@@ -23,6 +24,38 @@ import { sortKey } from '../utils/describe.js';
 
 /** Callback disparado após salvar/alterar precificação (setado por app.js). */
 let onChange = () => {};
+
+/** Callback para navegar até a aba Financeiro quando ela estiver ativa. */
+let onOpenFinancial = null;
+
+/**
+ * Registra o handler de navegação para a aba Financeiro.
+ * @param {Function} cb
+ */
+export function setOpenFinancialHandler(cb) {
+  onOpenFinancial = cb;
+  updateCostSettingsButtonMode();
+}
+
+/**
+ * Atualiza rótulo/tooltip do botão de parâmetros de custo conforme a aba Financeiro esteja ativa.
+ */
+function updateCostSettingsButtonMode() {
+  const btn = document.getElementById('btnOpenCostSettings');
+  if (!btn) return;
+  const finEnabled = brandConfig.canAccessView(
+    storage.getCurrentUserRole(),
+    storage.getBrandSettings(),
+    'financeiro'
+  );
+  if (finEnabled && typeof onOpenFinancial === 'function') {
+    btn.textContent = 'Custos no Financeiro';
+    btn.title = 'Editar custos fixos, mão de obra e taxas na aba Financeiro';
+  } else {
+    btn.textContent = 'Parâmetros de Custo';
+    btn.title = 'Configurar custos fixos, mão de obra e taxas de venda';
+  }
+}
 
 /**
  * Registra o callback de notificação de mudanças.
@@ -264,6 +297,7 @@ export function renderOverviewTable() {
  * Renderiza a tela de Precificação (seletor de produto + formulário + matriz geral).
  */
 export function render() {
+  updateCostSettingsButtonMode();
   populateTipoFilter();
   populateProdutoSelect();
   renderOverviewTable();
@@ -601,7 +635,7 @@ function renderBaseRows() {
     aviso.style.padding = '8px 0';
     aviso.style.margin = '0';
     aviso.textContent = isEditing
-      ? 'Nenhuma base ou sub-receita vinculada. Clique em "＋ Adicionar Base" ou "Colar Bases do Excel" se esta receita utiliza massas ou recheios prontos.'
+      ? 'Nenhuma base ou sub-receita vinculada. Clique em "＋ Adicionar Base" ou "Colar Bases do Excel" se esta receita utiliza bases, molhos ou sub-receitas prontas.'
       : 'Nenhuma base utilizada nesta receita.';
     wrap.appendChild(aviso);
     updateInsumosSummary();
@@ -1445,7 +1479,19 @@ function initCostSettingsModal() {
     modal.classList.add('open');
   }
 
-  btnOpen.addEventListener('click', openModal);
+  btnOpen.addEventListener('click', () => {
+    const finEnabled = brandConfig.canAccessView(
+      storage.getCurrentUserRole(),
+      storage.getBrandSettings(),
+      'financeiro'
+    );
+    if (finEnabled && typeof onOpenFinancial === 'function') {
+      onOpenFinancial();
+      return;
+    }
+    openModal();
+  });
+  updateCostSettingsButtonMode();
 
   modal.querySelectorAll('[data-close-modal]').forEach((el) => {
     el.addEventListener('click', () => modal.classList.remove('open'));

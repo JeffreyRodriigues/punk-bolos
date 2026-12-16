@@ -364,15 +364,15 @@ function renderAniversariantes(aniversariantes) {
       <div class="birthday-card-body">
         ${
           c.ultimoSabor
-            ? `<span class="birthday-flavor">Último bolo: <strong>${escapeHtml(c.ultimoSabor)}</strong></span>`
-            : `<span class="birthday-flavor">Nenhum bolo registrado ainda</span>`
+            ? `<span class="birthday-flavor">Último pedido: <strong>${escapeHtml(c.ultimoSabor)}</strong></span>`
+            : `<span class="birthday-flavor">Nenhum pedido registrado ainda</span>`
         }
       </div>
       <div class="birthday-card-actions">
         ${
           waLink
             ? `<a href="${waLink}" target="_blank" rel="noopener" class="btn-whatsapp" title="Enviar sugestão no WhatsApp">
-                Sugerir Bolo no WhatsApp
+                Enviar Mensagem no WhatsApp
               </a>`
             : `<span class="text-muted text-sm">Sem WhatsApp cadastrado</span>`
         }
@@ -422,7 +422,7 @@ function renderInativos(inativos) {
         <span>Total gasto: <strong>${formatCurrency(c.totalGasto)}</strong> (${c.totalPedidos} ${c.totalPedidos === 1 ? 'pedido' : 'pedidos'})</span>
         ${
           c.ultimoSabor
-            ? `<span>Último bolo: <strong>${escapeHtml(c.ultimoSabor)}</strong> (${formatDate(c.ultimoPedidoData)})</span>`
+            ? `<span>Último pedido: <strong>${escapeHtml(c.ultimoSabor)}</strong> (${formatDate(c.ultimoPedidoData)})</span>`
             : `<span>Último pedido: ${formatDate(c.ultimoPedidoData)}</span>`
         }
       </div>

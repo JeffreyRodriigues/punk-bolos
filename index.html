@@ -9029,7 +9029,7 @@ html.dark .badge-purple {
           </div>
           <div class="form-grid">
             <div class="form-field">
-              <label for="finProLabore">Pró-Labore do Confeiteiro (R$)</label>
+              <label for="finProLabore">Pró-Labore / Responsável (R$)</label>
               <input type="number" id="finProLabore" min="0" step="50" placeholder="3000,00">
             </div>
             <div class="form-field">
@@ -9081,7 +9081,7 @@ html.dark .badge-purple {
           <div class="financial-card-header">
             <div>
               <h3>Custos Fixos Operacionais (Estrutura)</h3>
-              <p class="financial-card-desc">Despesas fixas que ocorrem todo mês, vendendo bolos ou não.</p>
+              <p class="financial-card-desc">Despesas fixas que ocorrem todo mês, independente do volume de vendas.</p>
             </div>
           </div>
           <div class="form-grid">
@@ -9094,7 +9094,7 @@ html.dark .badge-purple {
               <input type="number" id="finEnergia" min="0" step="5" placeholder="160,00">
             </div>
             <div class="form-field">
-              <label for="finGas">Gás GLP / Forno (R$)</label>
+              <label for="finGas">Gás / Cozinha (R$)</label>
               <input type="number" id="finGas" min="0" step="5" placeholder="130,00">
             </div>
             <div class="form-field">
@@ -9138,8 +9138,8 @@ html.dark .badge-purple {
         <div class="financial-card">
           <div class="financial-card-header">
             <div>
-              <h3>Deduções sobre a Venda & Segurança</h3>
-              <p class="financial-card-desc">Taxas que incidem sobre cada fatia ou bolo vendido.</p>
+              <h3>Deduções sobre a Venda & Lucro Padrão</h3>
+              <p class="financial-card-desc">Taxas que incidem sobre cada venda realizada e margem padrão sugerida na precificação.</p>
             </div>
           </div>
           <div class="form-grid">
@@ -9158,6 +9158,10 @@ html.dark .badge-purple {
             <div class="form-field">
               <label for="finQuebraPct">Quebra Técnica Insumos (%)</label>
               <input type="number" id="finQuebraPct" min="0" step="0.5" placeholder="3,0">
+            </div>
+            <div class="form-field form-field-full">
+              <label for="finLucroPadraoPct">Margem Líquida Padrão na Precificação (%)</label>
+              <input type="number" id="finLucroPadraoPct" min="1" max="89" step="1" placeholder="25,0">
             </div>
           </div>
           <div class="financial-kpi-substrip">
@@ -9178,7 +9182,7 @@ html.dark .badge-purple {
           <div class="financial-card-header">
             <div>
               <h3>Meta de Vendas & Faturamento Alvo</h3>
-              <p class="financial-card-desc">Quanto sua confeitaria planeja faturar por mês (Passo 3 e 7 da planilha).</p>
+              <p class="financial-card-desc">Quanto sua operação planeja faturar por mês.</p>
             </div>
           </div>
           
@@ -9258,7 +9262,7 @@ html.dark .badge-purple {
         <div class="financial-card">
           <div class="financial-card-header">
             <div>
-              <h3>DRE Sintético Projetado da Confeitaria</h3>
+              <h3>DRE Sintético Projetado da Operação</h3>
               <p class="financial-card-desc">Demonstrativo do resultado caso a meta de faturamento seja atingida.</p>
             </div>
           </div>
@@ -9511,7 +9515,7 @@ html.dark .badge-purple {
               <!-- Observações -->
               <div class="form-field form-field-full">
                 <label for="field-observacoes">Observações</label>
-                <textarea id="field-observacoes" rows="2" placeholder="Ex.: Escrever parabéns na tábua, levar troco para 50, etc."></textarea>
+                <textarea id="field-observacoes" rows="2" placeholder="Ex.: Observação de preparo, entrega, levar troco para 50, etc."></textarea>
               </div>
             </div>
           </div>
@@ -9557,7 +9561,7 @@ html.dark .badge-purple {
           <div class="form-grid">
             <div class="form-field form-field-full">
               <label for="field-titulo">Nome / Título do Produto *</label>
-              <input id="field-titulo" type="text" placeholder="Ex.: Fatia de Cenoura com Brigadeiro" autocomplete="off" required>
+              <input id="field-titulo" type="text" placeholder="Ex.: Nome do produto do cardápio" autocomplete="off" required>
               <span class="error-hint" id="error-titulo"></span>
             </div>
 
@@ -9582,7 +9586,7 @@ html.dark .badge-purple {
             </div>
 
             <div class="form-field form-field-full" id="field-tamanho-wrap" hidden>
-              <label for="field-tamanho-produto">Tamanho do Bolo</label>
+              <label for="field-tamanho-produto">Tamanho / Variação</label>
               <select id="field-tamanho-produto">
                 <option value="PP">PP (10 a 12 fatias - 15cm)</option>
                 <option value="P">P (15 a 18 fatias - 17cm)</option>
@@ -10425,7 +10429,7 @@ html.dark .badge-purple {
     <div class="modal-card modal-card-wide cost-settings-card">
       <div class="modal-header">
         <div>
-          <h2 id="costSettingsTitle">Parâmetros de Custos da Confeitaria</h2>
+          <h2 id="costSettingsTitle">Parâmetros de Custos da Operação</h2>
           <p class="view-subtitle" style="font-size: 0.85rem; margin: 2px 0 0 0;">Defina as despesas fixas, equipe e taxas para a formação profissional de preços (SENAC / Sebrae).</p>
         </div>
         <button type="button" class="modal-close" data-close-modal aria-label="Fechar">✕</button>
@@ -10448,7 +10452,7 @@ html.dark .badge-purple {
                   <input type="number" id="costEnergia" min="0" step="5" placeholder="160,00">
                 </div>
                 <div class="form-field">
-                  <label for="costGas">Gás GLP / Forno (R$)</label>
+                  <label for="costGas">Gás / Cozinha (R$)</label>
                   <input type="number" id="costGas" min="0" step="5" placeholder="130,00">
                 </div>
                 <div class="form-field">
@@ -10479,7 +10483,7 @@ html.dark .badge-purple {
               <h3 class="cost-section-title">Mão de Obra & Equipe</h3>
               <div class="form-grid">
                 <div class="form-field">
-                  <label for="costProLabore">Pró-Labore do Confeiteiro (R$)</label>
+                  <label for="costProLabore">Pró-Labore / Responsável (R$)</label>
                   <input type="number" id="costProLabore" min="0" step="50" placeholder="3000,00">
                 </div>
                 <div class="form-field">
@@ -10840,6 +10844,6 @@ html.dark .badge-purple {
   <script src="js/vendor/chart.umd.min.js?v=12" defer></script>
 
   <!-- Módulos ES6. app.js é o ponto de entrada que integra todos os módulos. -->
-  <script type="module" src="js/app.js?v=83"></script>
+  <script type="module" src="js/app.js?v=84"></script>
 </body>
 </html>

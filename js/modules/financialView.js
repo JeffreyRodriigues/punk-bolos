@@ -15,6 +15,17 @@ import * as pricing from './pricing.js';
 import * as dashboardService from './dashboardService.js';
 import { showToast } from './toast.js';
 
+/** Callback disparado após salvar parâmetros financeiros (setado por app.js). */
+let onChange = () => {};
+
+/**
+ * Registra callback para notificar outras telas (ex.: Precificação) ao salvar.
+ * @param {Function} cb
+ */
+export function setChangeListener(cb) {
+  onChange = cb;
+}
+
 /**
  * Formata valor monetário no padrão R$ 0,00.
  * @param {number} value
@@ -66,6 +77,7 @@ export function getFormValues() {
     taxaCartaoMediaPct: getNum('finTaxaCartaoPct', 3.5),
     outrasDeducoesPct: getNum('finOutrasDeducoesPct', 0),
     quebraInsumosPct: getNum('finQuebraPct', 3.0),
+    lucroLiquidoPadraoPct: getNum('finLucroPadraoPct', 25.0),
     faturamentoAlvoMensal: getNum('finFaturamentoAlvo', 10000),
   };
 }
@@ -103,6 +115,7 @@ export function populateInputs(rates) {
   setVal('finTaxaCartaoPct', s.taxaCartaoMediaPct);
   setVal('finOutrasDeducoesPct', s.outrasDeducoesPct);
   setVal('finQuebraPct', s.quebraInsumosPct);
+  setVal('finLucroPadraoPct', s.lucroLiquidoPadraoPct ?? 25.0);
   setVal('finFaturamentoAlvo', s.faturamentoAlvoMensal);
 }
 
@@ -186,7 +199,7 @@ export function updateCalculations() {
       healthBadge.innerHTML = `
         <div>
           <span class="badge" style="background: var(--color-ok-soft); color: var(--color-ok); margin-bottom: 6px; display: inline-block;">Operação Lucrativa</span>
-          <p>Com faturamento de ${formatCurrency(rates.faturamentoAlvoMensal)}, a confeitaria cobre 100% dos custos, paga o pró-labore de ${formatCurrency(rates.proLaboreMensal)} e acumula <strong>${formatCurrency(rates.lucroLiquidoProjetado)} (${rates.margemLucroProjetadaPct.toFixed(1)}%)</strong> de lucro líquido no caixa da empresa.</p>
+          <p>Com faturamento de ${formatCurrency(rates.faturamentoAlvoMensal)}, a empresa cobre 100% dos custos, paga o pró-labore de ${formatCurrency(rates.proLaboreMensal)} e acumula <strong>${formatCurrency(rates.lucroLiquidoProjetado)} (${rates.margemLucroProjetadaPct.toFixed(1)}%)</strong> de lucro líquido no caixa.</p>
         </div>
       `;
     } else if (rates.lucroLiquidoProjetado === 0) {
@@ -202,7 +215,7 @@ export function updateCalculations() {
       healthBadge.innerHTML = `
         <div>
           <span class="badge" style="background: var(--color-danger-soft); color: var(--color-danger); margin-bottom: 6px; display: inline-block;">Meta Abaixo do Equilíbrio</span>
-          <p>Com essa meta de faturamento, a confeitaria fechará com déficit de <strong>${formatCurrency(Math.abs(rates.lucroLiquidoProjetado))}</strong>. Aumente o faturamento alvo para ao menos <strong>${formatCurrency(rates.pontoEquilibrioMensalReais)}</strong> ou reduza custos fixos.</p>
+          <p>Com essa meta de faturamento, a empresa fechará com déficit de <strong>${formatCurrency(Math.abs(rates.lucroLiquidoProjetado))}</strong>. Aumente o faturamento alvo para ao menos <strong>${formatCurrency(rates.pontoEquilibrioMensalReais)}</strong> ou reduza custos fixos.</p>
         </div>
       `;
     }
@@ -340,6 +353,7 @@ export function saveSettings() {
 
   // Retorna para o modo visualização (leitura)
   setEditingMode(false);
+  onChange();
 
   showToast('Parâmetros financeiros salvos com sucesso!', 'success');
 }
@@ -371,6 +385,7 @@ function syncLegacyModal(s) {
   setVal('costImpostoPct', s.impostoVendaPct);
   setVal('costTaxaCartaoPct', s.taxaCartaoMediaPct);
   setVal('costQuebraPct', s.quebraInsumosPct);
+  setVal('costLucroPadraoPct', s.lucroLiquidoPadraoPct ?? 25.0);
 }
 
 /**

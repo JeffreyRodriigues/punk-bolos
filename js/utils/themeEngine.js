@@ -126,7 +126,7 @@ export function applyBrandIdentity(settings) {
   }
 
   // Elementos de nome da marca
-  document.querySelectorAll('.brand, .login-brand, .menu-brand-name, [data-brand-name]').forEach((el) => {
+  document.querySelectorAll('.brand, .login-brand, .login-brand-name, .menu-brand-name, [data-brand-name]').forEach((el) => {
     el.textContent = brandName;
   });
 

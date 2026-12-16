@@ -462,6 +462,15 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
 - **Cache-Busters & Testes:**
   - Cache-busters atualizados (`app.js?v=83`, `cardapio.js?v=29`) e suíte expandida para 289 testes passando.
 
+### 58. Centralização de Parâmetros de Custo no Financeiro e Neutralização de Textos White Label
+- **Fonte Única de Custos (`financialView.js`, `pricingView.js`, `app.js`, `index.html`):**
+  - Campo *Margem Líquida Padrão na Precificação (%)* (`#finLucroPadraoPct`) incorporado à aba **Financeiro** com sincronização automática para Precificação e Produtos ao salvar.
+  - Botão de custos na tela de **Precificação** convertido em atalho inteligente (*Custos no Financeiro*) que navega para a aba Financeiro quando ela está ativa, mantendo o modal de fallback apenas para brands sem o módulo Financeiro habilitado.
+- **Neutralização de Textos White Label (`index.html`, `financialView.js`, `pricingView.js`, `customerView.js`, `themeEngine.js`, `login.html`):**
+  - Removidos termos fixos de confeitaria (confeitaria, confeiteiro, forno, bolo, fatia, tábua, massas/recheios) nos formulários de Financeiro, Parâmetros de Custo, Precificação, Clientes, Pedidos e Produtos.
+  - Corrigido o seletor `.login-brand-name` em `themeEngine.js` para exibir o nome da brand corretamente na tela de login.
+  - Cache-busters atualizados (`app.js?v=84`, `login.js?v=16`) com 289/289 testes passando.
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).
