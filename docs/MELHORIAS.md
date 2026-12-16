@@ -433,6 +433,23 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
 - **Compilação CSS & Cache-Buster:**
   - CSS inline compilado via `node tools/build-css.js` e cache-buster atualizado para `app.js?v=81`.
 
+### 56. Arquitetura White Label, Tela de Configurações Geral e Permissões por Brand (RBAC + Feature Flags)
+- **Banco de Dados & Provisionamento (`supabase/migration_brand_settings.sql`, `supabase/bootstrap_full.sql`):**
+  - Criadas as tabelas `public.brand_settings` (identidade, tema, categorias, servicos) e `public.user_roles` (`super_admin`, `brand_admin`, `operador`), além da view pública `public.vw_brand_public`.
+  - Proteção real no servidor via RLS e trigger `trg_protect_brand_services`, impedindo que perfis diferentes de `super_admin` alterem os serviços contratados da brand.
+  - RPC `upsert_user_role_by_email` para atribuir e gerenciar perfis de usuários do Supabase Auth diretamente pela interface.
+  - Script consolidado e idempotente `bootstrap_full.sql` para provisionar novas bases White Label em uma única execução.
+- **Módulo Puro, Motor Dinâmico e Persistência (`brandConfig.js`, `themeEngine.js`, `supabase.js`, `storage.js`, `test/brandConfig.test.js`):**
+  - Regras puras para defaults 100% compatíveis com a Punk Bolos, 4 presets visuais (*Moderno Pop*, *Minimalista Clean*, *Gourmet Editorial*, *Clássico Artesanal*), 7 fontes Google Fonts, derivação automática de tokens de cor, catálogo de 17 serviços/add-ons, 3 presets de plano e matriz RBAC.
+  - Motor `themeEngine.js` aplicando paleta claro/escuro, tipografia, bordas, cards, logo, nome da marca e visibilidade de abas/add-ons em tempo real no painel admin, login e cardápio público.
+  - 9 novos testes unitários cobrindo toda a lógica pura de White Label e permissões (total de 288 testes passando).
+- **Tela de Configurações Geral e Categorias Dinâmicas (`settingsView.js`, `index.html`, `app.js`, `order.js`, `orderForm.js`, `product.js`, `productForm.js`, `productList.js`, `estoque.js`, `customerService.js`, `orderList.js`, `cardapio.js`, `login.js`):**
+  - Nova view `#view-configuracoes` com 5 sub-abas (*Marca & Identidade*, *Aparência & Design*, *Categorias & Operação*, *Serviços & Permissões*, *Usuários & Acessos*).
+  - Upload de logo otimizada em Base64 (Canvas até 360px) ou URL pública, preview ao vivo de design e controle de acesso nas rotas (`navigate`).
+  - Categorias de produto desacopladas nos cadastros, pedidos, filtros e regras de estoque sob encomenda.
+- **Compilação CSS & Cache-Buster:**
+  - CSS inline compilado via `node tools/build-css.js` e cache-busters atualizados (`app.js?v=82`, `login.js?v=15`, `cardapio.js?v=28`).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

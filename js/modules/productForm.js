@@ -9,6 +9,7 @@
 
 import * as storage from './storage.js';
 import * as product from './product.js';
+import * as brandConfig from './brandConfig.js';
 import { showToast } from './toast.js';
 
 /* ---------- Elementos do DOM (resolvidos uma única vez) ---------- */
@@ -35,13 +36,45 @@ function getFieldIdEl() {
 /* ---------- Visibilidade do tamanho ---------- */
 
 /**
- * Tamanho só é exibido para "Bolo Inteiro" e "Bolo Naked".
+ * Sincroniza as opções do seletor de Tipo de Produto com as categorias ativas da brand.
+ * @param {string} [selectedValue] - Valor atual para preservar (inclusive legado em edição).
+ */
+function populateTipoOptions(selectedValue = '') {
+  const select = document.getElementById('field-tipo-produto');
+  if (!select) return;
+  const activeNames = brandConfig.getCategoryNames(storage.getBrandSettings());
+  const list = [...activeNames];
+  if (selectedValue && !list.includes(selectedValue)) {
+    list.push(selectedValue);
+  }
+  select.innerHTML = list.map((name) => `<option value="${name}">${name}</option>`).join('');
+  if (selectedValue) {
+    select.value = selectedValue;
+  } else if (list.length > 0) {
+    select.value = list[0];
+  }
+}
+
+/**
+ * Tamanho só é exibido para categorias configuradas com usaTamanho = true.
  */
 function updateTamanhoVisibility() {
   const tipo = document.getElementById('field-tipo-produto').value;
-  const isCake = tipo === 'Bolo Inteiro' || tipo === 'Bolo Naked';
+  const settings = storage.getBrandSettings();
+  const usesSize = brandConfig.getCategoryByName(settings, tipo)
+    ? brandConfig.categoryUsesSize(settings, tipo)
+    : (tipo === 'Bolo Inteiro' || tipo === 'Bolo Naked');
   if (tamanhoWrap) {
-    tamanhoWrap.hidden = !isCake;
+    tamanhoWrap.hidden = !usesSize;
+  }
+  if (usesSize) {
+    const tamSelect = document.getElementById('field-tamanho-produto');
+    const sizes = brandConfig.getCategorySizes(settings, tipo);
+    if (tamSelect && sizes.length > 0) {
+      const currentVal = tamSelect.value;
+      tamSelect.innerHTML = sizes.map((sz) => `<option value="${sz}">${sz}</option>`).join('');
+      tamSelect.value = sizes.includes(currentVal) ? currentVal : sizes[0];
+    }
   }
 }
 
@@ -55,8 +88,7 @@ export function openNew() {
   clearErrors();
   const idEl = getFieldIdEl();
   if (idEl) idEl.value = '';
-  document.getElementById('field-tipo-produto').value = 'Fatia';
-  document.getElementById('field-tamanho-produto').value = 'P';
+  populateTipoOptions();
   updateTamanhoVisibility();
 
   titleEl.textContent = 'Novo Produto';
@@ -74,11 +106,14 @@ export function openEdit(productToEdit) {
   const idEl = getFieldIdEl();
   if (idEl) idEl.value = productToEdit.id || '';
   document.getElementById('field-titulo').value = productToEdit.titulo || '';
-  document.getElementById('field-tipo-produto').value = productToEdit.tipoProduto || 'Fatia';
-  document.getElementById('field-tamanho-produto').value = productToEdit.tamanho || 'P';
+  populateTipoOptions(productToEdit.tipoProduto || '');
+  updateTamanhoVisibility();
+  const tamEl = document.getElementById('field-tamanho-produto');
+  if (tamEl && productToEdit.tamanho) {
+    tamEl.value = productToEdit.tamanho;
+  }
   document.getElementById('field-valor').value = productToEdit.valor != null ? productToEdit.valor : '';
   document.getElementById('field-detalhes').value = productToEdit.detalhes || '';
-  updateTamanhoVisibility();
 
   titleEl.textContent = 'Editar Produto';
   openModal();

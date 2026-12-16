@@ -5,7 +5,7 @@ Documento-resumo do sistema de gestão da confeitaria **Punk Bolos**: pedidos, c
 > **Stack:** HTML5 + CSS3 + JavaScript (ES6+, módulos) — **sem frameworks ou dependências de runtime**.
 > **Persistência:** LocalStorage (modo offline) → Supabase (nuvem, sincronizada em tempo real).
 > **Deploy:** Render (servidor Node estático mínimo, `server.js`).
-> **Cobertura de Testes:** 267 testes unitários automatizados (`npm test`).
+> **Cobertura de Testes:** 288 testes unitários automatizados (`npm test`).
 
 ---
 
@@ -23,6 +23,8 @@ Documento-resumo do sistema de gestão da confeitaria **Punk Bolos**: pedidos, c
 | **Clientes** | CRM com busca, filtros rápidos (VIP, Recorrentes, Inativos, Aniversariantes), histórico de compras, fidelidade e busca de CEP via ViaCEP. |
 | **Inventário** | Gestão de insumos e bases com **IDs sequenciais** (`PIN0001`, `PBA0001`), controle de **estoque físico**, alerta de reposição e histórico de compras. |
 | **Precificação** | Montagem da receita de cada produto, cálculo do custo unitário, margem, multiplicador e **importador direto do Excel**. |
+| **Financeiro** | Gestão de despesas fixas, mão de obra, metas de faturamento, ponto de equilíbrio e DRE sintético. |
+| **Configurações** | Painel White Label com 5 sub-abas: Marca & Identidade, Aparência & Design (presets + ajuste fino), Categorias & Operação dinâmicas, Serviços & Permissões por brand (feature flags) e Usuários & Acessos (3 perfis RBAC). |
 
 ### Cardápio Digital Público (`cardapio.html`)
 Página independente para clientes externos (link da bio/WhatsApp):
@@ -54,6 +56,7 @@ Punk Bolos/
 │   └── modules/                 # Regras de negócio puras e views
 │       ├── auth.js              # Autenticação (login, logout, sessão)
 │       ├── base.js              # Regras de bases (receitas de insumos)
+│       ├── brandConfig.js       # Regras White Label, presets de design, categorias e RBAC
 │       ├── customerForm.js      # Modal de cadastro/edição de cliente
 │       ├── customerService.js   # Regras de clientes, fidelidade e ViaCEP
 │       ├── customerView.js      # Tela de Clientes (tabela, badges, filtros)
@@ -77,12 +80,13 @@ Punk Bolos/
 │       ├── productForm.js       # Modal de produtos
 │       ├── productList.js       # Catálogo de produtos (Grade/Tabela, KPIs, margens)
 │       ├── realtime.js          # Sincronização em tempo real (Supabase WebSockets) e alerta sonoro
+│       ├── settingsView.js      # Tela de Configurações Geral (White Label e permissões)
 │       ├── storage.js           # Camada de dados (cache local + sync)
 │       ├── supabase.js          # Cliente REST do Supabase
 │       └── toast.js             # Notificações visuais
-│   └── utils/                   # Utilitários (money, theme, dateRange, describe)
-├── test/                        # 267 Testes unitários (node:test)
-├── supabase/                    # Scripts SQL (schema, cardapio, clientes, rls)
+│   └── utils/                   # Utilitários (money, theme, themeEngine, dateRange, describe)
+├── test/                        # 288 Testes unitários (node:test)
+├── supabase/                    # Scripts SQL (schema, bootstrap_full, migrations e RLS)
 ├── tools/build-css.js           # Compila CSS inline nas páginas HTML
 └── server.js                    # Servidor estático Node.js para dev e produção
 ```
@@ -153,4 +157,4 @@ Punk Bolos/
 
 - `node server.js` — Servidor local na porta `3000`.
 - `node tools/build-css.js` — Compila o CSS inline dentro de `index.html`, `cardapio.html` e `login.html`. **Obrigatório após qualquer alteração em arquivos `.css`**.
-- `npm test` — Executa toda a suíte de 224 testes unitários automatizados.
+- `npm test` — Executa toda a suíte de 288 testes unitários automatizados.

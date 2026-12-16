@@ -21,12 +21,23 @@
    ============================================================ */
 
 import * as storage from './storage.js';
+import * as brandConfig from './brandConfig.js';
 
-/** Tipos de produto aceitos pelo sistema. */
+/** Tipos de produto padrão aceitos pelo sistema (compatibilidade). */
 export const PRODUCT_TYPES = ['Fatia', 'Punkitos', 'Bolo Inteiro', 'Bolo Naked', 'Docinho', 'Decoração', 'Adicional'];
 
-/** Tamanhos válidos apenas para "Bolo Inteiro". */
+/** Tamanhos padrão válidos para categorias que utilizam tamanho. */
 export const CAKE_SIZES = ['Mini', 'PP', 'P', 'M', 'G', 'GG', 'Bento Cake', 'Coração'];
+
+/** Retorna os tipos de produto configurados para a brand (ativos + fallback). */
+export function getProductTypes() {
+  try {
+    const names = brandConfig.getCategoryNames(storage.getBrandSettings());
+    return names.length > 0 ? names : PRODUCT_TYPES;
+  } catch {
+    return PRODUCT_TYPES;
+  }
+}
 
 /** Status válidos (fluxo de produção). */
 export const STATUSES = [
@@ -268,11 +279,12 @@ export function validateOrder(data) {
   }
 
   // Itens: precisa de pelo menos um produto selecionado
+  const validTypes = new Set([...PRODUCT_TYPES, ...getProductTypes()]);
   const items = normalizeItems(data.itens);
   if (items.length === 0) {
     errors.itens = 'Adicione pelo menos um produto.';
   } else {
-    if (items.some((item) => !PRODUCT_TYPES.includes(item.tipoProduto))) {
+    if (items.some((item) => !validTypes.has(item.tipoProduto))) {
       errors.itens = 'Selecione o produto em cada item.';
     } else if (items.some((item) => item.quantidade <= 0 || item.valorUnitario < 0)) {
       errors.itens = 'Quantidade deve ser maior que zero e valor não negativo.';

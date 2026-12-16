@@ -12,6 +12,7 @@ import * as estoque from './estoque.js';
 import * as pricing from './pricing.js';
 import * as base from './base.js';
 import * as costSettings from './costSettings.js';
+import * as brandConfig from './brandConfig.js';
 import { formatCurrency } from '../utils/money.js';
 import { showToast } from './toast.js';
 
@@ -314,11 +315,17 @@ function renderCategoryPills(allProducts) {
     }
   });
 
+  const brandCats = brandConfig.getActiveCategories(storage.getBrandSettings()).map((c) => ({
+    key: c.nome,
+    label: c.labelPlural || c.nome,
+  }));
+  const baseCategories = [{ key: '', label: 'Todos' }, ...(brandCats.length > 0 ? brandCats : KNOWN_CATEGORIES.slice(1))];
+
   const extraCategories = Object.keys(counts)
-    .filter((k) => k !== '' && !KNOWN_CATEGORIES.some((c) => c.key === k))
+    .filter((k) => k !== '' && !baseCategories.some((c) => c.key === k))
     .map((k) => ({ key: k, label: k }));
 
-  const categoriesToShow = [...KNOWN_CATEGORIES, ...extraCategories];
+  const categoriesToShow = [...baseCategories, ...extraCategories];
 
   categoryFiltersEl.innerHTML = '';
   categoriesToShow.forEach((cat) => {

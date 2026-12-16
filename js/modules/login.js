@@ -9,7 +9,9 @@
 
 import * as auth from './auth.js';
 import * as supabase from './supabase.js';
+import * as storage from './storage.js';
 import * as theme from '../utils/theme.js';
+import * as themeEngine from '../utils/themeEngine.js';
 
 const loginSection = document.getElementById('loginSection');
 const loginForm = document.getElementById('loginForm');
@@ -124,4 +126,10 @@ document.getElementById('backLink').addEventListener('click', () => showSection(
 /* ---------- Inicialização ---------- */
 
 theme.initTheme();
+themeEngine.applyBrandTheme(storage.getBrandSettings());
+themeEngine.applyBrandIdentity(storage.getBrandSettings());
+storage.initPublicBrand().then((settings) => {
+  themeEngine.applyBrandTheme(settings);
+  themeEngine.applyBrandIdentity(settings);
+}).catch(() => {});
 render();

@@ -38,6 +38,9 @@ import * as financialView from './modules/financialView.js';
 import * as systemInfo from './modules/systemInfo.js';
 import * as shoppingList from './modules/shoppingList.js';
 import * as realtime from './modules/realtime.js';
+import * as brandConfig from './modules/brandConfig.js';
+import * as settingsView from './modules/settingsView.js';
+import * as themeEngine from './utils/themeEngine.js';
 import { initExcelModal } from './modules/excelModal.js';
 import { showToast } from './modules/toast.js';
 
@@ -57,6 +60,7 @@ const VIEW_RENDERERS = {
   precificacao: () => { if (!isMobile()) pricingView.render(); },
   compras: () => { if (!isMobile()) purchasesView.render(); },
   financeiro: () => { if (!isMobile()) financialView.render(); },
+  configuracoes: () => settingsView.render(),
 };
 
 const ALL_VIEW_KEYS = Object.keys(VIEW_RENDERERS);
@@ -110,23 +114,29 @@ function invalidateViews(targets) {
  * @param {string} target - Id da view de destino.
  */
 function navigate(target) {
+  const settings = storage.getBrandSettings();
+  const role = storage.getCurrentUserRole();
+  const resolvedTarget = brandConfig.canAccessView(role, settings, target)
+    ? target
+    : brandConfig.getFirstAccessibleView(role, settings);
+
   document.querySelectorAll('.view').forEach((view) => {
-    view.classList.toggle('active', view.id === `view-${target}`);
+    view.classList.toggle('active', view.id === `view-${resolvedTarget}`);
   });
   document.querySelectorAll('.nav-tab').forEach((tab) => {
-    tab.classList.toggle('active', tab.dataset.viewTarget === target);
+    tab.classList.toggle('active', tab.dataset.viewTarget === resolvedTarget);
   });
 
   // Filtro de período só faz sentido em Dashboard/Pedidos/Produção
-  const hasPeriodFilter = target === 'dashboard' || target === 'orders' || target === 'estoque';
+  const hasPeriodFilter = resolvedTarget === 'dashboard' || resolvedTarget === 'orders' || resolvedTarget === 'estoque';
   const filterEl = document.querySelector('.date-filter');
   if (filterEl) filterEl.hidden = !hasPeriodFilter;
 
   const fab = document.getElementById('fabNewOrder');
-  if (fab) fab.hidden = target !== 'orders';
+  if (fab) fab.hidden = resolvedTarget !== 'orders';
 
   // Renderiza a tela sob demanda se estiver pendente
-  ensureViewRendered(target);
+  ensureViewRendered(resolvedTarget);
 }
 
 /* ---------- Ações de status ---------- */
@@ -183,8 +193,9 @@ export function updatePendingOrdersBadge() {
 /* ---------- Inicialização ---------- */
 
 function init() {
-  // Tema salvo/preferido do sistema
+  // Tema salvo/preferido do sistema + configurações da brand em cache
   theme.initTheme();
+  themeEngine.applyAllBrandSettings(storage.getBrandSettings(), storage.getCurrentUserRole());
   updatePendingOrdersBadge();
 
   // Erros de sincronização com a nuvem ficam visíveis ao usuário
@@ -207,6 +218,7 @@ function init() {
   document.getElementById('refreshBtn').addEventListener('click', () => {
     storage.init()
       .then(() => {
+        themeEngine.applyAllBrandSettings(storage.getBrandSettings(), storage.getCurrentUserRole());
         updatePendingOrdersBadge();
         orderForm.updateCustomersDatalist();
         invalidateViews(ALL_VIEW_KEYS);
@@ -391,8 +403,22 @@ function init() {
     btnInvRegistrarCompra.addEventListener('click', () => navigate('compras'));
   }
 
-  // Inicializa sincronização em tempo real (Supabase WebSockets) e alerta sonoro
-  realtime.init();
+  // Configurações Gerais: ao salvar identidade, tema, categorias ou serviços
+  settingsView.setChangeListener(() => {
+    const s = storage.getBrandSettings();
+    const r = storage.getCurrentUserRole();
+    themeEngine.applyAllBrandSettings(s, r);
+    const current = getActiveTarget();
+    if (!brandConfig.canAccessView(r, s, current)) {
+      navigate(brandConfig.getFirstAccessibleView(r, s));
+    }
+    invalidateViews(ALL_VIEW_KEYS);
+  });
+
+  // Inicializa sincronização em tempo real (Supabase WebSockets) e alerta sonoro se habilitado
+  if (brandConfig.isServiceEnabled(storage.getBrandSettings(), 'realtime')) {
+    realtime.init();
+  }
   realtime.setRealtimeListeners({
     onOrderReceived: (newOrder) => {
       updatePendingOrdersBadge();
@@ -430,6 +456,13 @@ function init() {
 
   // 2. Em segundo plano, busca os dados atualizados da nuvem (Supabase) e invalida as telas
   storage.init().then(() => {
+    const brandSettings = storage.getBrandSettings();
+    const userRole = storage.getCurrentUserRole();
+    themeEngine.applyAllBrandSettings(brandSettings, userRole);
+    const current = getActiveTarget();
+    if (!brandConfig.canAccessView(userRole, brandSettings, current)) {
+      navigate(brandConfig.getFirstAccessibleView(userRole, brandSettings));
+    }
     updatePendingOrdersBadge();
     orderForm.updateCustomersDatalist();
     invalidateViews(ALL_VIEW_KEYS);

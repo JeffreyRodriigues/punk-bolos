@@ -105,6 +105,13 @@ Sistema web integrado para gestão de pedidos, catálogo de produtos, controle d
 - **DRE Sintético Projetado:** Demonstrativo financeiro completo (Faturamento Bruto, Deduções de Venda e Taxas, Faturamento Líquido, Custo das Mercadorias Vendidas - CMV, Margem de Contribuição, Gastos Operacionais e Lucro Líquido Final com badge de saúde financeira).
 - **Modo de Edição Seguro:** Interface com alternador visual "Editar Custos / Salvar Parâmetros / Cancelar" e cálculo dinâmico em tempo real de horas produtivas e custo do minuto de produção.
 
+### 1.10 Configurações Gerais (White Label, Design & Permissões)
+- **Marca & Identidade:** Edição de nome da marca, slogan, upload de logo (comprimida automaticamente em Base64) ou URL, favicon, WhatsApp da loja, Instagram, endereço, horário de funcionamento, texto de boas-vindas do cardápio e rodapé da comanda impressa.
+- **Aparência & Design Dinâmico:** Seleção entre 4 presets prontos (*Moderno Pop*, *Minimalista Clean*, *Gourmet Editorial* e *Clássico Artesanal*) mais ajuste fino de cores (modo claro e escuro), 7 famílias tipográficas via Google Fonts, raio de bordas e estilo de cards (*Elevado* vs. *Flat*), com pré-visualização instantânea em tempo real.
+- **Categorias & Operação Dinâmicas:** Criação, edição, ordenação e ativação de categorias próprias da brand com cor no dashboard, regra de controle de estoque, marcação sob encomenda e suporte opcional a tamanhos customizados.
+- **Serviços & Permissões da Brand (Feature Flags):** Matriz liga/desliga dos 10 módulos principais e 7 add-ons (com presets rápidos *Essencial*, *Profissional* e *Completo*). Módulos desabilitados são ocultados da navegação e bloqueados automaticamente.
+- **Usuários & Acessos (RBAC em 3 Perfis):** Controle real no banco (PostgreSQL RLS + trigger) diferenciando **Super Admin** (acesso total + controle dos serviços da brand), **Admin da Brand** (edita marca, design, categorias e operadores) e **Operador** (restrito a Pedidos, Produção e Produtos).
+
 ---
 
 ## 2. Cardápio Digital Público (`cardapio.html`)

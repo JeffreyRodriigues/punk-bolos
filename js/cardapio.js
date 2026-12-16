@@ -12,6 +12,8 @@ import * as orderModule from './modules/order.js';
 import * as product from './modules/product.js';
 import * as estoque from './modules/estoque.js';
 import * as supabase from './modules/supabase.js';
+import * as brandConfig from './modules/brandConfig.js';
+import * as themeEngine from './utils/themeEngine.js';
 
 // Estado local da página
 let cart = [];
@@ -53,13 +55,18 @@ function loadSavedCart() {
   }
 }
 
-// Telefone da confeitaria
-const STORE_PHONE = '11978819005';
+// Telefone padrão da confeitaria (sobrescrito pelo brand_settings se configurado)
+let STORE_PHONE = '11978819005';
 
 /* ---------- Inicialização ---------- */
 async function init() {
   const loadingEl = document.getElementById('menuLoadingState');
   if (loadingEl) loadingEl.hidden = false;
+
+  // Aplica imediatamente tema e marca em cache
+  const cachedBrand = storage.getBrandSettings();
+  themeEngine.applyBrandTheme(cachedBrand);
+  themeEngine.applyBrandIdentity(cachedBrand);
 
   // Carrega sessão existente do cliente no navegador
   currentCustomer = menuService.obterSessaoCliente();
@@ -68,7 +75,23 @@ async function init() {
   cart = loadSavedCart();
 
   try {
-    await storage.initPublicMenu();
+    const [brand] = await Promise.all([
+      storage.initPublicBrand().catch(() => cachedBrand),
+      storage.initPublicMenu(),
+    ]);
+    if (brand) {
+      themeEngine.applyBrandTheme(brand);
+      themeEngine.applyBrandIdentity(brand);
+      const cleanWa = String(brand.identidade && brand.identidade.whatsapp ? brand.identidade.whatsapp : '').replace(/\D/g, '');
+      if (cleanWa.length >= 10) {
+        STORE_PHONE = cleanWa;
+      }
+      if (!brandConfig.isServiceEnabled(brand, 'cardapio')) {
+        const mainEl = document.querySelector('main') || document.body;
+        mainEl.innerHTML = `<section style="max-width:480px;margin:60px auto;padding:32px;text-align:center;background:var(--color-surface);border-radius:var(--radius);border:1px solid var(--color-border);"><h2 style="margin-bottom:8px;">Cardápio Temporariamente Indisponível</h2><p style="color:var(--color-text-muted);">No momento os pedidos online para <strong>${escapeHtml(brand.identidade.nome || 'esta loja')}</strong> estão desativados.</p></section>`;
+        return;
+      }
+    }
   } catch (err) {
     console.warn('[cardapio] Inicializado com dados locais/cache:', err);
   } finally {

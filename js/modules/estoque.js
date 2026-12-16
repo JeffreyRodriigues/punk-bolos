@@ -25,17 +25,21 @@
 
 import * as storage from './storage.js';
 import * as product from './product.js';
+import * as brandConfig from './brandConfig.js';
 
 /**
  * Identifica se um produto é feito sob encomenda (não depende de produção prévia em estoque).
- * - "Bolo Inteiro", "Bolo Naked", "Adicional" e "Decoração" são sob encomenda.
- * - "Fatia", "Punkitos" e outros exigem produção prévia (pronta entrega).
+ * Consulta primeiro a configuração da categoria da brand; se não houver, usa fallback padrão.
  * @param {Object} produto - Produto do catálogo.
  * @returns {boolean} true se for sob encomenda.
  */
 export function isSobEncomenda(produto) {
   if (!produto || typeof produto !== 'object') return false;
   const tipo = produto.tipoProduto;
+  const settings = storage.getBrandSettings();
+  if (brandConfig.getCategoryByName(settings, tipo)) {
+    return brandConfig.categoryIsSobEncomenda(settings, tipo);
+  }
   return tipo === 'Bolo Inteiro' || tipo === 'Bolo Naked' || tipo === 'Adicional' || tipo === 'Decoração';
 }
 

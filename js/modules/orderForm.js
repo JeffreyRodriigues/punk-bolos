@@ -129,13 +129,18 @@ function createItemRow(item = {}) {
   const tipoSelect = document.createElement('select');
   tipoSelect.className = 'item-tipo';
   tipoSelect.setAttribute('aria-label', 'Tipo de produto');
-  order.PRODUCT_TYPES.forEach((type) => {
+  const tiposDisponiveis = [...order.getProductTypes()];
+  const desiredType = resolvedProd ? resolvedProd.tipoProduto : inferredType;
+  if (desiredType && !tiposDisponiveis.includes(desiredType)) {
+    tiposDisponiveis.push(desiredType);
+  }
+  tiposDisponiveis.forEach((type) => {
     const opt = document.createElement('option');
     opt.value = type;
     opt.textContent = type;
     tipoSelect.appendChild(opt);
   });
-  tipoSelect.value = resolvedProd ? resolvedProd.tipoProduto : inferredType;
+  tipoSelect.value = desiredType;
 
   const saborSelect = document.createElement('select');
   saborSelect.className = 'item-sabor';
@@ -496,7 +501,7 @@ export function openNew(prefill = {}) {
   // produtos com disponibilidade para venda)
   itemsContainer.innerHTML = '';
   const disponiveis = estoque.produtosDisponiveis(product.getProducts());
-  addItemRow({ tipoProduto: defaultItemType(disponiveis.length > 0 ? disponiveis : product.getProducts(), order.PRODUCT_TYPES) });
+  addItemRow({ tipoProduto: defaultItemType(disponiveis.length > 0 ? disponiveis : product.getProducts(), order.getProductTypes()) });
   recalcTotal();
 
   titleEl.textContent = 'Novo Pedido';
@@ -629,7 +634,7 @@ export function restorePending() {
 
   itemsContainer.innerHTML = '';
   if (d.rows.length === 0) {
-    addItemRow({ tipoProduto: defaultItemType(product.getProducts(), order.PRODUCT_TYPES) });
+    addItemRow({ tipoProduto: defaultItemType(product.getProducts(), order.getProductTypes()) });
   } else {
     d.rows.forEach((row) => addItemRow({ tipoProduto: row.tipo, saborId: row.saborId, quantidade: row.qtd }));
   }
@@ -833,7 +838,7 @@ if (clienteInput) {
 }
 
 // Botão "Adicionar item"
-addItemBtn.addEventListener('click', () => addItemRow({ tipoProduto: defaultItemType(product.getProducts(), order.PRODUCT_TYPES) }));
+addItemBtn.addEventListener('click', () => addItemRow({ tipoProduto: defaultItemType(product.getProducts(), order.getProductTypes()) }));
 
 // Forma de pagamento: CORTESIA zera o valor total do pedido
 document.getElementById('field-pagamento').addEventListener('change', () => {

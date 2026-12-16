@@ -357,15 +357,16 @@ export function metricasClientes(customers = [], orders = [], dataReferencia = n
  * @param {string|null} [ultimoSabor] - Sabor comprado anteriormente.
  * @returns {string} Mensagem pronta.
  */
-export function gerarMensagemAniversario(customer, ultimoSabor = null) {
+export function gerarMensagemAniversario(customer, ultimoSabor = null, brandName = 'Punk Bolos') {
   const nome = (customer && customer.nome ? customer.nome.trim() : 'Cliente').split(' ')[0];
   const obs = customer && customer.observacoes ? customer.observacoes.trim() : '';
+  const marca = String(brandName || 'Punk Bolos').trim();
 
   let msg = '';
   if (ultimoSabor) {
-    msg = `Oi ${nome}, tudo bem? Passando para lembrar que seu aniversário está chegando! Que tal já garantir a sua comemoração com a Punk Bolos? Da última vez você pediu nosso ${ultimoSabor}, podemos preparar um especial para o seu dia!`;
+    msg = `Oi ${nome}, tudo bem? Passando para lembrar que seu aniversário está chegando! Que tal já garantir a sua comemoração com a ${marca}? Da última vez você pediu nosso ${ultimoSabor}, podemos preparar um especial para o seu dia!`;
   } else {
-    msg = `Oi ${nome}, tudo bem? Passando para lembrar que seu aniversário está chegando! Que tal já garantir a sua data e encomendar seu bolo com a Punk Bolos? Posso te mandar o nosso cardápio atualizado?`;
+    msg = `Oi ${nome}, tudo bem? Passando para lembrar que seu aniversário está chegando! Que tal já garantir a sua data e encomendar seu bolo com a ${marca}? Posso te mandar o nosso cardápio atualizado?`;
   }
 
   if (obs) {
@@ -381,9 +382,10 @@ export function gerarMensagemAniversario(customer, ultimoSabor = null) {
  * @param {Object} order - Objeto do pedido.
  * @returns {string} Mensagem pronta.
  */
-export function gerarMensagemPedido(order) {
+export function gerarMensagemPedido(order, brandName = 'Punk Bolos') {
   if (!order) return '';
   const cliente = (order.cliente || 'Cliente').trim();
+  const marca = String(brandName || 'Punk Bolos').trim();
   const itens = Array.isArray(order.itens) ? order.itens : [];
 
   const itensList = itens.map((item) => {
@@ -417,7 +419,7 @@ export function gerarMensagemPedido(order) {
   const formaPagamento = order.pagamento ? ` (está marcado como ${order.pagamento})` : '';
   const entregaStr = order.entrega ? `\nEntrega: ${order.entrega}` : '';
 
-  return `Olá ${cliente}! Tudo bem?\n\nSobre o seu pedido #${order.numero} da Punk Bolos:\n\n${itensList || '1 x Pedido Especial'}\n\n${descontoLinha}Total ${valorTotalStr}${entregaStr}\n\nVocê confirma os itens do seu pedido? Qual seria a melhor forma de pagamento para você${formaPagamento}?`;
+  return `Olá ${cliente}! Tudo bem?\n\nSobre o seu pedido #${order.numero} da ${marca}:\n\n${itensList || '1 x Pedido Especial'}\n\n${descontoLinha}Total ${valorTotalStr}${entregaStr}\n\nVocê confirma os itens do seu pedido? Qual seria a melhor forma de pagamento para você${formaPagamento}?`;
 }
 
 /**
@@ -427,11 +429,12 @@ export function gerarMensagemPedido(order) {
  * @param {string|null} [ultimoSabor] - Último sabor comprado.
  * @returns {string} Mensagem pronta.
  */
-export function gerarMensagemResgateInativo(customer, ultimoSabor = null) {
+export function gerarMensagemResgateInativo(customer, ultimoSabor = null, brandName = 'Punk Bolos') {
   const nome = (customer && customer.nome ? customer.nome.trim() : 'Cliente').split(' ')[0];
   const obs = customer && customer.observacoes ? customer.observacoes.trim() : '';
+  const marca = String(brandName || 'Punk Bolos').trim();
 
-  let msg = `Oi ${nome}, tudo bem? Faz um tempinho que não te vemos por aqui na Punk Bolos!`;
+  let msg = `Oi ${nome}, tudo bem? Faz um tempinho que não te vemos por aqui na ${marca}!`;
 
   if (ultimoSabor) {
     msg += ` Da última vez você pediu nosso ${ultimoSabor}. Passando para avisar que temos delícias fresquinhas saindo essa semana!`;

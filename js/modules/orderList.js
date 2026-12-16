@@ -454,7 +454,8 @@ function createCard(o) {
   clientGroup.appendChild(customerName);
 
   if (o.contato) {
-    const msg = gerarMensagemPedido(o);
+    const brandName = storage.getBrandSettings().identidade.nome || 'Punk Bolos';
+    const msg = gerarMensagemPedido(o, brandName);
     const waLink = formatarWhatsappLink(o.contato, msg);
     if (waLink) {
       const waBtn = document.createElement('a');
@@ -765,10 +766,16 @@ export function printOrders(ordersList = []) {
 
       const entregaBlock = o.entrega ? `<div><strong>Entrega:</strong> ${o.entrega}</div>` : '';
 
+      const brandCfg = storage.getBrandSettings();
+      const ticketBrandName = (brandCfg.identidade.nome || 'Punk Bolos').toUpperCase();
+      const ticketFooterNote = brandCfg.identidade.rodapeComanda
+        ? `<div style="margin-top: 6px; font-size: 0.78rem; color: #555; text-align: center;">${brandCfg.identidade.rodapeComanda}</div>`
+        : '';
+
       return `
         <div class="print-ticket">
           <div class="print-ticket-header">
-            <div class="print-ticket-brand">PUNK BOLOS</div>
+            <div class="print-ticket-brand">${ticketBrandName}</div>
             <div class="print-ticket-order-num">PEDIDO #${o.numero}</div>
             <div class="print-ticket-date">Data: ${formatDate(o.data)} | Status: ${o.status || 'Pendente'}</div>
           </div>
@@ -800,6 +807,7 @@ export function printOrders(ordersList = []) {
                 : ''
             }
             <div class="print-ticket-total">TOTAL: ${formatCurrency(o.valorTotal)}</div>
+            ${ticketFooterNote}
           </div>
         </div>
       `;

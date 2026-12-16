@@ -661,6 +661,22 @@
   .toast-container {
     bottom: 80px;
   }
+
+  .settings-form-grid,
+  .design-presets-grid,
+  .settings-services-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-logo-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .settings-cat-main,
+  .settings-add-cat-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- Telas muito pequenas (<= 360px) ---------- */

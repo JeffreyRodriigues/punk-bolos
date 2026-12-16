@@ -17,6 +17,7 @@
    ============================================================ */
 
 import * as supabase from './supabase.js';
+import * as brandConfig from './brandConfig.js';
 
 /** Chaves do LocalStorage (usadas offline e para a configuração). */
 const PEDIDOS_KEY = 'punkbolos.pedidos';
@@ -28,6 +29,8 @@ const BASES_KEY = 'punkbolos.bases';
 const COMPRAS_KEY = 'punkbolos.compras';
 const CUSTOMERS_KEY = 'punkbolos.clientes';
 const CONFIG_KEY = 'punkbolos.config';
+const BRAND_SETTINGS_KEY = 'punkbolos.brand_settings';
+const USER_ROLE_KEY = 'punkbolos.user_role';
 const GEMINI_KEY_STORAGE = 'punkbolos.gemini_key';
 
 /** Caches em memória (null = ainda não carregado). */
@@ -39,6 +42,9 @@ let precificacoesCache = null;
 let basesCache = null;
 let purchasesCache = null;
 let customersCache = null;
+let brandSettingsCache = null;
+let currentUserRoleCache = null;
+let userRolesCache = [];
 
 /**
  * Snapshots do ÚLTIMO estado sincronizado com a nuvem.
@@ -808,6 +814,156 @@ export function getCustomerById(id) {
   return getAllCustomers().find((c) => c.id === id);
 }
 
+/* ---------- Configurações da Brand & Perfis (White Label) ---------- */
+
+function readLocalBrandSettings() {
+  try {
+    const raw = localStorage.getItem(BRAND_SETTINGS_KEY);
+    return brandConfig.normalizeBrandSettings(raw ? JSON.parse(raw) : null);
+  } catch {
+    return brandConfig.getDefaultBrandSettings();
+  }
+}
+
+/**
+ * Lê as configurações da brand (cache em memória ou LocalStorage).
+ * @returns {Object} Configurações normalizadas da brand.
+ */
+export function getBrandSettings() {
+  if (brandSettingsCache === null) {
+    brandSettingsCache = readLocalBrandSettings();
+  }
+  return brandSettingsCache;
+}
+
+/**
+ * Retorna o perfil (role) do usuário logado.
+ * Em modo offline/sem user_roles configurados, retorna 'super_admin' por compatibilidade.
+ * @returns {'super_admin'|'brand_admin'|'operador'}
+ */
+export function getCurrentUserRole() {
+  if (currentUserRoleCache !== null) {
+    return currentUserRoleCache;
+  }
+  try {
+    const saved = localStorage.getItem(USER_ROLE_KEY);
+    if (saved && brandConfig.USER_ROLES.includes(saved)) {
+      currentUserRoleCache = saved;
+      return currentUserRoleCache;
+    }
+  } catch {
+    // ignora
+  }
+  return 'super_admin';
+}
+
+/** Retorna a lista em cache de usuários e perfis. */
+export function getUserRoles() {
+  return Array.isArray(userRolesCache) ? userRolesCache : [];
+}
+
+/**
+ * Carrega as configurações públicas da brand (para login.html e cardapio.html).
+ * @returns {Promise<Object>} Configurações normalizadas.
+ */
+export async function initPublicBrand() {
+  const local = getBrandSettings();
+  if (!supabase.isConfigured()) {
+    return local;
+  }
+  try {
+    const row = await supabase.getPublicBrandSettings();
+    if (row && typeof row === 'object') {
+      const merged = brandConfig.normalizeBrandSettings({
+        ...local,
+        identidade: row.identidade,
+        tema: row.tema,
+        categorias: row.categorias,
+        servicos: {
+          ...local.servicos,
+          ...(row.servicos_publicos || {}),
+        },
+        updatedAt: row.updated_at || '',
+      });
+      brandSettingsCache = merged;
+      localStorage.setItem(BRAND_SETTINGS_KEY, JSON.stringify(merged));
+      return merged;
+    }
+  } catch (err) {
+    console.warn('[storage] getPublicBrandSettings falhou, usando cache/default:', err);
+  }
+  return local;
+}
+
+/**
+ * Salva as configurações da brand localmente e na nuvem (Supabase).
+ * @param {Object} nextSettings - Novo objeto de configurações.
+ * @returns {Promise<Object>} Configurações salvas e normalizadas.
+ */
+export async function saveBrandSettings(nextSettings) {
+  const current = getBrandSettings();
+  const role = getCurrentUserRole();
+  const normalized = brandConfig.normalizeBrandSettings(nextSettings);
+
+  // Garante no cliente a mesma regra do trigger no banco: apenas super_admin altera servicos
+  if (!brandConfig.canPerformAction(role, 'edit_services')) {
+    normalized.servicos = { ...current.servicos };
+  }
+
+  brandSettingsCache = normalized;
+  localStorage.setItem(BRAND_SETTINGS_KEY, JSON.stringify(normalized));
+
+  if (online && supabase.isConfigured()) {
+    const payload = {
+      id: 'default',
+      identidade: normalized.identidade,
+      tema: normalized.tema,
+      categorias: normalized.categorias,
+      servicos: normalized.servicos,
+    };
+    const res = await supabase.upsertBrandSettings(payload);
+    if (Array.isArray(res) && res[0]) {
+      brandSettingsCache = brandConfig.normalizeBrandSettings(res[0]);
+      localStorage.setItem(BRAND_SETTINGS_KEY, JSON.stringify(brandSettingsCache));
+    }
+  }
+
+  return brandSettingsCache;
+}
+
+/** Recarrega a lista de usuários e perfis do Supabase. */
+export async function loadUserRoles() {
+  if (!online || !supabase.isConfigured()) {
+    return userRolesCache;
+  }
+  try {
+    const rows = await supabase.listUserRoles();
+    userRolesCache = Array.isArray(rows) ? rows : [];
+  } catch (err) {
+    console.warn('[storage] listUserRoles falhou:', err);
+  }
+  return userRolesCache;
+}
+
+/** Vincula/atualiza um usuário por e-mail via RPC e atualiza a lista em cache. */
+export async function saveUserRoleByEmail(payload) {
+  if (!online || !supabase.isConfigured()) {
+    throw new Error('Conecte-se ao Supabase para gerenciar usuários e perfis.');
+  }
+  const result = await supabase.upsertUserRoleByEmail(payload);
+  await loadUserRoles();
+  return result;
+}
+
+/** Remove o perfil de um usuário pelo user_id e atualiza a lista em cache. */
+export async function removeUserRole(userId) {
+  if (!online || !supabase.isConfigured()) {
+    throw new Error('Conecte-se ao Supabase para remover usuários.');
+  }
+  await supabase.deleteUserRole(userId);
+  await loadUserRoles();
+}
+
 /* ---------- Inicialização / sincronização ---------- */
 
 /**
@@ -824,7 +980,17 @@ export async function init() {
   }
 
   try {
-    const [remoteOrders, remoteProducts, remoteProductions, remoteInsumos, remotePrecificacoes, remoteCustomers, remotePurchases] = await Promise.all([
+    const [
+      remoteOrders,
+      remoteProducts,
+      remoteProductions,
+      remoteInsumos,
+      remotePrecificacoes,
+      remoteCustomers,
+      remotePurchases,
+      remoteBrandSettings,
+      remoteUserRole,
+    ] = await Promise.all([
       supabase.listOrders().catch(() => []),
       supabase.listProducts().catch(() => []),
       supabase.listProductions().catch(() => []),
@@ -832,6 +998,8 @@ export async function init() {
       supabase.listPrecificacoes().catch(() => []),
       supabase.listCustomers().catch(() => []),
       supabase.listPurchases().catch(() => []),
+      supabase.getBrandSettings().catch(() => null),
+      supabase.getCurrentUserRole().catch(() => null),
     ]);
 
     // Migração inicial única: apenas se o banco Supabase estiver 100% vazio, houver usuário logado e este dispositivo ainda não migrou
@@ -977,6 +1145,21 @@ export async function init() {
         controlaEstoque: true,
       };
       productsCache.push(sampleDocinho);
+    }
+
+    // Sincroniza configurações da brand e papel do usuário
+    if (remoteBrandSettings && typeof remoteBrandSettings === 'object') {
+      brandSettingsCache = brandConfig.normalizeBrandSettings(remoteBrandSettings);
+      localStorage.setItem(BRAND_SETTINGS_KEY, JSON.stringify(brandSettingsCache));
+    } else {
+      brandSettingsCache = readLocalBrandSettings();
+    }
+
+    if (typeof remoteUserRole === 'string' && brandConfig.USER_ROLES.includes(remoteUserRole)) {
+      currentUserRoleCache = remoteUserRole;
+      localStorage.setItem(USER_ROLE_KEY, remoteUserRole);
+    } else {
+      currentUserRoleCache = 'super_admin';
     }
 
     // Atualiza o LocalStorage local com os dados da nuvem para manter o cache sincronizado
@@ -1530,6 +1713,9 @@ export function clearAll() {
   basesCache = null;
   purchasesCache = null;
   customersCache = null;
+  brandSettingsCache = null;
+  currentUserRoleCache = null;
+  userRolesCache = [];
   ordersSynced = [];
   productsSynced = [];
   productionsSynced = [];
@@ -1547,6 +1733,8 @@ export function clearAll() {
   localStorage.removeItem(COMPRAS_KEY);
   localStorage.removeItem(CUSTOMERS_KEY);
   localStorage.removeItem(CONFIG_KEY);
+  localStorage.removeItem(BRAND_SETTINGS_KEY);
+  localStorage.removeItem(USER_ROLE_KEY);
   localStorage.removeItem('punkbolos.session');
 }
 
@@ -1563,6 +1751,9 @@ export function reset() {
   basesCache = null;
   purchasesCache = null;
   customersCache = null;
+  brandSettingsCache = null;
+  currentUserRoleCache = null;
+  userRolesCache = [];
   ordersSynced = [];
   productsSynced = [];
   productionsSynced = [];

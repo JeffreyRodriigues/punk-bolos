@@ -8,7 +8,20 @@
    ============================================================ */
 
 import * as storage from './storage.js';
-import { PRODUCT_TYPES, CAKE_SIZES } from './order.js';
+import * as brandConfig from './brandConfig.js';
+import { PRODUCT_TYPES, CAKE_SIZES, getProductTypes } from './order.js';
+
+function getAllowedTypes() {
+  return Array.from(new Set([...getProductTypes(), ...PRODUCT_TYPES]));
+}
+
+function usesSizeForType(tipoProduto) {
+  const settings = storage.getBrandSettings();
+  if (brandConfig.getCategoryByName(settings, tipoProduto)) {
+    return brandConfig.categoryUsesSize(settings, tipoProduto);
+  }
+  return tipoProduto === 'Bolo Inteiro' || tipoProduto === 'Bolo Naked';
+}
 
 /**
  * Gera um id único para o produto.
@@ -25,13 +38,15 @@ function generateId() {
  * @returns {Object} Produto normalizado.
  */
 export function createProduct(data = {}) {
-  const tipoProduto = PRODUCT_TYPES.includes(data.tipoProduto) ? data.tipoProduto : 'Fatia';
-  const isCake = tipoProduto === 'Bolo Inteiro' || tipoProduto === 'Bolo Naked';
+  const allowed = getAllowedTypes();
+  const defaultType = getProductTypes()[0] || 'Fatia';
+  const tipoProduto = allowed.includes(data.tipoProduto) ? data.tipoProduto : defaultType;
+  const usesSize = usesSizeForType(tipoProduto);
   return {
     id: typeof data.id === 'string' && data.id ? data.id : generateId(),
     titulo: String(data.titulo || '').trim(),
     tipoProduto,
-    tamanho: isCake ? String(data.tamanho || '').trim() : '',
+    tamanho: usesSize ? String(data.tamanho || '').trim() : '',
     valor: Number(data.valor) || 0,
     detalhes: String(data.detalhes || '').trim(),
     controlaEstoque: Boolean(data.controlaEstoque),
@@ -45,16 +60,19 @@ export function createProduct(data = {}) {
  */
 export function validateProduct(data = {}) {
   const errors = {};
+  const allowed = getAllowedTypes();
+  const usesSize = usesSizeForType(data.tipoProduto);
+  const validSizes = brandConfig.getCategorySizes(storage.getBrandSettings(), data.tipoProduto);
 
   if (!data.titulo || !String(data.titulo).trim()) {
     errors.titulo = 'Informe o título do produto.';
   }
 
-  if (!PRODUCT_TYPES.includes(data.tipoProduto)) {
+  if (!allowed.includes(data.tipoProduto)) {
     errors['tipo-produto'] = 'Selecione o tipo do produto.';
-  } else if ((data.tipoProduto === 'Bolo Inteiro' || data.tipoProduto === 'Bolo Naked') && data.tamanho && !CAKE_SIZES.includes(data.tamanho)) {
+  } else if (usesSize && data.tamanho && !validSizes.includes(data.tamanho) && !CAKE_SIZES.includes(data.tamanho)) {
     errors['tamanho-produto'] = 'Selecione o tamanho.';
-  } else if ((data.tipoProduto === 'Bolo Inteiro' || data.tipoProduto === 'Bolo Naked') && !data.tamanho) {
+  } else if (usesSize && !data.tamanho) {
     errors['tamanho-produto'] = 'Selecione o tamanho.';
   }
 

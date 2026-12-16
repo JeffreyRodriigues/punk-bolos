@@ -99,6 +99,7 @@ async function tryRefreshSession() {
       refresh_token: data.refresh_token,
       expires_at: data.expires_at,
       email: (data.user && data.user.email) || session.email,
+      userId: (data.user && data.user.id) || session.userId || '',
     });
     return true;
   } catch {
@@ -197,6 +198,7 @@ export async function signIn(email, password) {
     refresh_token: data.refresh_token,
     expires_at: data.expires_at,
     email: (data.user && data.user.email) || email,
+    userId: (data.user && data.user.id) || '',
   });
   return (data.user || { email });
 }
@@ -638,6 +640,66 @@ export async function updatePurchase(id, row) {
 /** Remove uma compra pelo id. */
 export async function deletePurchase(id) {
   return request(`/rest/v1/purchases?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    auth: true,
+  });
+}
+
+/* ---------- Configurações da Brand & Perfis (White Label) ---------- */
+
+/** Lê as configurações completas da brand (requer autenticação). */
+export async function getBrandSettings() {
+  const rows = await request('/rest/v1/brand_settings?id=eq.default&select=*', { auth: true });
+  return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+}
+
+/** Cria ou atualiza o registro de configurações da brand (id = 'default'). */
+export async function upsertBrandSettings(row) {
+  return request('/rest/v1/brand_settings?on_conflict=id', {
+    method: 'POST',
+    body: { ...row, id: 'default' },
+    auth: true,
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+  });
+}
+
+/** Lê a view pública segura da brand (usada em login.html e cardapio.html). */
+export async function getPublicBrandSettings() {
+  const rows = await request('/rest/v1/vw_brand_public?select=*&limit=1', { auth: false });
+  return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+}
+
+/** Retorna o papel do usuário autenticado via RPC current_user_role(). */
+export async function getCurrentUserRole() {
+  return request('/rest/v1/rpc/current_user_role', {
+    method: 'POST',
+    body: {},
+    auth: true,
+  });
+}
+
+/** Lista todos os usuários e seus perfis (acessível a super_admin e brand_admin). */
+export async function listUserRoles() {
+  return request('/rest/v1/user_roles?select=*&order=role.asc,email.asc', { auth: true });
+}
+
+/** Vincula ou atualiza o perfil de um usuário do Supabase Auth pelo e-mail. */
+export async function upsertUserRoleByEmail({ email, nome = '', role = 'operador', ativo = true }) {
+  return request('/rest/v1/rpc/upsert_user_role_by_email', {
+    method: 'POST',
+    body: {
+      p_email: String(email || '').trim(),
+      p_nome: String(nome || '').trim(),
+      p_role: role,
+      p_ativo: Boolean(ativo),
+    },
+    auth: true,
+  });
+}
+
+/** Remove o registro de perfil de um usuário pelo user_id. */
+export async function deleteUserRole(userId) {
+  return request(`/rest/v1/user_roles?user_id=eq.${encodeURIComponent(userId)}`, {
     method: 'DELETE',
     auth: true,
   });
