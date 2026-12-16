@@ -37,6 +37,7 @@ as $$
 declare
   v_count bigint;
   v_role text;
+  v_ativo boolean;
 begin
   if auth.uid() is null then
     return 'anon';
@@ -47,13 +48,20 @@ begin
     return 'super_admin';
   end if;
 
-  select role into v_role
+  select role, ativo into v_role, v_ativo
   from public.user_roles
   where user_id = auth.uid()
-    and ativo = true
   limit 1;
 
-  return coalesce(v_role, 'operador');
+  if v_role is null then
+    return 'operador';
+  end if;
+
+  if v_ativo = false then
+    return 'inativo';
+  end if;
+
+  return v_role;
 end;
 $$;
 
@@ -226,6 +234,8 @@ set search_path = public, auth
 as $$
 declare
   v_caller_role text;
+  v_caller_email text;
+  v_roles_count bigint;
   v_target_uid uuid;
   v_target_email text;
   v_existing_role text;
@@ -245,6 +255,18 @@ begin
     raise exception 'Admin da Brand pode atribuir apenas o perfil Operador.';
   end if;
 
+  -- Protecao anti-lockout: se user_roles ainda estiver vazia, registra automaticamente
+  -- o proprio usuario autenticado como super_admin antes de vincular terceiros.
+  select count(*) into v_roles_count from public.user_roles;
+  if v_roles_count = 0 and auth.uid() is not null then
+    select u.email into v_caller_email from auth.users u where u.id = auth.uid() limit 1;
+    if v_caller_email is not null then
+      insert into public.user_roles (user_id, email, nome, role, ativo, created_at, updated_at)
+      values (auth.uid(), v_caller_email, 'Super Admin', 'super_admin', true, now(), now())
+      on conflict (user_id) do nothing;
+    end if;
+  end if;
+
   select u.id, u.email into v_target_uid, v_target_email
   from auth.users u
   where lower(u.email) = lower(trim(p_email))
@@ -260,6 +282,18 @@ begin
 
   if v_caller_role = 'brand_admin' and v_existing_role in ('super_admin', 'brand_admin') then
     raise exception 'Admin da Brand nao pode alterar perfis administrativos.';
+  end if;
+
+  -- Impede rebaixar ou desativar o ultimo Super Admin ativo
+  if v_existing_role = 'super_admin' and (p_role != 'super_admin' or coalesce(p_ativo, true) = false) then
+    select count(*) into v_roles_count
+    from public.user_roles
+    where role = 'super_admin'
+      and ativo = true
+      and user_id != v_target_uid;
+    if v_roles_count = 0 then
+      raise exception 'Nao e possivel rebaixar ou desativar o ultimo Super Admin ativo.';
+    end if;
   end if;
 
   insert into public.user_roles (user_id, email, nome, role, ativo, created_at, updated_at)

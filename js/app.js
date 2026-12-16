@@ -462,6 +462,12 @@ function init() {
   storage.init().then(() => {
     const brandSettings = storage.getBrandSettings();
     const userRole = storage.getCurrentUserRole();
+    if (userRole === 'inativo') {
+      showToast('Seu acesso está inativo. Contate o administrador.', 'error');
+      auth.logout();
+      setTimeout(() => location.replace('login.html'), 1200);
+      return;
+    }
     themeEngine.applyAllBrandSettings(brandSettings, userRole);
     const current = getActiveTarget();
     if (!brandConfig.canAccessView(userRole, brandSettings, current)) {

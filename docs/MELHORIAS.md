@@ -471,6 +471,16 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Corrigido o seletor `.login-brand-name` em `themeEngine.js` para exibir o nome da brand corretamente na tela de login.
   - Cache-busters atualizados (`app.js?v=84`, `login.js?v=16`) com 289/289 testes passando.
 
+### 59. Blindagem de RBAC (Anti-Lockout, Usuários Inativos e Limpeza de Sessão)
+- **Segurança no Banco (`supabase/migration_brand_settings.sql`, `supabase/bootstrap_full.sql`):**
+  - Proteção anti-lockout em `upsert_user_role_by_email`: ao cadastrar o primeiro usuário quando `user_roles` está vazia, o usuário logado é registrado automaticamente como `super_admin`.
+  - Bloqueio de rebaixamento/desativação do último `super_admin` ativo.
+  - `current_user_role()` passa a retornar `'inativo'` para usuários com `ativo = false` (bloqueando o acesso).
+- **Segurança no Frontend (`supabase.js`, `storage.js`, `brandConfig.js`, `settingsView.js`, `app.js`, `index.html`, `test/brandConfig.test.js`):**
+  - Remoção de `punkbolos.user_role` no logout (`clearSession`), evitando flash de permissões ao trocar de conta no mesmo navegador.
+  - Desconexão automática com aviso quando o perfil retornado for `'inativo'`.
+  - Proteção contra auto-remoção na tabela de usuários (`Você` sem botão Remover na própria linha) e cache-buster atualizado (`app.js?v=85`).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

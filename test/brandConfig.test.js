@@ -99,6 +99,10 @@ describe('brandConfig.js — White Label, Presets, Categorias e Permissões', ()
     assert.equal(brandConfig.canAccessView('operador', settings, 'produtos'), true);
     assert.equal(brandConfig.canAccessView('operador', settings, 'dashboard'), false);
     assert.equal(brandConfig.canAccessView('operador', settings, 'configuracoes'), false);
+
+    // usuario inativo: nenhum acesso
+    assert.equal(brandConfig.canAccessView('inativo', settings, 'orders'), false);
+    assert.equal(brandConfig.canPerformAction('inativo', 'view_configuracoes'), false);
   });
 
   test('helpers de categorias dinamicas: filtram ativas, tamanhos e sob encomenda', () => {

@@ -750,7 +750,8 @@ function renderUsuariosTab(container, currentRole) {
     ? `<tr><td colspan="5" style="text-align:center;color:var(--color-text-muted);padding:18px;">Nenhum perfil cadastrado em user_roles ainda. Vincule seu próprio e-mail como Super Admin abaixo para ativar a matriz de permissões.</td></tr>`
     : users
         .map((u) => {
-          const canDeleteThis = isSuper || (canManageOps && u.role === 'operador');
+          const isSelf = Boolean(session && session.email && String(u.email || '').toLowerCase() === session.email.toLowerCase());
+          const canDeleteThis = !isSelf && (isSuper || (canManageOps && u.role === 'operador'));
           return `
             <tr>
               <td><strong>${esc(u.nome || 'Sem nome')}</strong></td>
@@ -759,9 +760,11 @@ function renderUsuariosTab(container, currentRole) {
               <td>${u.ativo ? 'Ativo' : 'Inativo'}</td>
               <td style="text-align:right;">
                 ${
-                  canDeleteThis
-                    ? `<button type="button" class="btn btn-ghost btn-xs action-danger btn-remove-user-role" data-user-id="${esc(u.user_id)}" data-email="${esc(u.email)}">Remover</button>`
-                    : '<span style="color:var(--color-text-muted);font-size:0.78rem;">Protegido</span>'
+                  isSelf
+                    ? '<span style="color:var(--color-text-muted);font-size:0.78rem;font-weight:600;">Você</span>'
+                    : canDeleteThis
+                      ? `<button type="button" class="btn btn-ghost btn-xs action-danger btn-remove-user-role" data-user-id="${esc(u.user_id)}" data-email="${esc(u.email)}">Remover</button>`
+                      : '<span style="color:var(--color-text-muted);font-size:0.78rem;">Protegido</span>'
                 }
               </td>
             </tr>

@@ -703,6 +703,7 @@ export function isServiceEnabled(settings, serviceKey) {
  * @returns {boolean}
  */
 export function canPerformAction(role, action) {
+  if (role === 'inativo') return false;
   const r = USER_ROLES.includes(role) ? role : 'operador';
   switch (action) {
     case 'view_configuracoes':
@@ -728,6 +729,7 @@ export function canPerformAction(role, action) {
  * @returns {boolean}
  */
 export function canAccessView(role, settings, viewKey) {
+  if (role === 'inativo') return false;
   const r = USER_ROLES.includes(role) ? role : 'operador';
 
   if (viewKey === 'configuracoes') {

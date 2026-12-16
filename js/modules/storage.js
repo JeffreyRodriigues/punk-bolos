@@ -850,7 +850,7 @@ export function getCurrentUserRole() {
   }
   try {
     const saved = localStorage.getItem(USER_ROLE_KEY);
-    if (saved && brandConfig.USER_ROLES.includes(saved)) {
+    if (saved && (brandConfig.USER_ROLES.includes(saved) || saved === 'inativo')) {
       currentUserRoleCache = saved;
       return currentUserRoleCache;
     }
@@ -1133,7 +1133,7 @@ export async function init() {
       brandSettingsCache = readLocalBrandSettings();
     }
 
-    if (typeof remoteUserRole === 'string' && brandConfig.USER_ROLES.includes(remoteUserRole)) {
+    if (typeof remoteUserRole === 'string' && (brandConfig.USER_ROLES.includes(remoteUserRole) || remoteUserRole === 'inativo')) {
       currentUserRoleCache = remoteUserRole;
       localStorage.setItem(USER_ROLE_KEY, remoteUserRole);
     } else {

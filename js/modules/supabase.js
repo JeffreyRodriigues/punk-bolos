@@ -61,6 +61,7 @@ function saveSession(session) {
  */
 export function clearSession() {
   localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem('punkbolos.user_role');
 }
 
 /** Token de acesso atual (ou null). */
