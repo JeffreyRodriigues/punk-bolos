@@ -17,7 +17,7 @@
  * @param {number} [saldoEstoque=0] - Saldo disponível retornado por estoque.disponivel(p).
  * @returns {{ sobEncomenda: boolean, disponivel: boolean, estoqueMax: number, statusTexto: string, statusClass: string }}
  */
-export function verificarDisponibilidadeCardapio(produto, saldoEstoque = 0) {
+export function verificarDisponibilidadeCardapio(produto, saldoEstoque = 0, categoryConfig = null) {
   if (!produto) {
     return {
       sobEncomenda: false,
@@ -46,6 +46,17 @@ export function verificarDisponibilidadeCardapio(produto, saldoEstoque = 0) {
       estoqueMax: 99,
       statusTexto: 'Adicional / Decoração',
       statusClass: 'status-adicional',
+    };
+  }
+
+  // Categorias preparadas na hora / sob encomenda configuradas na brand (ex.: Burgers, Combos, Porções)
+  if (categoryConfig && categoryConfig.sobEncomenda && !categoryConfig.controlaEstoquePadrao) {
+    return {
+      sobEncomenda: true,
+      disponivel: true,
+      estoqueMax: 99,
+      statusTexto: 'Feito na hora',
+      statusClass: 'status-pronta',
     };
   }
 

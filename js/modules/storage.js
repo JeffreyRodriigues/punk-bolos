@@ -731,7 +731,10 @@ export function getAllProducts() {
   if (productsCache === null) {
     productsCache = readLocalProducts();
   }
-  if (productsCache && !productsCache.some((p) => p.tipoProduto === 'Bolo Naked')) {
+  const brand = getBrandSettings();
+  const hasNakedCat = Boolean(brandConfig.getCategoryByName(brand, 'Bolo Naked'));
+  const hasDocinhoCat = Boolean(brandConfig.getCategoryByName(brand, 'Docinho'));
+  if (hasNakedCat && productsCache && !productsCache.some((p) => p.tipoProduto === 'Bolo Naked')) {
     const sampleNaked = {
       id: 'prod_naked_pink_lemonade',
       titulo: 'Pink Lemonade',
@@ -744,7 +747,7 @@ export function getAllProducts() {
     productsCache.push(sampleNaked);
     localStorage.setItem(PRODUTOS_KEY, JSON.stringify(productsCache));
   }
-  if (productsCache && !productsCache.some((p) => p.tipoProduto === 'Docinho')) {
+  if (hasDocinhoCat && productsCache && !productsCache.some((p) => p.tipoProduto === 'Docinho')) {
     const sampleDocinho = {
       id: 'prod_docinho_brigadeiro',
       titulo: 'Brigadeiro',
@@ -1122,32 +1125,7 @@ export async function init() {
       }
     }
 
-    if (productsCache && !productsCache.some((p) => p.tipoProduto === 'Bolo Naked')) {
-      const sampleNaked = {
-        id: 'prod_naked_pink_lemonade',
-        titulo: 'Pink Lemonade',
-        tipoProduto: 'Bolo Naked',
-        tamanho: 'P',
-        valor: 120,
-        detalhes: 'Massa leve com toque de limão siciliano e recheio refrescante de frutas vermelhas.',
-        controlaEstoque: false,
-      };
-      productsCache.push(sampleNaked);
-    }
-    if (productsCache && !productsCache.some((p) => p.tipoProduto === 'Docinho')) {
-      const sampleDocinho = {
-        id: 'prod_docinho_brigadeiro',
-        titulo: 'Brigadeiro',
-        tipoProduto: 'Docinho',
-        tamanho: '',
-        valor: 4.0,
-        detalhes: 'Brigadeiro tradicional artesanal 100% cacau',
-        controlaEstoque: true,
-      };
-      productsCache.push(sampleDocinho);
-    }
-
-    // Sincroniza configurações da brand e papel do usuário
+    // Sincroniza configurações da brand e papel do usuário ANTES dos samples
     if (remoteBrandSettings && typeof remoteBrandSettings === 'object') {
       brandSettingsCache = brandConfig.normalizeBrandSettings(remoteBrandSettings);
       localStorage.setItem(BRAND_SETTINGS_KEY, JSON.stringify(brandSettingsCache));
@@ -1160,6 +1138,33 @@ export async function init() {
       localStorage.setItem(USER_ROLE_KEY, remoteUserRole);
     } else {
       currentUserRoleCache = 'super_admin';
+    }
+
+    const brandHasNaked = Boolean(brandConfig.getCategoryByName(brandSettingsCache, 'Bolo Naked'));
+    const brandHasDocinho = Boolean(brandConfig.getCategoryByName(brandSettingsCache, 'Docinho'));
+    if (brandHasNaked && productsCache && !productsCache.some((p) => p.tipoProduto === 'Bolo Naked')) {
+      const sampleNaked = {
+        id: 'prod_naked_pink_lemonade',
+        titulo: 'Pink Lemonade',
+        tipoProduto: 'Bolo Naked',
+        tamanho: 'P',
+        valor: 120,
+        detalhes: 'Massa leve com toque de limão siciliano e recheio refrescante de frutas vermelhas.',
+        controlaEstoque: false,
+      };
+      productsCache.push(sampleNaked);
+    }
+    if (brandHasDocinho && productsCache && !productsCache.some((p) => p.tipoProduto === 'Docinho')) {
+      const sampleDocinho = {
+        id: 'prod_docinho_brigadeiro',
+        titulo: 'Brigadeiro',
+        tipoProduto: 'Docinho',
+        tamanho: '',
+        valor: 4.0,
+        detalhes: 'Brigadeiro tradicional artesanal 100% cacau',
+        controlaEstoque: true,
+      };
+      productsCache.push(sampleDocinho);
     }
 
     // Atualiza o LocalStorage local com os dados da nuvem para manter o cache sincronizado

@@ -594,8 +594,10 @@ export function filterByType(orders, type) {
  * @param {Array<Object>} orders - Pedidos (já filtrados por período se necessário).
  * @returns {Object} Mapa tipo -> { quantidade, receita, topSabor }.
  */
-export function summaryByType(orders) {
-  const tipos = ['Fatia', 'Punkitos', 'Bolo Inteiro', 'Docinho'];
+export function summaryByType(orders, customTypes = null) {
+  const tipos = Array.isArray(customTypes) && customTypes.length > 0
+    ? customTypes
+    : ['Fatia', 'Punkitos', 'Bolo Inteiro', 'Docinho'];
   const result = {};
   tipos.forEach((tipo) => {
     const filtered = filterByType(activeOrders(orders), tipo);
@@ -614,10 +616,13 @@ export function summaryByType(orders) {
  * Rankings de sabores separados por tipo de produto.
  * @param {Array<Object>} orders - Pedidos do período.
  * @param {number} [limit=5] - Quantidade de itens por ranking.
+ * @param {Array<string>|null} [customTypes=null] - Categorias customizadas da brand.
  * @returns {Object} Mapa tipo -> Array<{ sabor, quantidade }>.
  */
-export function rankingsByType(orders, limit = 5) {
-  const tipos = ['Fatia', 'Punkitos', 'Bolo Inteiro', 'Docinho'];
+export function rankingsByType(orders, limit = 5, customTypes = null) {
+  const tipos = Array.isArray(customTypes) && customTypes.length > 0
+    ? customTypes
+    : ['Fatia', 'Punkitos', 'Bolo Inteiro', 'Docinho'];
   const result = {};
   tipos.forEach((tipo) => {
     const filtered = filterByType(activeOrders(orders), tipo);

@@ -450,6 +450,18 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
 - **Compilação CSS & Cache-Buster:**
   - CSS inline compilado via `node tools/build-css.js` e cache-busters atualizados (`app.js?v=82`, `login.js?v=15`, `cardapio.js?v=28`).
 
+### 57. Desacoplamento Multi-Nicho White Label & Seed Pomeo Burguer
+- **Preset & Helpers Multi-Nicho (`brandConfig.js`, `test/brandConfig.test.js`):**
+  - Adicionado 5º preset visual **Braseiro Artesanal** voltado a hamburguerias artesanais (carvão escuro + âmbar/brasa + creme quente, fonte `DM Sans`, bordas `8px` e cards flat).
+  - Helpers `brandHasCakeWizard(settings)` e `getDashboardCategories(settings)` garantindo adaptação automática entre confeitaria e outros segmentos alimentícios.
+- **Telas 100% Dinâmicas por Categoria da Brand (`dashboard.js`, `dashboardService.js`, `estoqueView.js`, `orderList.js`, `cardapio.js`, `menuService.js`, `storage.js`):**
+  - Dashboard (abas, cards de resumo e rankings), Produção (pílulas e modal de lote), Pedidos (filtro de produto) e Cardápio Digital (filtros, textos, nome da marca no WhatsApp e status "Feito na hora") agora leem diretamente das categorias configuradas em `brand_settings`.
+  - Wizard "Monte seu Bolo" e auto-seed de produtos de confeitaria exibidos/executados somente em brands com categorias de bolo ativas.
+- **Seed Inicial (`supabase/seed_pomeo_burguer.sql`):**
+  - Script SQL idempotente pré-configurando identidade, tema e categorias iniciais da **Pomeo Burguer**.
+- **Cache-Busters & Testes:**
+  - Cache-busters atualizados (`app.js?v=83`, `cardapio.js?v=29`) e suíte expandida para 289 testes passando.
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

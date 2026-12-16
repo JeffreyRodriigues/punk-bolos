@@ -17,6 +17,7 @@
 import * as storage from './storage.js';
 import * as order from './order.js';
 import * as dateFilter from './dateFilter.js';
+import * as brandConfig from './brandConfig.js';
 import { showToast } from './toast.js';
 import { formatCurrency, formatDate } from '../utils/money.js';
 import { formatarWhatsappLink, gerarMensagemPedido } from './customerService.js';
@@ -291,11 +292,28 @@ function updateToggleAllBtn() {
 }
 
 /**
+ * Atualiza dinamicamente as opções do filtro de categoria/produto conforme a brand.
+ */
+function updateProdutoFilter() {
+  if (!filterProduto) return;
+  const currentVal = filterProduto.value;
+  const brandCats = brandConfig.getActiveCategories(storage.getBrandSettings()).map((c) => c.nome);
+  const list = [...brandCats];
+  if (currentVal && !list.includes(currentVal)) {
+    list.push(currentVal);
+  }
+  filterProduto.innerHTML = `<option value="">Todos os produtos</option>` +
+    list.map((name) => `<option value="${name}">${name}</option>`).join('');
+  filterProduto.value = currentVal;
+}
+
+/**
  * Renderiza os cards de pedidos com paginação e atualiza os contadores.
  */
 export function render() {
   updateCozinhaBtn();
   updateClienteFilter();
+  updateProdutoFilter();
   setViewMode(currentViewMode);
   updatePendingBadge();
   updateStatusPills();

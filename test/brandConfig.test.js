@@ -125,4 +125,28 @@ describe('brandConfig.js — White Label, Presets, Categorias e Permissões', ()
     assert.ok(res.errors.nome);
     assert.ok(res.errors.categorias);
   });
+
+  test('preset Braseiro Artesanal + brandHasCakeWizard + getDashboardCategories para hamburgueria', () => {
+    const pomeo = brandConfig.applyDesignPreset(
+      brandConfig.normalizeBrandSettings({
+        identidade: { nome: 'Pomeo Burguer' },
+        categorias: [
+          { id: 'c1', nome: 'Burger', labelPlural: 'Burgers', cor: '#d97706', sobEncomenda: true, ativo: true },
+          { id: 'c2', nome: 'Combo', labelPlural: 'Combos', cor: '#c2410c', sobEncomenda: true, ativo: true },
+          { id: 'c3', nome: 'Bebida', labelPlural: 'Bebidas', cor: '#0284c7', sobEncomenda: true, ativo: true },
+          { id: 'c4', nome: 'Adicional', labelPlural: 'Adicionais', cor: '#64748b', sobEncomenda: true, ativo: true },
+        ],
+      }),
+      'braseiro_artesanal'
+    );
+
+    assert.equal(pomeo.tema.presetId, 'braseiro_artesanal');
+    assert.equal(pomeo.tema.coresEscuro.primary, '#f59e0b');
+    assert.equal(brandConfig.brandHasCakeWizard(pomeo), false);
+    assert.equal(brandConfig.brandHasCakeWizard(brandConfig.getDefaultBrandSettings()), true);
+    assert.deepEqual(
+      brandConfig.getDashboardCategories(pomeo).map((c) => c.nome),
+      ['Burger', 'Combo', 'Bebida']
+    );
+  });
 });

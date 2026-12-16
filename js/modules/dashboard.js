@@ -19,6 +19,7 @@ import * as product from './product.js';
 import * as estoque from './estoque.js';
 import * as dateFilter from './dateFilter.js';
 import * as service from './dashboardService.js';
+import * as brandConfig from './brandConfig.js';
 import { formatCurrency, formatDate } from '../utils/money.js';
 
 /** Paleta da identidade Punk Bolos (rosa + complementos). */
@@ -541,13 +542,9 @@ function renderRankings(orders) {
 
 /* ---------- Abas de tipo de produto (Ideia 1) ---------- */
 
-const TYPE_TABS = [
-  { value: 'all',          label: 'Geral' },
-  { value: 'Fatia',        label: 'Fatias' },
-  { value: 'Punkitos',     label: 'Punkitos' },
-  { value: 'Bolo Inteiro', label: 'Bolos' },
-  { value: 'Docinho',      label: 'Docinhos' },
-];
+function getDashboardCats() {
+  return brandConfig.getDashboardCategories(storage.getBrandSettings());
+}
 
 /**
  * Renderiza as abas de filtro por tipo no topo do dashboard.
@@ -555,8 +552,16 @@ const TYPE_TABS = [
 function renderTypeTabs() {
   const container = document.getElementById('dash-type-tabs');
   if (!container) return;
+  const cats = getDashboardCats();
+  const tabs = [
+    { value: 'all', label: 'Geral' },
+    ...cats.map((c) => ({ value: c.nome, label: c.labelPlural || c.nome })),
+  ];
+  if (!tabs.some((t) => t.value === activeType)) {
+    activeType = 'all';
+  }
   container.innerHTML = '';
-  TYPE_TABS.forEach(({ value, label }) => {
+  tabs.forEach(({ value, label }) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `dash-type-tab${activeType === value ? ' active' : ''}`;
@@ -572,13 +577,6 @@ function renderTypeTabs() {
 
 /* ---------- Cards de resumo por tipo (Ideia 2) ---------- */
 
-const TYPE_CONFIG = {
-  'Fatia':        { label: 'Fatias',   color: 'type-fatia' },
-  'Punkitos':     { label: 'Punkitos', color: 'type-punkitos' },
-  'Bolo Inteiro': { label: 'Bolos',    color: 'type-bolo' },
-  'Docinho':      { label: 'Docinhos', color: 'type-docinho' },
-};
-
 /**
  * Renderiza os cards de resumo rápido por tipo (sempre visíveis).
  * @param {Array<Object>} orders - Pedidos do período (sem filtro de tipo).
@@ -586,15 +584,22 @@ const TYPE_CONFIG = {
 function renderTypeSummaryCards(orders) {
   const container = document.getElementById('type-summary-grid');
   if (!container) return;
-  const summary = service.summaryByType(orders);
+  const cats = getDashboardCats();
+  const names = cats.map((c) => c.nome);
+  const byName = new Map(cats.map((c) => [c.nome, c]));
+  const summary = service.summaryByType(orders, names);
   container.innerHTML = '';
   Object.entries(summary).forEach(([tipo, data]) => {
-    const cfg = TYPE_CONFIG[tipo] || { label: tipo, color: '' };
+    const cat = byName.get(tipo);
+    const label = (cat && (cat.labelPlural || cat.nome)) || tipo;
     const card = document.createElement('div');
-    card.className = `type-summary-card ${cfg.color}`;
+    card.className = 'type-summary-card';
+    if (cat && cat.cor) {
+      card.style.borderTop = `3px solid ${cat.cor}`;
+    }
     card.innerHTML = `
       <div class="type-summary-header">
-        <span class="type-summary-label">${cfg.label}</span>
+        <span class="type-summary-label">${label}</span>
       </div>
       <div class="type-summary-qty">${data.quantidade} <span>un</span></div>
       <div class="type-summary-revenue">${formatCurrency(data.receita)}</div>
@@ -607,12 +612,11 @@ function renderTypeSummaryCards(orders) {
 /* ---------- Rankings por tipo (Ideia 3) ---------- */
 
 /**
- * Renderiza um bloco de ranking para um tipo específico.
- * @param {string} containerId - Id do container no HTML.
+ * Preenche um container de ranking com os itens fornecidos.
+ * @param {HTMLElement} container - Elemento de destino.
  * @param {Array} data - Dados do ranking.
  */
-function fillTypeRanking(containerId, data) {
-  const container = document.getElementById(containerId);
+function fillTypeRankingEl(container, data) {
   if (!container) return;
   container.innerHTML = '';
   if (!data || data.length === 0) {
@@ -628,15 +632,29 @@ function fillTypeRanking(containerId, data) {
 }
 
 /**
- * Renderiza os rankings de sabores, um por tipo.
+ * Renderiza os rankings de itens mais vendidos, um por categoria ativa da brand.
  * @param {Array<Object>} orders - Pedidos do período.
  */
 function renderTypeRankings(orders) {
-  const byType = service.rankingsByType(orders, 5);
-  fillTypeRanking('ranking-fatias',    byType['Fatia']);
-  fillTypeRanking('ranking-punkitos',  byType['Punkitos']);
-  fillTypeRanking('ranking-bolos',     byType['Bolo Inteiro']);
-  fillTypeRanking('ranking-docinhos',  byType['Docinho']);
+  const grid = document.querySelector('.type-rankings-grid');
+  if (!grid) return;
+  const cats = getDashboardCats();
+  const names = cats.map((c) => c.nome);
+  const byType = service.rankingsByType(orders, 5, names);
+
+  grid.innerHTML = '';
+  cats.forEach((cat) => {
+    const col = document.createElement('div');
+    col.className = 'type-rank-col';
+    const h3 = document.createElement('h3');
+    h3.textContent = cat.labelPlural || cat.nome;
+    if (cat.cor) h3.style.color = cat.cor;
+    const rankDiv = document.createElement('div');
+    rankDiv.className = 'ranking';
+    fillTypeRankingEl(rankDiv, byType[cat.nome]);
+    col.append(h3, rankDiv);
+    grid.appendChild(col);
+  });
 }
 
 /* ---------- Render principal ---------- */

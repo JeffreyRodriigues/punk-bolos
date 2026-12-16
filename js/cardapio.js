@@ -82,6 +82,7 @@ async function init() {
     if (brand) {
       themeEngine.applyBrandTheme(brand);
       themeEngine.applyBrandIdentity(brand);
+      applyBrandMenuChrome(brand);
       const cleanWa = String(brand.identidade && brand.identidade.whatsapp ? brand.identidade.whatsapp : '').replace(/\D/g, '');
       if (cleanWa.length >= 10) {
         STORE_PHONE = cleanWa;
@@ -1092,19 +1093,70 @@ function formatDateBr(dateStr) {
 }
 
 /* ---------- Renderização do Catálogo ---------- */
+/**
+ * Adapta categorias, banner de boas-vindas e placeholder do cardápio para a brand ativa.
+ * Mantém o visual original na Punk Bolos e adapta automaticamente para outros nichos (ex.: hamburgueria).
+ */
+function applyBrandMenuChrome(brand) {
+  const hasCake = brandConfig.brandHasCakeWizard(brand);
+  const catsWrap = document.querySelector('.menu-categories');
+  if (catsWrap) {
+    const cats = brandConfig.getDashboardCategories(brand);
+    catsWrap.innerHTML = '';
+
+    const makeBtn = (catVal, label) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `menu-cat-btn${currentCategory === catVal ? ' active' : ''}`;
+      btn.dataset.category = catVal;
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        currentCategory = catVal;
+        catsWrap.querySelectorAll('.menu-cat-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderProducts();
+      });
+      return btn;
+    };
+
+    catsWrap.appendChild(makeBtn('todos', 'Todos'));
+    cats.forEach((c) => {
+      catsWrap.appendChild(makeBtn(c.nome, c.labelPlural || c.nome));
+    });
+  }
+
+  if (!hasCake) {
+    const banner = document.querySelector('.menu-notice-banner');
+    if (banner) {
+      const welcome = (brand.identidade && brand.identidade.textoBoasVindasCardapio) ||
+        `Bem-vindo ao cardápio digital da ${brand.identidade.nome || 'nossa loja'}! Escolha seus itens e finalize pelo WhatsApp.`;
+      const horario = brand.identidade && brand.identidade.horarioFuncionamento
+        ? `<br><strong>Horário:</strong> ${escapeHtml(brand.identidade.horarioFuncionamento)}`
+        : '';
+      banner.innerHTML = `<span>${escapeHtml(welcome)}${horario}</span>`;
+    }
+    const searchInput = document.getElementById('menuSearch');
+    if (searchInput) {
+      searchInput.placeholder = 'Buscar item no cardápio...';
+    }
+  }
+}
+
 function renderProducts() {
   const grid = document.getElementById('menuProductsGrid');
   const emptyState = document.getElementById('menuEmptyState');
   if (!grid) return;
 
+  const brand = storage.getBrandSettings();
+  const hasCakeWizard = brandConfig.brandHasCakeWizard(brand);
   const allProducts = storage.getAllProducts() || [];
 
   // Filtragem por busca e categoria (ignora adicionais/decoração na listagem principal)
   const q = currentSearch.trim().toLowerCase();
 
-  // Produtos regulares (Fatia, Punkitos, etc.)
+  // Produtos regulares
   const regularProducts = allProducts.filter((p) => {
-    if (p.tipoProduto === 'Adicional' || p.tipoProduto === 'Decoração' || p.tipoProduto === 'Bolo Inteiro' || p.tipoProduto === 'Bolo Naked') return false;
+    if (p.tipoProduto === 'Adicional' || p.tipoProduto === 'Decoração') return false;
+    if (hasCakeWizard && (p.tipoProduto === 'Bolo Inteiro' || p.tipoProduto === 'Bolo Naked')) return false;
 
     // Busca
     const matchSearch = !q ||
@@ -1119,9 +1171,10 @@ function renderProducts() {
     return p.tipoProduto === currentCategory;
   });
 
-  // Verifica se o card unificado "Monte seu Bolo" deve ser exibido
-  const boloProducts = allProducts.filter((p) => p.tipoProduto === 'Bolo Inteiro' || p.tipoProduto === 'Bolo Naked');
-  const shouldShowBoloWizardCard = (currentCategory === 'todos' || currentCategory === 'Bolo Inteiro' || currentCategory === 'Bolo Naked') &&
+  // Verifica se o card unificado "Monte seu Bolo" deve ser exibido (apenas em brands com categorias de bolo)
+  const boloProducts = hasCakeWizard ? allProducts.filter((p) => p.tipoProduto === 'Bolo Inteiro' || p.tipoProduto === 'Bolo Naked') : [];
+  const shouldShowBoloWizardCard = hasCakeWizard &&
+    (currentCategory === 'todos' || currentCategory === 'Bolo Inteiro' || currentCategory === 'Bolo Naked') &&
     (!q || 'monte seu bolo'.includes(q) || 'bolo inteiro'.includes(q) || 'bolo naked'.includes(q) || 'naked cake'.includes(q) || 'bolo'.includes(q) || boloProducts.some((p) => String(p.titulo || '').toLowerCase().includes(q) || String(p.detalhes || '').toLowerCase().includes(q)));
 
   if (regularProducts.length === 0 && !shouldShowBoloWizardCard) {
@@ -1167,11 +1220,12 @@ function renderProducts() {
     grid.appendChild(cakeCard);
   }
 
-  // 2. Demais produtos do cardápio (Fatias, Punkitos, etc.)
+  // 2. Demais produtos do cardápio
   regularProducts.forEach((p) => {
     const card = document.createElement('div');
     const saldoEstoque = p.estoqueDisponivel !== undefined ? p.estoqueDisponivel : estoque.disponivel(p);
-    const disp = menuService.verificarDisponibilidadeCardapio(p, saldoEstoque);
+    const catCfg = brandConfig.getCategoryByName(brand, p.tipoProduto);
+    const disp = menuService.verificarDisponibilidadeCardapio(p, saldoEstoque, catCfg);
     const inCart = cart.find((item) => item.id === p.id || item.produtoId === p.id);
 
     card.className = `menu-product-card${!disp.disponivel ? ' esgotado' : ''}`;
@@ -2115,11 +2169,12 @@ async function handleCheckout() {
   }
 
   const totais = menuService.calcularTotaisCarrinho(cart);
+  const brandNome = (storage.getBrandSettings().identidade && storage.getBrandSettings().identidade.nome) || 'Punk Bolos';
   const msg = menuService.gerarMensagemPedidoWhatsapp(
     { ...dadosCliente, endereco },
     cart,
     totais.totalValor,
-    'Punk Bolos'
+    brandNome
   );
 
   // Grava o pedido no banco/storage interno como "Pendente"

@@ -201,6 +201,39 @@ export const DESIGN_PRESETS = {
       border: '#333d2c',
     },
   },
+  braseiro_artesanal: {
+    id: 'braseiro_artesanal',
+    nome: 'Braseiro Artesanal',
+    descricao: 'Estilo hamburgueria artesanal: carvão escuro, âmbar na brasa e creme quente.',
+    fonte: 'dm-sans',
+    raioBorda: 8,
+    estiloCard: 'flat',
+    modoPadrao: 'dark',
+    coresClaro: {
+      primary: '#c2410c',
+      primaryHover: '#9a3412',
+      primarySoft: '#ffedd5',
+      onPrimary: '#ffffff',
+      bg: '#faf8f5',
+      surface: '#ffffff',
+      surfaceAlt: '#f2ede6',
+      text: '#1c1917',
+      textMuted: '#78716c',
+      border: '#e5dfd5',
+    },
+    coresEscuro: {
+      primary: '#f59e0b',
+      primaryHover: '#fbbf24',
+      primarySoft: '#3b2609',
+      onPrimary: '#1c1917',
+      bg: '#141210',
+      surface: '#1f1c19',
+      surfaceAlt: '#292521',
+      text: '#f5f2ed',
+      textMuted: '#a8a29e',
+      border: '#3a342e',
+    },
+  },
 };
 
 /** Catálogo completo de serviços (módulos + add-ons) controláveis por brand. */
@@ -766,4 +799,29 @@ export function getCategorySizes(settings, name) {
 /** Encontra a definição de fonte pelo id. */
 export function getFontOption(fontId) {
   return FONT_OPTIONS.find((f) => f.id === fontId) || FONT_OPTIONS[0];
+}
+
+/**
+ * Indica se a brand utiliza o fluxo de bolo personalizado ("Monte seu Bolo").
+ * Ativo apenas quando há categoria ativa "Bolo Inteiro" ou "Bolo Naked".
+ * @param {Object} settings - Configurações da brand.
+ * @returns {boolean}
+ */
+export function brandHasCakeWizard(settings) {
+  const active = getActiveCategories(settings);
+  return active.some((c) => c.nome === 'Bolo Inteiro' || c.nome === 'Bolo Naked');
+}
+
+/**
+ * Retorna as categorias principais exibidas nos cards, abas e rankings do Dashboard.
+ * Exclui categorias auxiliares (Adicional, Decoração) e agrupa Bolo Naked em Bolo Inteiro.
+ * @param {Object} settings - Configurações da brand.
+ * @returns {Array<Object>} Lista de categorias principais.
+ */
+export function getDashboardCategories(settings) {
+  const active = getActiveCategories(settings);
+  const filtered = active.filter(
+    (c) => c.nome !== 'Adicional' && c.nome !== 'Decoração' && c.nome !== 'Bolo Naked'
+  );
+  return filtered.length > 0 ? filtered : active;
 }

@@ -14,6 +14,7 @@ import * as product from './product.js';
 import * as order from './order.js';
 import * as estoque from './estoque.js';
 import * as dateFilter from './dateFilter.js';
+import * as brandConfig from './brandConfig.js';
 import { showToast } from './toast.js';
 import { formatDate } from '../utils/money.js';
 import { sortKey } from '../utils/describe.js';
@@ -365,6 +366,43 @@ function handleZerarFornada() {
 }
 
 /**
+ * Renderiza dinamicamente as pílulas de categoria dentro do modal de Fornada/Lote.
+ */
+function renderFornadaCategories() {
+  const bar = document.getElementById('fornadaCategoriesBar');
+  if (!bar) return;
+  const cats = brandConfig.getDashboardCategories(storage.getBrandSettings());
+  bar.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button';
+  allBtn.className = `fornada-cat-pill${fornadaCategory === '' ? ' is-active' : ''}`;
+  allBtn.dataset.fornadaCat = '';
+  allBtn.textContent = 'Todos';
+  allBtn.addEventListener('click', () => {
+    fornadaCategory = '';
+    renderFornadaCategories();
+    renderFornadaItems();
+  });
+  bar.appendChild(allBtn);
+
+  cats.forEach((c) => {
+    const val = c.nome === 'Bolo Inteiro' ? 'Bolo' : c.nome;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `fornada-cat-pill${fornadaCategory === val ? ' is-active' : ''}`;
+    btn.dataset.fornadaCat = val;
+    btn.textContent = c.labelPlural || c.nome;
+    btn.addEventListener('click', () => {
+      fornadaCategory = val;
+      renderFornadaCategories();
+      renderFornadaItems();
+    });
+    bar.appendChild(btn);
+  });
+}
+
+/**
  * Abre o modal de registrar fornada (lote).
  */
 export function openFornadaModal() {
@@ -385,10 +423,7 @@ export function openFornadaModal() {
   fornadaCategory = '';
   fornadaSearch = '';
 
-  const catPills = document.querySelectorAll('#fornadaCategoriesBar [data-fornada-cat]');
-  catPills.forEach((pill) => {
-    pill.classList.toggle('is-active', pill.dataset.fornadaCat === '');
-  });
+  renderFornadaCategories();
 
   showFornadaAviso('');
   renderFornadaItems();
@@ -609,25 +644,43 @@ function updateKpis() {
 }
 
 /**
- * Atualiza os contadores das pílulas de filtro por categoria.
+ * Renderiza e atualiza dinamicamente as pílulas de filtro por categoria conforme a brand.
  */
 function updateFilterPills() {
   const products = product.getProducts();
-  const pillTodos = document.getElementById('estoquePillTodos');
-  const pillFatia = document.getElementById('estoquePillFatia');
-  const pillPunkitos = document.getElementById('estoquePillPunkitos');
-  const pillDocinho = document.getElementById('estoquePillDocinho');
-  const pillBolo = document.getElementById('estoquePillBolo');
+  const firstPill = document.querySelector('.estoque-filter-pill');
+  const container = firstPill ? firstPill.parentElement : null;
+  if (!container) return;
 
-  if (pillTodos) pillTodos.textContent = products.length;
-  if (pillFatia) pillFatia.textContent = products.filter((p) => p.tipoProduto === 'Fatia').length;
-  if (pillPunkitos) pillPunkitos.textContent = products.filter((p) => p.tipoProduto === 'Punkitos').length;
-  if (pillDocinho) pillDocinho.textContent = products.filter((p) => p.tipoProduto === 'Docinho').length;
-  if (pillBolo) {
-    pillBolo.textContent = products.filter(
-      (p) => p.tipoProduto === 'Bolo Inteiro' || p.tipoProduto === 'Bolo Naked'
-    ).length;
+  const cats = brandConfig.getDashboardCategories(storage.getBrandSettings());
+  const validFilters = ['', ...cats.map((c) => c.nome)];
+  if (selectedCategory && !validFilters.includes(selectedCategory)) {
+    selectedCategory = '';
   }
+
+  container.innerHTML = '';
+
+  const makePill = (filterVal, label, count) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `customer-filter-pill estoque-filter-pill${selectedCategory === filterVal ? ' active' : ''}`;
+    btn.dataset.filter = filterVal;
+    btn.innerHTML = `${label} <span class="count-badge" style="font-size:0.75rem; padding: 2px 6px;">${count}</span>`;
+    btn.addEventListener('click', () => {
+      selectedCategory = filterVal;
+      updateFilterPills();
+      updateSaldo();
+    });
+    return btn;
+  };
+
+  container.appendChild(makePill('', 'Todos', products.length));
+  cats.forEach((c) => {
+    const count = c.nome === 'Bolo Inteiro'
+      ? products.filter((p) => p.tipoProduto === 'Bolo Inteiro' || p.tipoProduto === 'Bolo Naked').length
+      : products.filter((p) => p.tipoProduto === c.nome).length;
+    container.appendChild(makePill(c.nome, c.labelPlural || c.nome, count));
+  });
 }
 
 /**
