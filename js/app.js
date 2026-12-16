@@ -36,6 +36,7 @@ import * as customerView from './modules/customerView.js';
 import * as purchasesView from './modules/purchasesView.js';
 import * as financialView from './modules/financialView.js';
 import * as systemInfo from './modules/systemInfo.js';
+import * as helpView from './modules/helpView.js';
 import * as shoppingList from './modules/shoppingList.js';
 import * as realtime from './modules/realtime.js';
 import * as brandConfig from './modules/brandConfig.js';
@@ -389,8 +390,9 @@ function init() {
   // Inicializa modal de importação do Excel
   initExcelModal();
 
-  // Inicializa modal e indicador de versão e novidades do sistema
+  // Inicializa modal e indicador de versão e novidades do sistema + Central de Ajuda
   systemInfo.init();
+  helpView.init();
 
   // Inicializa tela de Gestão Financeira e Metas
   financialView.init();

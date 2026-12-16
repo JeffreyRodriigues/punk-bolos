@@ -150,6 +150,7 @@
 
 
 
+
 <!-- CSS_INLINE:START -->
 
 <style>
@@ -5793,6 +5794,42 @@ html.dark .badge-purple {
   padding-top: 12px;
   border-top: 1px solid var(--color-border);
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-help-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  outline: none;
+}
+
+.nav-help-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+}
+
+.nav-help-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 
 .nav-version-btn {
@@ -7082,6 +7119,406 @@ html.dark .badge-purple {
   font-size: 0.75rem;
 }
 
+/* ============================================================
+   CENTRAL DE AJUDA & MANUAL INTERATIVO (#modalHelpGuide)
+   ============================================================ */
+
+.help-modal-card {
+  max-width: 980px;
+  width: 95vw;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.help-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.help-header-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.help-header-left h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.help-header-sub {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  margin: 4px 0 0;
+}
+
+.help-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.help-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px;
+  background: var(--color-surface-alt);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.help-search-bar input {
+  flex: 1;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.help-search-bar input:focus {
+  border-color: var(--color-primary);
+}
+
+.help-count-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.help-modal-body {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.help-sidebar {
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  padding: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-toc-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.help-toc-item:hover {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+.help-toc-item.is-active {
+  background: var(--color-surface);
+  border-color: var(--color-primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.help-toc-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.help-toc-item.is-active .help-toc-num {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.help-toc-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.help-toc-text strong {
+  font-size: 0.84rem;
+  line-height: 1.25;
+}
+
+.help-toc-text small {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.help-article {
+  padding: 22px 26px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.help-article-header h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 6px 0;
+}
+
+.help-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.help-summary {
+  font-size: 0.92rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.help-block {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+
+.help-block h4 {
+  font-size: 0.84rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--color-primary);
+  margin: 0 0 10px;
+}
+
+.help-steps-list,
+.help-bullet-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.help-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.help-flow-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border-left: 4px solid var(--color-primary);
+  background: var(--color-surface-alt);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.help-article-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  margin-top: auto;
+}
+
+.help-empty,
+.help-empty-box {
+  padding: 20px;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+}
+
+/* Estilos dedicados de impressão / exportação PDF do Manual */
+@media print {
+  .print-manual-doc {
+    max-width: 780px !important;
+    margin: 0 auto !important;
+    padding: 8px 12px !important;
+    color: #111 !important;
+    background: #fff !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+  }
+
+  .print-manual-cover {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    padding-bottom: 14px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .print-manual-logo {
+    max-width: 72px !important;
+    max-height: 72px !important;
+    object-fit: contain !important;
+  }
+
+  .print-manual-kicker {
+    display: block !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 1px !important;
+    color: #555 !important;
+  }
+
+  .print-manual-cover h1 {
+    font-size: 22px !important;
+    margin: 2px 0 4px !important;
+    color: #000 !important;
+  }
+
+  .print-manual-slogan {
+    font-size: 12px !important;
+    color: #444 !important;
+    margin: 0 0 4px !important;
+  }
+
+  .print-manual-meta {
+    font-size: 11px !important;
+    color: #555 !important;
+    margin: 0 !important;
+  }
+
+  .print-manual-toc {
+    background: #f7f7f7 !important;
+    border: 1px solid #ddd !important;
+    border-radius: 6px !important;
+    padding: 12px 16px !important;
+    margin-bottom: 18px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .print-manual-toc h2 {
+    font-size: 14px !important;
+    margin: 0 0 8px !important;
+  }
+
+  .print-manual-toc ul {
+    margin: 0 !important;
+    padding-left: 16px !important;
+  }
+
+  .print-manual-toc li {
+    margin-bottom: 4px !important;
+    font-size: 11px !important;
+  }
+
+  .print-manual-section {
+    border: 1px solid #d4d4d4 !important;
+    border-radius: 6px !important;
+    padding: 12px 14px !important;
+    margin-bottom: 14px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .print-manual-sec-header {
+    padding-left: 10px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .print-manual-sec-num {
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    color: #555 !important;
+  }
+
+  .print-manual-sec-header h2 {
+    font-size: 15px !important;
+    margin: 2px 0 4px !important;
+    color: #000 !important;
+  }
+
+  .print-manual-sec-summary {
+    margin: 0 !important;
+    color: #333 !important;
+    font-size: 11.5px !important;
+  }
+
+  .print-manual-block {
+    margin-bottom: 8px !important;
+  }
+
+  .print-manual-block h3 {
+    font-size: 11px !important;
+    text-transform: uppercase !important;
+    margin: 0 0 4px !important;
+    color: #222 !important;
+  }
+
+  .print-manual-block ol,
+  .print-manual-block ul {
+    margin: 0 !important;
+    padding-left: 18px !important;
+  }
+
+  .print-manual-block li {
+    margin-bottom: 3px !important;
+  }
+
+  .print-manual-two-col {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 12px !important;
+  }
+
+  .print-manual-flow {
+    border-top: 1px solid #e0e0e0 !important;
+    padding-top: 6px !important;
+    margin-top: 6px !important;
+    font-size: 11px !important;
+    color: #222 !important;
+  }
+}
+
 
 
 
@@ -7771,6 +8208,31 @@ html.dark .badge-purple {
   .settings-add-cat-row {
     grid-template-columns: 1fr;
   }
+
+  .help-modal-body {
+    grid-template-columns: 1fr;
+  }
+
+  .help-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+    max-height: 170px;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .help-toc-item {
+    min-width: 185px;
+  }
+
+  .help-two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .help-article {
+    padding: 16px;
+  }
 }
 
 /* ---------- Telas muito pequenas (<= 360px) ---------- */
@@ -7790,6 +8252,7 @@ html.dark .badge-purple {
 
 </style>
 <!-- CSS_INLINE:END -->
+
 
 
 
@@ -8074,6 +8537,10 @@ html.dark .badge-purple {
         <button class="nav-tab nav-tab--mobile-hidden" type="button" data-view-target="configuracoes">Configurações</button>
       </div>
       <div class="nav-footer">
+        <button id="btnHelpGuide" class="nav-help-btn" type="button" title="Abrir guia interativo do sistema e exportar PDF" aria-label="Abrir manual e guia do sistema">
+          <span class="nav-help-label">Ajuda / Manual</span>
+          <span class="nav-help-tag">PDF</span>
+        </button>
         <button id="btnSystemInfo" class="nav-version-btn" type="button" title="Ver versão e novidades do sistema" aria-label="Ver versão e novidades do sistema">
           <div class="nav-version-info">
             <span class="version-tag">v2.6.0</span>
@@ -10570,6 +11037,39 @@ html.dark .badge-purple {
   </div>
 
   <!-- ============================================================
+       MODAL — Central de Ajuda & Manual Interativo (White Label)
+       Controlado por js/modules/helpView.js e helpGuide.js
+       ============================================================ -->
+  <div id="modalHelpGuide" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpGuideBrandTitle">
+    <div class="modal-backdrop" data-close-help-modal></div>
+    <div class="modal-card modal-card-wide help-modal-card">
+      <div class="modal-header help-modal-header">
+        <div class="help-header-left">
+          <div class="help-header-title-row">
+            <h2 id="helpGuideBrandTitle">Guia do Sistema</h2>
+            <span id="helpGuideRoleBadge" class="role-badge role-badge--super_admin">Super Admin</span>
+          </div>
+          <p class="help-header-sub">Manual interativo adaptado aos módulos ativos e ao seu perfil de acesso.</p>
+        </div>
+        <div class="help-header-actions">
+          <button type="button" id="btnPrintHelpGuide" class="btn btn-primary btn-sm" title="Gerar versão pronta para salvar em PDF ou imprimir">Salvar em PDF</button>
+          <button type="button" class="modal-close" data-close-help-modal aria-label="Fechar">✕</button>
+        </div>
+      </div>
+
+      <div class="help-search-bar">
+        <input type="search" id="helpGuideSearch" placeholder="Buscar por menu, função ou dúvida (ex.: desconto, fornada, DRE, nota fiscal)..." autocomplete="off">
+        <span id="helpGuideCount" class="help-count-pill">0 tópicos</span>
+      </div>
+
+      <div class="help-modal-body">
+        <aside id="helpGuideToc" class="help-sidebar" aria-label="Índice do Manual"></aside>
+        <section id="helpGuideArticle" class="help-article" aria-live="polite"></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
        MODAL — Versão e Novidades do Sistema
        Controlado por js/modules/systemInfo.js
        ============================================================ -->
@@ -10582,7 +11082,7 @@ html.dark .badge-purple {
             <span class="badge badge-version">v2.6.0</span>
             <span class="badge badge-status-prod">Ambiente Atual</span>
           </div>
-          <h2 id="systemInfoTitle" class="system-info-title">Novidades do Sistema Punk Bolos</h2>
+          <h2 id="systemInfoTitle" class="system-info-title">Novidades do Sistema</h2>
           <p class="system-info-subtitle">Confira as últimas melhorias, ferramentas e o histórico de evolução do sistema.</p>
           <div class="system-info-tabs" id="systemInfoTabs" role="tablist" aria-label="Histórico de versões">
             <button type="button" class="system-info-tab is-active" data-system-info-tab="v260" role="tab" aria-selected="true">v2.6.0 (Atual)</button>
@@ -10844,6 +11344,6 @@ html.dark .badge-purple {
   <script src="js/vendor/chart.umd.min.js?v=12" defer></script>
 
   <!-- Módulos ES6. app.js é o ponto de entrada que integra todos os módulos. -->
-  <script type="module" src="js/app.js?v=85"></script>
+  <script type="module" src="js/app.js?v=86"></script>
 </body>
 </html>

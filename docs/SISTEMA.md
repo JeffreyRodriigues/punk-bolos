@@ -5,7 +5,7 @@ Documento-resumo do sistema de gestão da confeitaria **Punk Bolos**: pedidos, c
 > **Stack:** HTML5 + CSS3 + JavaScript (ES6+, módulos) — **sem frameworks ou dependências de runtime**.
 > **Persistência:** LocalStorage (modo offline) → Supabase (nuvem, sincronizada em tempo real).
 > **Deploy:** Render (servidor Node estático mínimo, `server.js`).
-> **Cobertura de Testes:** 289 testes unitários automatizados (`npm test`).
+> **Cobertura de Testes:** 295 testes unitários automatizados (`npm test`).
 
 ---
 
@@ -25,6 +25,7 @@ Documento-resumo do sistema de gestão da confeitaria **Punk Bolos**: pedidos, c
 | **Precificação** | Montagem da receita de cada produto, cálculo do custo unitário, margem, multiplicador e **importador direto do Excel**. |
 | **Financeiro** | Gestão de despesas fixas, mão de obra, metas de faturamento, ponto de equilíbrio e DRE sintético. |
 | **Configurações** | Painel White Label com 5 sub-abas: Marca & Identidade, Aparência & Design (presets + ajuste fino), Categorias & Operação dinâmicas, Serviços & Permissões por brand (feature flags) e Usuários & Acessos (3 perfis RBAC). |
+| **Central de Ajuda** | Manual interativo embutido no rodapé da barra lateral, contextual à aba ativa, filtrado por perfil/serviços da brand, com busca instantânea e exportação em PDF personalizado (ver também `docs/MANUAL_USUARIO.md`). |
 
 ### Cardápio Digital Público (`cardapio.html`)
 Página independente para clientes externos (link da bio/WhatsApp):
@@ -67,6 +68,8 @@ Punk Bolos/
 │       ├── estoqueView.js       # Tela de Produção
 │       ├── excelImporter.js     # Parser e validador de colunas do Excel
 │       ├── excelModal.js        # Modal de importação e preview do Excel
+│       ├── helpGuide.js         # Conteúdo estruturado da Central de Ajuda e gerador de PDF
+│       ├── helpView.js          # Modal interativo da Central de Ajuda (busca, TOC e impressão)
 │       ├── importExport.js      # Importação e exportação de CSV
 │       ├── inventory.js         # Regras de insumos e compras
 │       ├── inventoryView.js     # Tela de Inventário (tabela 8 cols, PIN/PBA)
@@ -85,7 +88,7 @@ Punk Bolos/
 │       ├── supabase.js          # Cliente REST do Supabase
 │       └── toast.js             # Notificações visuais
 │   └── utils/                   # Utilitários (money, theme, themeEngine, dateRange, describe)
-├── test/                        # 289 Testes unitários (node:test)
+├── test/                        # 295 Testes unitários (node:test)
 ├── supabase/                    # Scripts SQL (schema, bootstrap_full, migrations e RLS)
 ├── tools/build-css.js           # Compila CSS inline nas páginas HTML
 └── server.js                    # Servidor estático Node.js para dev e produção
@@ -157,4 +160,4 @@ Punk Bolos/
 
 - `node server.js` — Servidor local na porta `3000`.
 - `node tools/build-css.js` — Compila o CSS inline dentro de `index.html`, `cardapio.html` e `login.html`. **Obrigatório após qualquer alteração em arquivos `.css`**.
-- `npm test` — Executa toda a suíte de 289 testes unitários automatizados.
+- `npm test` — Executa toda a suíte de 295 testes unitários automatizados.

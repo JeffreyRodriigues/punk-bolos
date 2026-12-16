@@ -481,6 +481,17 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Desconexão automática com aviso quando o perfil retornado for `'inativo'`.
   - Proteção contra auto-remoção na tabela de usuários (`Você` sem botão Remover na própria linha) e cache-buster atualizado (`app.js?v=85`).
 
+### 60. Central de Ajuda Interativa, Exportação em PDF e Manual do Usuário
+- **Módulo Puro e Controller (`js/modules/helpGuide.js`, `js/modules/helpView.js`, `test/helpGuide.test.js`):**
+  - Criado o guia padronizado com 12 seções (*Primeiros Passos*, 10 menus do painel administrativo e *Cardápio Digital Público*), cada qual estruturada em *Para que serve*, *Passo a passo*, *Atalhos e boas práticas*, *Regras automáticas* e *Conexão com o sistema*.
+  - Filtragem dinâmica por perfil RBAC (`super_admin`, `brand_admin`, `operador`, `inativo`) e serviços habilitados da brand, além de busca textual sem acento e case-insensitive.
+  - Geração de HTML paginado (`buildPrintableManualHtml`) com identidade visual da brand (nome, logo, cor primária, perfil e data de emissão) para exportação em PDF via impressão nativa (`@media print` em `#printContainer`), sem dependências externas.
+  - 6 novos testes unitários automatizados (total de **295/295** testes passando).
+- **Interface e Documentação (`index.html`, `js/app.js`, `css/styles.css`, `css/responsive.css`, `docs/MANUAL_USUARIO.md`):**
+  - Botão **Ajuda / Manual** no rodapé da barra lateral abrindo o modal `#modalHelpGuide` diretamente no tópico da aba ativa, com índice lateral, busca instantânea, navegação Anterior/Próximo e botão **Salvar PDF / Imprimir**.
+  - Criado o documento versionado `docs/MANUAL_USUARIO.md` com todos os menus e matriz RBAC.
+  - CSS inline compilado via `node tools/build-css.js` e cache-buster atualizado para `app.js?v=86`.
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

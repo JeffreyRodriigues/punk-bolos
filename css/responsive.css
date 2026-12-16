@@ -677,6 +677,31 @@
   .settings-add-cat-row {
     grid-template-columns: 1fr;
   }
+
+  .help-modal-body {
+    grid-template-columns: 1fr;
+  }
+
+  .help-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+    max-height: 170px;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .help-toc-item {
+    min-width: 185px;
+  }
+
+  .help-two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .help-article {
+    padding: 16px;
+  }
 }
 
 /* ---------- Telas muito pequenas (<= 360px) ---------- */
