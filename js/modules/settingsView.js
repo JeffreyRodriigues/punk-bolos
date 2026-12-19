@@ -88,7 +88,7 @@ function renderMarcaTab(container, canEdit) {
       <form id="settingsMarcaForm" class="settings-form-grid">
         <div class="form-field">
           <label for="cfg-brand-nome">Nome da Marca *</label>
-          <input type="text" id="cfg-brand-nome" value="${esc(id.nome)}" placeholder="Ex.: Doce Atelier" required ${disabled}>
+          <input type="text" id="cfg-brand-nome" value="${esc(id.nome)}" placeholder="Ex.: Nome da sua marca" required ${disabled}>
         </div>
 
         <div class="form-field">

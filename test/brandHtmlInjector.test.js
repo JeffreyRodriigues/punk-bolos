@@ -101,6 +101,7 @@ const SAMPLE_CARDAPIO_HTML = `<!DOCTYPE html>
     <button type="button" class="menu-cat-btn" data-category="Bolo Inteiro">Bolos Inteiros</button>
   </div>
   <p>Carregando delícias...</p>
+  <button type="button" id="btnOptRetirada" class="delivery-opt active" data-type="Retirada">Retirar no Ateliê</button>
 </body>
 </html>`;
 
@@ -149,6 +150,7 @@ test('brandHtmlInjector: adapta cardapio.html (OG tags, categorias, textos e ico
   assert.match(out, /data-category="Combo">Combos<\/button>/);
   assert.doesNotMatch(out, /Bolo Inteiro/);
   assert.match(out, /Carregando cardápio\.\.\./);
+  assert.match(out, /id="btnOptRetirada"[^>]*>Retirar no Balcão<\/button>/);
 
   const pausedBrand = {
     ...POMEO_BRAND,

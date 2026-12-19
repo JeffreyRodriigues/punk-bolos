@@ -257,7 +257,8 @@ function migrateProduct(product) {
   }
   const rawTit = String(product.titulo != null ? product.titulo : product.nome || '').trim();
   const rawLower = rawTit.toLowerCase();
-  let tipoProduto = product.tipoProduto || product.tipo;
+  const rawTipo = String(product.tipoProduto || product.tipo || '').trim();
+  let tipoProduto = rawTipo;
 
   if (!tipoProduto || tipoProduto === 'Fatia') {
     if (/\bnaked\b/i.test(rawLower)) {
@@ -275,13 +276,14 @@ function migrateProduct(product) {
     }
   }
 
-  const VALID_TYPES = ['Fatia', 'Punkitos', 'Bolo Inteiro', 'Bolo Naked', 'Docinho', 'Adicional', 'Decoração'];
-  if (!VALID_TYPES.includes(tipoProduto)) {
-    tipoProduto = 'Fatia';
+  if (!tipoProduto) {
+    const brandCats = brandConfig.getCategoryNames(brandSettingsCache || readLocalBrandSettings());
+    tipoProduto = brandCats[0] || 'Fatia';
   }
 
   const isCake = tipoProduto === 'Bolo Inteiro' || tipoProduto === 'Bolo Naked';
-  let tamanho = isCake ? String(product.tamanho || '').trim() : '';
+  const rawTamanho = String(product.tamanho || '').trim();
+  let tamanho = rawTamanho;
   if (isCake && !tamanho) {
     const matchSize = rawTit.match(/\b(Mini|PP|P|M|G|GG|Bento Cake|Coração)\b/i);
     tamanho = matchSize ? matchSize[1] : 'P';
@@ -548,7 +550,7 @@ function toProductRow(product, includeEmptyImage = false) {
   const row = {
     id: product.id,
     titulo: product.titulo || '',
-    tipo_produto: product.tipoProduto || 'Fatia',
+    tipo_produto: product.tipoProduto || brandConfig.getCategoryNames(getBrandSettings())[0] || 'Produto',
     tamanho: product.tamanho || '',
     valor: Number(product.valor) || 0,
     detalhes: product.detalhes || '',
@@ -566,7 +568,7 @@ function fromProductRow(row) {
   return {
     id: row.id,
     titulo: row.titulo || '',
-    tipoProduto: row.tipo_produto || 'Fatia',
+    tipoProduto: row.tipo_produto || brandConfig.getCategoryNames(getBrandSettings())[0] || 'Produto',
     tamanho: row.tamanho || '',
     valor: Number(row.valor) || 0,
     detalhes: row.detalhes || '',

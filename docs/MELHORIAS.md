@@ -607,6 +607,14 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Linha superior do item em CSS Grid (`minmax(0, 1fr) auto`) com seletores de Tipo e Produto estilizados (`height: 38px`, bordas, fundo adaptado ao tema, `text-overflow: ellipsis`) sem deslocar estoque ou botão de remover.
   - Stepper de quantidade (`- | 1 | +`) com divisórias nítidas e bloco de preço/subtotal alinhado à direita junto à opção de Cortesia; CSS inline recompilado (`node tools/build-css.js`, **316/316** testes passando).
 
+### 71. Correção de `migrateProduct()` para Categorias Dinâmicas e Limpeza Final White Label
+- **Cache Local / Offline Seguro (`js/modules/storage.js`, `test/product.test.js`):**
+  - Removida a lista estática `VALID_TYPES` em `migrateProduct()` que convertia produtos de marcas não-confeitaria (`Burger`, `Combo`, `Bebida`, etc.) para `'Fatia'` e apagava `tamanho` ao carregar do `LocalStorage`.
+  - Fallbacks de `toProductRow()` e `fromProductRow()` passaram a usar a primeira categoria ativa da marca.
+- **Ajustes Finais de Identidade e SSR (`lib/brandHtmlInjector.js`, `index.html`, `cardapio.html`, `js/modules/settingsView.js`, `test/brandHtmlInjector.test.js`):**
+  - Títulos `Cartão Fidelidade Punk` / `Punk Fidelidade` unificados para **Cartão Fidelidade**, Histórico do Cliente neutralizado (*Item Mais Pedido*), e removido scroll interno redundante na modal Lista de Compras.
+  - Botão `#btnOptRetirada` já adaptado no SSR para **Retirar no Balcão** fora de confeitaria (`app.js?v=97`, **317/317** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

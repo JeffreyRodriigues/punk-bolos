@@ -309,4 +309,29 @@ test('inferProductType: preserva categorias de hamburgueria sem cair em Fatia ou
   assert.equal(product.inferProductType({ tipoProduto: 'Burger', sabor: 'Pomeo Clássico' }), 'Burger');
   assert.equal(product.inferProductType({ tipoProduto: 'Bebida', sabor: 'Coca-Cola', tamanho: '350ml' }), 'Bebida');
   assert.equal(product.inferProductType({ tipoProduto: 'Combo', sabor: 'Combo Duplo', tamanho: 'G' }), 'Combo');
+});
+
+test('storage.getAllProducts (LocalStorage): preserva categorias e tamanhos de hamburgueria sem converter para Fatia', async () => {
+  const storage = await import('../js/modules/storage.js');
+  storage.clearAll();
+  localStorage.setItem('punkbolos.brand_settings', JSON.stringify({
+    identidade: { nome: 'Pomeo Burguer', segmento: 'hamburgueria' },
+    categorias: [
+      { id: 'cat_burger', nome: 'Burger', ativo: true },
+      { id: 'cat_bebida', nome: 'Bebida', ativo: true },
+      { id: 'cat_combo', nome: 'Combo', ativo: true },
+    ],
+  }));
+  localStorage.setItem('punkbolos.produtos', JSON.stringify([
+    { id: 'h1', titulo: 'Pomeo Duplo', tipoProduto: 'Burger', tamanho: '', valor: 34 },
+    { id: 'b1', titulo: 'Coca-Cola Lata', tipoProduto: 'Bebida', tamanho: '350ml', valor: 7 },
+    { id: 'c1', titulo: 'Combo Smash', tipoProduto: 'Combo', tamanho: 'Individual', valor: 42 },
+  ]));
+  const loaded = storage.getAllProducts();
+  assert.equal(loaded.length, 3);
+  assert.equal(loaded[0].tipoProduto, 'Burger');
+  assert.equal(loaded[1].tipoProduto, 'Bebida');
+  assert.equal(loaded[1].tamanho, '350ml');
+  assert.equal(loaded[2].tipoProduto, 'Combo');
+  assert.equal(loaded[2].tamanho, 'Individual');
 });
