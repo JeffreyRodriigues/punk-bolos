@@ -937,10 +937,14 @@ export function printKitchenSummary(ordersList = []) {
     `
     : '';
 
+  const kitchenBrandCfg = storage.getBrandSettings();
+  const kitchenBrandName = (kitchenBrandCfg && kitchenBrandCfg.identidade && kitchenBrandCfg.identidade.nome) || 'Punk Bolos';
+  const isConfeitaria = brandConfig.getBrandSegment(kitchenBrandCfg) === 'confeitaria';
+
   const html = `
     <div class="print-ticket" style="font-family: monospace, sans-serif; max-width: 480px; margin: 0 auto; padding: 12px; border: 1px solid #000; background: #fff; color: #000;">
       <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px;">
-        <h2 style="margin: 0 0 4px; font-size: 1.15rem; font-weight: 900; text-transform: uppercase;">PUNK BOLOS — RESUMO DE COZINHA</h2>
+        <h2 style="margin: 0 0 4px; font-size: 1.15rem; font-weight: 900; text-transform: uppercase;">${kitchenBrandName.toUpperCase()} — RESUMO DE COZINHA</h2>
         <div style="font-size: 0.8rem; font-weight: 600;">${periodoTxt}</div>
         <div style="font-size: 0.85rem; margin-top: 4px; font-weight: 700;">${activeOrders.length} Pedidos Ativos · ${totalItens} Unidades no Total</div>
       </div>
@@ -949,7 +953,7 @@ export function printKitchenSummary(ordersList = []) {
       <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
         <thead>
           <tr style="border-bottom: 1.5px solid #000; text-align: left; font-size: 0.75rem; text-transform: uppercase;">
-            <th style="padding: 4px 8px;">Produto / Sabor</th>
+            <th style="padding: 4px 8px;">${isConfeitaria ? 'Produto / Sabor' : 'Produto'}</th>
             <th style="padding: 4px 8px;">Tipo</th>
             <th style="padding: 4px 8px; text-align: right;">Qtd</th>
           </tr>
@@ -962,7 +966,7 @@ export function printKitchenSummary(ordersList = []) {
       ${obsHtml}
 
       <div style="text-align: center; margin-top: 14px; padding-top: 8px; border-top: 1px solid #ccc; font-size: 0.75rem; color: #555;">
-        Gerado pelo Sistema Punk Bolos
+        Gerado pelo Sistema ${kitchenBrandName}
       </div>
     </div>
   `;

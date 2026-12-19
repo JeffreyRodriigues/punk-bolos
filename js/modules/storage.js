@@ -1310,7 +1310,7 @@ export async function initPublicMenu() {
         productsCache = remoteMenu.map((row) => ({
           id: row.id,
           titulo: row.titulo || '',
-          tipoProduto: row.tipo_produto || 'Fatia',
+          tipoProduto: row.tipo_produto || brandConfig.getCategoryNames(getBrandSettings())[0] || 'Produto',
           tamanho: row.tamanho || '',
           valor: Number(row.valor) || 0,
           detalhes: row.detalhes || '',

@@ -275,7 +275,7 @@ export function parseReceiptXml(xmlString) {
  * Monta o prompt otimizado para o Gemini Vision extrair dados do cupom/nota fiscal.
  */
 export function getGeminiVisionPrompt() {
-  return `Você é um assistente especialista em leitura de notas fiscais e cupons de compras (NFC-e / NF-e / cupom fiscal) de confeitarias e padarias no Brasil.
+  return `Você é um assistente especialista em leitura de notas fiscais e cupons de compras (NFC-e / NF-e / cupom fiscal) de estabelecimentos gastronômicos (confeitarias, hamburguerias, padarias e restaurantes) no Brasil.
 Analise a imagem da nota fiscal/cupom fiscal fornecida com extrema precisão e extraia os dados estruturados no formato JSON estrito.
 
 Regras de Extração:

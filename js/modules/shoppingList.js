@@ -206,8 +206,9 @@ export function copyToWhatsApp() {
   const zerados = items.filter((i) => i.status === 'zerado');
   const baixos = items.filter((i) => i.status !== 'zerado');
 
+  const brandName = (storage.getBrandSettings().identidade && storage.getBrandSettings().identidade.nome) || 'Punk Bolos';
   const lines = [
-    '*PUNK BOLOS - LISTA DE COMPRAS & REPOSICAO*',
+    `*${brandName.toUpperCase()} - LISTA DE COMPRAS & REPOSICAO*`,
     `Data: ${dateStr} as ${timeStr}`,
     `Total de itens para compra: ${items.length}`,
     '',
@@ -230,7 +231,7 @@ export function copyToWhatsApp() {
     lines.push('');
   }
 
-  lines.push('_Gerado automaticamente pelo Sistema Punk Bolos_');
+  lines.push(`_Gerado automaticamente pelo Sistema ${brandName}_`);
 
   const textToCopy = lines.join('\n');
 
@@ -308,11 +309,13 @@ export function printShoppingList() {
     </tr>
   `).join('');
 
+  const brandName = (storage.getBrandSettings().identidade && storage.getBrandSettings().identidade.nome) || 'Punk Bolos';
+
   printContainer.innerHTML = `
     <div class="print-shopping-list" style="padding: 12px; font-family: 'Segoe UI', Arial, sans-serif; color: #000;">
       <div style="border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end;">
         <div>
-          <h2 style="margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 0.5px;">Punk Bolos — Lista de Reposição & Compras</h2>
+          <h2 style="margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 0.5px;">${brandName} — Lista de Reposição & Compras</h2>
           <span style="font-size: 12px; color: #444;">Atacadista / Fornecedores</span>
         </div>
         <div style="text-align: right; font-size: 12px;">
@@ -340,7 +343,7 @@ export function printShoppingList() {
 
       <div style="margin-top: 24px; padding-top: 10px; border-top: 1px dashed #666; display: flex; justify-content: space-between; font-size: 11px; color: #555;">
         <span>Conferência de Compras — Assinatura do Responsável: ___________________________</span>
-        <span>Sistema Punk Bolos</span>
+        <span>Sistema ${brandName}</span>
       </div>
     </div>
   `;

@@ -303,4 +303,10 @@ test('createProduct: preserva imagemUrl (URL ou Base64) e assume vazio por padr√
     imagemUrl: '  https://cdn.exemplo.com/burger.webp  ',
   });
   assert.equal(comFoto.imagemUrl, 'https://cdn.exemplo.com/burger.webp');
+});
+
+test('inferProductType: preserva categorias de hamburgueria sem cair em Fatia ou Bolo Inteiro', () => {
+  assert.equal(product.inferProductType({ tipoProduto: 'Burger', sabor: 'Pomeo Cl√°ssico' }), 'Burger');
+  assert.equal(product.inferProductType({ tipoProduto: 'Bebida', sabor: 'Coca-Cola', tamanho: '350ml' }), 'Bebida');
+  assert.equal(product.inferProductType({ tipoProduto: 'Combo', sabor: 'Combo Duplo', tamanho: 'G' }), 'Combo');
 });

@@ -312,3 +312,16 @@ test('gerarMensagemPedidoWhatsapp — formata bolo customizado com etapas (estil
   assert.ok(msg.includes('Termos de transporte/pagamento aceitos: Sim'));
   assert.ok(msg.includes(menuService.formatarMoeda(145)));
 });
+
+test('gerarMensagemPedidoWhatsapp — adapta retirada e omite tags de pronta entrega na hamburgueria', () => {
+  const dados = { nome: 'Rafael', whatsapp: '(11) 98888-1111', tipoEntrega: 'Retirada' };
+  const carrinho = [
+    { tipoProduto: 'Burger', titulo: 'Pomeo Duplo', quantidade: 1, valor: 34, pontoCarne: 'Ao ponto' },
+  ];
+  const msg = menuService.gerarMensagemPedidoWhatsapp(dados, carrinho, 34, 'Pomeo Burguer', { segmento: 'hamburgueria' });
+  assert.ok(msg.includes('Ola Pomeo Burguer!'));
+  assert.ok(msg.includes('Retirada no Balcão'));
+  assert.ok(!msg.includes('Ateliê'));
+  assert.ok(!msg.includes('[Pronta Entrega]'));
+  assert.ok(msg.includes('Ponto da carne: Ao ponto'));
+});

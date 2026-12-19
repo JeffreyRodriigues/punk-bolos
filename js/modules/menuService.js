@@ -227,16 +227,21 @@ export function gerarMensagemPedidoWhatsapp(
   dadosCliente = {},
   carrinho = [],
   totalValor = 0,
-  nomeConfeitaria = 'Punk Bolos'
+  nomeConfeitaria = 'Punk Bolos',
+  options = {}
 ) {
-  const temBoloEncomenda = (carrinho || []).some((i) => i.tipoProduto === 'Bolo Inteiro');
+  const segmento = options && options.segmento ? options.segmento : 'confeitaria';
+  const isConfeitaria = segmento === 'confeitaria';
+  const temBoloEncomenda = isConfeitaria && (carrinho || []).some((i) => i.tipoProduto === 'Bolo Inteiro');
 
   const itensTexto = (carrinho || []).map((item) => {
     const qtd = item.quantidade || 1;
     const tipo = item.tipoProduto || 'Produto';
     const tam = item.tamanho ? ` (${item.tamanho})` : '';
     const titulo = item.titulo ? ` - ${item.titulo}` : '';
-    const tagEncomenda = item.tipoProduto === 'Bolo Inteiro' ? ' [Sob Encomenda]' : ' [Pronta Entrega]';
+    const tagEncomenda = isConfeitaria
+      ? (item.tipoProduto === 'Bolo Inteiro' ? ' [Sob Encomenda]' : ' [Pronta Entrega]')
+      : '';
     const itemTotal = (Number(item.quantidade) || 1) * (Number(item.valor) || 0);
 
     let linha = `- ${qtd}x ${tipo}${tam}${titulo}${tagEncomenda} (${formatarMoeda(itemTotal)})`;
@@ -267,7 +272,8 @@ export function gerarMensagemPedidoWhatsapp(
     return linha;
   }).join('\n');
 
-  const tipoEntrega = dadosCliente.tipoEntrega === 'Entrega' ? 'Entrega' : 'Retirada no Ateliê';
+  const retiradaLabel = isConfeitaria ? 'Retirada no Ateliê' : 'Retirada no Balcão';
+  const tipoEntrega = dadosCliente.tipoEntrega === 'Entrega' ? 'Entrega' : retiradaLabel;
   const enderecoLinha = dadosCliente.tipoEntrega === 'Entrega' && dadosCliente.endereco
     ? `\n- Endereco: ${dadosCliente.endereco.trim()}`
     : '';

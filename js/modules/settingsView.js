@@ -107,7 +107,7 @@ function renderMarcaTab(container, canEdit) {
 
         <div class="form-field">
           <label for="cfg-brand-slogan">Slogan / Subtítulo</label>
-          <input type="text" id="cfg-brand-slogan" value="${esc(id.slogan)}" placeholder="Ex.: Confeitaria artesanal" ${disabled}>
+          <input type="text" id="cfg-brand-slogan" value="${esc(id.slogan)}" placeholder="Ex.: Slogan da sua marca" ${disabled}>
         </div>
 
         <div class="form-field form-field-full">
@@ -495,11 +495,11 @@ function renderCategoriasTab(container, canEdit) {
           </div>
           <div class="form-field">
             <label>Nome (singular)</label>
-            <input type="text" class="cat-nome-input" value="${esc(c.nome)}" placeholder="Ex.: Fatia" ${disabled}>
+            <input type="text" class="cat-nome-input" value="${esc(c.nome)}" placeholder="Ex.: Burger, Fatia..." ${disabled}>
           </div>
           <div class="form-field">
             <label>Nome (plural / aba)</label>
-            <input type="text" class="cat-plural-input" value="${esc(c.labelPlural)}" placeholder="Ex.: Fatias" ${disabled}>
+            <input type="text" class="cat-plural-input" value="${esc(c.labelPlural)}" placeholder="Ex.: Burgers, Fatias..." ${disabled}>
           </div>
         </div>
 

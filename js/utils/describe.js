@@ -47,7 +47,7 @@ export function describeItens(order) {
   return items
     .map((item) => {
       const qty = Number(item.quantidade) || 0;
-      const type = item.tipoProduto || 'Fatia';
+      const type = item.tipoProduto || 'Item';
       const label = item.sabor || type;
       const cortesia = item.cortesia ? ' (Cortesia)' : '';
       const mods = formatItemModifiers(item);
@@ -76,5 +76,5 @@ export function sortKey(text) {
  */
 export function defaultItemType(products, productTypes) {
   const available = new Set((products || []).map((p) => p.tipoProduto));
-  return (productTypes || []).find((t) => available.has(t)) || 'Fatia';
+  return (productTypes || []).find((t) => available.has(t)) || (productTypes && productTypes[0]) || 'Fatia';
 }

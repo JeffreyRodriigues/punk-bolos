@@ -76,16 +76,27 @@ function downloadCsv(csv, filename) {
   }, 0);
 }
 
+/** Retorna slug do nome da marca para arquivos exportados. */
+function getBrandFileSlug() {
+  const nome = (storage.getBrandSettings().identidade && storage.getBrandSettings().identidade.nome) || 'punk-bolos';
+  return nome
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'pedidos';
+}
+
 /** Exporta todos os pedidos atuais para CSV. */
 export function exportOrders() {
   const d = new Date();
   const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  downloadCsv(buildCsv(storage.getAll()), `punk-bolos-pedidos-${stamp}.csv`);
+  downloadCsv(buildCsv(storage.getAll()), `${getBrandFileSlug()}-pedidos-${stamp}.csv`);
 }
 
 /** Baixa o arquivo-modelo (apenas o cabeçalho) para preencher no Excel. */
 export function downloadTemplate() {
-  downloadCsv(`\uFEFF${HEADER.join(';')}`, 'punk-bolos-modelo.csv');
+  downloadCsv(`\uFEFF${HEADER.join(';')}`, `${getBrandFileSlug()}-modelo.csv`);
 }
 
 /* ---------- CSV: leitura (import) ---------- */
@@ -347,10 +358,14 @@ export function importCsv(text, options = {}) {
   };
 
   // Agrupa as linhas pelo número de pedido da planilha (mesmo número = mesmo pedido)
+  const brandTypes = order.getProductTypes();
+  const brandTypesByKey = new Map(brandTypes.map((t) => [normalizeKey(t), t]));
+  const defaultType = brandTypes[0] || 'Fatia';
   const groups = new Map();
   rows.slice(headerIdx + 1).forEach((r, index) => {
     const fileLine = headerIdx + index + 2;
-    const tipo = resolveEnum(readCell(r, 'tipo'), 'tipo', 'Fatia');
+    const rawTipoCell = readCell(r, 'tipo');
+    const tipo = brandTypesByKey.get(normalizeKey(rawTipoCell)) || resolveEnum(rawTipoCell, 'tipo', rawTipoCell || defaultType);
     const tamanho = tipo === 'Bolo Inteiro' ? resolveEnum(readCell(r, 'tamanho'), 'tamanho', '') : '';
 
     const row = {

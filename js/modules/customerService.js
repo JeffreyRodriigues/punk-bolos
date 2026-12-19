@@ -358,16 +358,19 @@ export function metricasClientes(customers = [], orders = [], dataReferencia = n
  * @param {string|null} [ultimoSabor] - Sabor comprado anteriormente.
  * @returns {string} Mensagem pronta.
  */
-export function gerarMensagemAniversario(customer, ultimoSabor = null, brandName = 'Punk Bolos') {
+export function gerarMensagemAniversario(customer, ultimoSabor = null, brandName = 'Punk Bolos', segmento = 'confeitaria') {
   const nome = (customer && customer.nome ? customer.nome.trim() : 'Cliente').split(' ')[0];
   const obs = customer && customer.observacoes ? customer.observacoes.trim() : '';
   const marca = String(brandName || 'Punk Bolos').trim();
+  const isConfeitaria = segmento === 'confeitaria';
 
   let msg = '';
   if (ultimoSabor) {
     msg = `Oi ${nome}, tudo bem? Passando para lembrar que seu aniversário está chegando! Que tal já garantir a sua comemoração com a ${marca}? Da última vez você pediu nosso ${ultimoSabor}, podemos preparar um especial para o seu dia!`;
-  } else {
+  } else if (isConfeitaria) {
     msg = `Oi ${nome}, tudo bem? Passando para lembrar que seu aniversário está chegando! Que tal já garantir a sua data e encomendar seu bolo com a ${marca}? Posso te mandar o nosso cardápio atualizado?`;
+  } else {
+    msg = `Oi ${nome}, tudo bem? Passando para lembrar que seu aniversário está chegando! Que tal comemorar essa data especial com a ${marca}? Posso te mandar o nosso cardápio atualizado?`;
   }
 
   if (obs) {
@@ -435,24 +438,29 @@ export function gerarMensagemPedido(order, brandName = 'Punk Bolos') {
  * @param {string|null} [ultimoSabor] - Último sabor comprado.
  * @returns {string} Mensagem pronta.
  */
-export function gerarMensagemResgateInativo(customer, ultimoSabor = null, brandName = 'Punk Bolos') {
+export function gerarMensagemResgateInativo(customer, ultimoSabor = null, brandName = 'Punk Bolos', segmento = 'confeitaria') {
   const nome = (customer && customer.nome ? customer.nome.trim() : 'Cliente').split(' ')[0];
   const obs = customer && customer.observacoes ? customer.observacoes.trim() : '';
   const marca = String(brandName || 'Punk Bolos').trim();
+  const isConfeitaria = segmento === 'confeitaria';
 
   let msg = `Oi ${nome}, tudo bem? Faz um tempinho que não te vemos por aqui na ${marca}!`;
 
   if (ultimoSabor) {
     msg += ` Da última vez você pediu nosso ${ultimoSabor}. Passando para avisar que temos delícias fresquinhas saindo essa semana!`;
-  } else {
+  } else if (isConfeitaria) {
     msg += ` Passando para avisar que temos bolos e fatias fresquinhas saindo essa semana!`;
+  } else {
+    msg += ` Passando para avisar que temos novidades fresquinhas saindo no nosso cardápio essa semana!`;
   }
 
   if (obs) {
     msg += ` Já deixei anotado aqui a sua preferência: "${obs}".`;
   }
 
-  msg += ` Que tal garantir a sua comemoração ou sobremesa? Posso te mandar o nosso cardápio atualizado?`;
+  msg += isConfeitaria
+    ? ` Que tal garantir a sua comemoração ou sobremesa? Posso te mandar o nosso cardápio atualizado?`
+    : ` Que tal fazer um pedido especial hoje? Posso te mandar o nosso cardápio atualizado?`;
 
   return msg;
 }
@@ -513,19 +521,20 @@ export function calcularFidelidade(totalPedidos, meta = 10) {
  * @param {Object} fidelidade - Objeto retornado por calcularFidelidade.
  * @returns {string} Mensagem pronta para o WhatsApp.
  */
-export function gerarMensagemFidelidade(customer, fidelidade) {
+export function gerarMensagemFidelidade(customer, fidelidade, brandName = 'Punk Bolos') {
   const nome = (customer && customer.nome ? customer.nome.trim() : 'Cliente').split(' ')[0];
   const fid = fidelidade || calcularFidelidade(customer?.totalPedidos || 0);
+  const marca = String(brandName || 'Punk Bolos').trim();
 
   if (fid.temRecompensaDisponivel) {
-    return `Ola ${nome}! Parabens! Voce completou seu Cartao Fidelidade da Punk Bolos com ${fid.totalPedidos} pedidos acumulados e ganhou uma recompensa especial! No seu proximo pedido, nos avise para enviarmos seu presente especial da casa.`;
+    return `Ola ${nome}! Parabens! Voce completou seu Cartao Fidelidade da ${marca} com ${fid.totalPedidos} pedidos acumulados e ganhou uma recompensa especial! No seu proximo pedido, nos avise para enviarmos seu presente especial da casa.`;
   }
 
   if (fid.faltaApenasUm) {
-    return `Ola ${nome}! Passando para avisar que falta apenas 1 pedido para voce completar seu Cartao Fidelidade da Punk Bolos (${fid.selosPreenchidos} de ${fid.meta}) e garantir seu brinde especial!`;
+    return `Ola ${nome}! Passando para avisar que falta apenas 1 pedido para voce completar seu Cartao Fidelidade da ${marca} (${fid.selosPreenchidos} de ${fid.meta}) e garantir seu brinde especial!`;
   }
 
-  return `Ola ${nome}! Seu Cartao Fidelidade Punk Bolos esta com ${fid.selosPreenchidos} de ${fid.meta} pedidos preenchidos. Faltam apenas ${fid.faltam} pedidos para voce ganhar seu brinde especial!`;
+  return `Ola ${nome}! Seu Cartao Fidelidade ${marca} esta com ${fid.selosPreenchidos} de ${fid.meta} pedidos preenchidos. Faltam apenas ${fid.faltam} pedidos para voce ganhar seu brinde especial!`;
 }
 
 

@@ -119,7 +119,7 @@ export const GUIDE_SECTIONS = [
     serviceKey: 'estoque',
     summary: 'Apontamento de lotes produzidos e acompanhamento em tempo real do saldo derivado (Produzido, Reservado, Vendido e Disponível).',
     steps: [
-      'Para apontar vários itens de uma vez, clique em "Registrar Fornada (Lote)", filtre por categoria ou busca, ajuste as quantidades (+5, +10, +12) e salve.',
+      'Para apontar vários itens de uma vez, clique no botão de Lote ("Registrar Fornada (Lote)" na confeitaria ou "Reposição em Lote" na hamburgueria), filtre por categoria ou busca, ajuste as quantidades (+5, +10, +12) e salve.',
       'Para reposições rápidas na tabela, clique direto nos atalhos "+1", "+5" ou "+10" na linha do produto.',
       'Filtre o saldo pelas pílulas de categoria ou pela barra de busca para conferir rapidamente o que está zerado ou baixo.',
       'Consulte o Histórico de Produções na parte inferior caso precise revisar ou excluir um apontamento incorreto.',

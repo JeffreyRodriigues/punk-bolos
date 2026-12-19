@@ -174,7 +174,7 @@ function createItemRow(item = {}) {
 
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = '— Escolha o sabor / produto —';
+    placeholder.textContent = '— Escolha o produto —';
     saborSelect.appendChild(placeholder);
 
     [...products]

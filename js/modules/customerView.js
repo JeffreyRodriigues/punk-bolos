@@ -10,11 +10,20 @@
    ============================================================ */
 
 import * as storage from './storage.js';
+import * as brandConfig from './brandConfig.js';
 import * as service from './customerService.js';
 import * as customerForm from './customerForm.js';
 import * as orderForm from './orderForm.js';
 import { formatCurrency, formatDate } from '../utils/money.js';
 import { showToast } from './toast.js';
+
+function getBrandCtx() {
+  const settings = storage.getBrandSettings();
+  return {
+    brandName: (settings && settings.identidade && settings.identidade.nome) || 'Punk Bolos',
+    segmento: brandConfig.getBrandSegment(settings),
+  };
+}
 
 let changeListener = null;
 let currentSearch = '';
@@ -134,7 +143,8 @@ export function abrirHistoricoCliente(customer) {
       inativoBanner.hidden = false;
       if (diasInativoEl) diasInativoEl.textContent = hist.diasSemComprar;
       if (btnResgate) {
-        const msgResgate = service.gerarMensagemResgateInativo(fullCustomer, hist.saborFavorito || fullCustomer.ultimoSabor);
+        const { brandName, segmento } = getBrandCtx();
+        const msgResgate = service.gerarMensagemResgateInativo(fullCustomer, hist.saborFavorito || fullCustomer.ultimoSabor, brandName, segmento);
         const waLinkResgate = service.formatarWhatsappLink(fullCustomer.contato, msgResgate);
         if (waLinkResgate) {
           btnResgate.href = waLinkResgate;
@@ -201,7 +211,8 @@ export function abrirHistoricoCliente(customer) {
     }
 
     if (loyaltyWaBtn) {
-      const waFidMsg = service.gerarMensagemFidelidade(fullCustomer, fid);
+      const { brandName } = getBrandCtx();
+      const waFidMsg = service.gerarMensagemFidelidade(fullCustomer, fid, brandName);
       const waFidLink = service.formatarWhatsappLink(fullCustomer.contato, waFidMsg);
       if (waFidLink) {
         loyaltyWaBtn.href = waFidLink;
@@ -350,7 +361,8 @@ function renderAniversariantes(aniversariantes) {
     }
 
     const niverFormatado = service.formatarDataAniversario(c.dataNascimento);
-    const msg = service.gerarMensagemAniversario(c, c.ultimoSabor);
+    const { brandName, segmento } = getBrandCtx();
+    const msg = service.gerarMensagemAniversario(c, c.ultimoSabor, brandName, segmento);
     const waLink = service.formatarWhatsappLink(c.contato, msg);
 
     card.innerHTML = `
@@ -407,7 +419,8 @@ function renderInativos(inativos) {
     const card = document.createElement('div');
     card.className = 'customer-inativo-card';
 
-    const msg = service.gerarMensagemResgateInativo(c, c.ultimoSabor);
+    const { brandName, segmento } = getBrandCtx();
+    const msg = service.gerarMensagemResgateInativo(c, c.ultimoSabor, brandName, segmento);
     const waLink = service.formatarWhatsappLink(c.contato, msg);
 
     card.innerHTML = `
@@ -503,10 +516,11 @@ function renderTable(clientesEnriquecidos) {
     const tr = document.createElement('tr');
     tr.className = 'customer-row';
 
+    const { brandName, segmento } = getBrandCtx();
     const waMsg = c.isInativo
-      ? service.gerarMensagemResgateInativo(c, c.ultimoSabor)
+      ? service.gerarMensagemResgateInativo(c, c.ultimoSabor, brandName, segmento)
       : (c.diasParaAniversario !== null && c.diasParaAniversario <= 15
-          ? service.gerarMensagemAniversario(c, c.ultimoSabor)
+          ? service.gerarMensagemAniversario(c, c.ultimoSabor, brandName, segmento)
           : `Olá ${c.nome}! Tudo bem?`);
     const waLink = service.formatarWhatsappLink(c.contato, waMsg);
     const niverFormatado = service.formatarDataAniversario(c.dataNascimento);

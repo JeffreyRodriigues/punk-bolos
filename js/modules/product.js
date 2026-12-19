@@ -227,9 +227,11 @@ export function inferProductType(item = {}) {
   const rawType = String(item.tipoProduto || item.tipo || '').trim();
   const rawSabor = String(item.sabor || item.titulo || '').toLowerCase();
   const rawTamanho = String(item.tamanho || '').trim();
+  const dynamicTypes = getProductTypes();
+  const isLegacyOrEmpty = !rawType || rawType === 'Fatia' || rawType === 'Bolo Inteiro' || rawType === 'Bolo Naked';
 
   if (/\bnaked\b/i.test(rawSabor)) return 'Bolo Naked';
-  if (/\bbolo\b/i.test(rawSabor) || rawTamanho) {
+  if (/\bbolo\b/i.test(rawSabor) || (rawTamanho && isLegacyOrEmpty)) {
     return rawType === 'Bolo Naked' ? 'Bolo Naked' : 'Bolo Inteiro';
   }
   if (/\b(decor|papel\s+arroz|granulado|confeito|glitter|topo)\b/i.test(rawSabor)) {
@@ -238,8 +240,11 @@ export function inferProductType(item = {}) {
   if (/\badicional\b/i.test(rawSabor)) return 'Adicional';
   if (/\bpunkitos\b/i.test(rawSabor)) return 'Punkitos';
 
-  if (PRODUCT_TYPES.includes(rawType) && rawType !== 'Fatia') return rawType;
-  return 'Fatia';
+  if (rawType) {
+    if (dynamicTypes.includes(rawType) || PRODUCT_TYPES.includes(rawType)) return rawType;
+    return rawType;
+  }
+  return dynamicTypes[0] || 'Fatia';
 }
 
 /**

@@ -563,6 +563,11 @@ function fillRanking(containerId, data, unitLabel) {
  * Renderiza os rankings de sabores e produtos.
  */
 function renderRankings(orders) {
+  const isConfeitaria = brandConfig.getBrandSegment(storage.getBrandSettings()) === 'confeitaria';
+  const mainTitle = document.getElementById('dashRankingMainTitle');
+  const byTypeTitle = document.getElementById('dashRankingByTypeTitle');
+  if (mainTitle) mainTitle.textContent = isConfeitaria ? 'Ranking de Sabores' : 'Ranking de Produtos';
+  if (byTypeTitle) byTypeTitle.textContent = isConfeitaria ? 'Ranking de sabores por tipo' : 'Ranking por categoria';
   fillRanking('ranking-sabores', service.rankingSabores(orders, 5), 'un');
 }
 

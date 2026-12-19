@@ -22,13 +22,13 @@ export const CATEGORIAS_LINHA = {
   premium: {
     id: 'premium',
     nome: 'Linha Premium',
-    descricao: 'Bolos decorados, fatias especiais e alto valor agregado',
+    descricao: 'Produtos autorais, receitas especiais e alto valor agregado',
     lucroPadrao: 20
   },
   basico: {
     id: 'basico',
     nome: 'Linha Básica',
-    descricao: 'Bolos caseiros, vulcão e produtos de giro rápido',
+    descricao: 'Itens clássicos, tradicionais e produtos de giro rápido',
     lucroPadrao: 10
   },
   comissionado: {
@@ -39,7 +39,7 @@ export const CATEGORIAS_LINHA = {
   },
   subreceita: {
     id: 'subreceita',
-    nome: 'Sub-Receitas (Bases/Recheios)',
+    nome: 'Sub-Receitas (Bases / Preparos)',
     descricao: 'Custo puro de produção sem lucro duplicado na montagem',
     lucroPadrao: 0
   },

@@ -295,7 +295,7 @@ export const DESIGN_PRESETS = {
 export const SERVICE_CATALOG = [
   { key: 'dashboard', label: 'Dashboard & Indicadores', group: 'modulo', viewTarget: 'dashboard', description: 'Painel de resumo de vendas, rankings e gráficos.' },
   { key: 'orders', label: 'Pedidos & Esteira', group: 'modulo', viewTarget: 'orders', description: 'Gestão completa de pedidos, status e modo cozinha.' },
-  { key: 'estoque', label: 'Produção & Fornadas', group: 'modulo', viewTarget: 'estoque', description: 'Registro de produção diária, fornadas em lote e saldo.' },
+  { key: 'estoque', label: 'Produção & Estoque', group: 'modulo', viewTarget: 'estoque', description: 'Registro de produção/reposição em lote, pronta entrega e saldo.' },
   { key: 'clientes', label: 'CRM de Clientes', group: 'modulo', viewTarget: 'clientes', description: 'Base de clientes, aniversariantes, VIPs e histórico.' },
   { key: 'produtos', label: 'Catálogo de Produtos', group: 'modulo', viewTarget: 'produtos', description: 'Cadastro de produtos, preços e margem.' },
   { key: 'compras', label: 'Gestão de Compras', group: 'modulo', viewTarget: 'compras', description: 'Registro de compras em lote e reabastecimento.' },

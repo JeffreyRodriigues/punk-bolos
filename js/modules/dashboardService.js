@@ -440,7 +440,7 @@ export function revenueByProduct(orders) {
   const map = {};
   forEachItem(orders, (item, o) => {
     if (item.cortesia || o.pagamento === 'Cortesia') return;
-    const type = item.tipoProduto || 'Fatia';
+    const type = item.tipoProduto || 'Outros';
     map[type] = (map[type] || 0) + (Number(item.quantidade) || 0) * (Number(item.valorUnitario) || 0);
   });
   return roundMap(map);
@@ -455,7 +455,7 @@ export function quantityByProduct(orders) {
   const map = {};
   forEachItem(orders, (item, o) => {
     if (item.cortesia || o.pagamento === 'Cortesia') return;
-    const type = item.tipoProduto || 'Fatia';
+    const type = item.tipoProduto || 'Outros';
     map[type] = (map[type] || 0) + (Number(item.quantidade) || 0);
   });
   return map;

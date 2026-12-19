@@ -584,6 +584,19 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Itens marcados como *Feito na hora / Sob encomenda* exibem selo azul (`stock-made`) em vez de `Zerado`/`Sem estoque` e não inflam o KPI de Itens Zerados.
   - Removidas pílulas e opções fixas de confeitaria no HTML inicial da Produção, do modal de lote e do filtro de produto em Pedidos; CSS inline recompilado e cache-buster atualizado (`app.js?v=95`, **313/313** testes passando).
 
+### 69. Auditoria e Higienização Completa White Label (Zero Resquícios de Marca/Confeitaria)
+- **Mensagens, Impressões, CSV e IA Parametrizados por Marca (`customerService.js`, `customerView.js`, `orderList.js`, `shoppingList.js`, `importExport.js`, `receiptParser.js`):**
+  - Mensagens de WhatsApp do CRM (Aniversário, Resgate de Inativos e Cartão Fidelidade) passaram a usar o nome real da marca e a vertente ativa (sem citar *Punk Bolos*, *bolo* ou *fatias* em hamburguerias).
+  - Impressão do Resumo de Cozinha e Lista de Compras (WhatsApp + prancheta) exibem a identidade real da marca.
+  - Exportação CSV gera arquivos com slug da marca (`<marca>-pedidos-YYYY-MM-DD.csv`) e importação reconhece categorias dinâmicas.
+  - Prompt de leitura de notas por IA ampliado para estabelecimentos gastronômicos em geral.
+- **Correção de Bug em `inferProductType()` e Remoção de Fallbacks `'Fatia'` (`product.js`, `cardapio.js`, `storage.js`, `describe.js`, `dashboardService.js`):**
+  - `inferProductType()` agora preserva categorias dinâmicas (`Burger`, `Combo`, `Bebida`, etc., inclusive com tamanho) sem convertê-las para `'Fatia'` ou `'Bolo Inteiro'`.
+- **Cardápio Digital e Painel Higienizados (`menuService.js`, `cardapio.js`, `cardapio.html`, `dashboard.js`, `pricing.js`, `brandConfig.js`, `settingsView.js`, `helpGuide.js`, `orderForm.js`, `index.html`):**
+  - Na hamburgueria, o Cardápio Digital usa **Retirar no Balcão** (botão e WhatsApp), omite a tag `[Pronta Entrega]` nos itens e adapta o tooltip de perfil.
+  - Títulos do Dashboard adaptados por vertente (`Ranking de Produtos` / `Ranking por categoria` na hamburgueria), removidas as 4 colunas iniciais fixas de confeitaria do HTML e neutralizados placeholders de Produtos, Pedidos, Inventário, Bases, Precificação, Clientes, Configurações e Ajuda (`app.js?v=96`, `cardapio.js?v=34`).
+  - Adicionados 3 testes de regressão White Label em `test/product.test.js`, `test/customer.test.js` e `test/menu.test.js` (**316/316** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

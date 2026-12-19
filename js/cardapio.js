@@ -1083,7 +1083,7 @@ function repeatOrder(order) {
       prod = {
         id: item.produtoId || `prod_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         titulo: item.sabor || item.titulo || item.tipoProduto,
-        tipoProduto: item.tipoProduto || 'Fatia',
+        tipoProduto: item.tipoProduto || brandConfig.getCategoryNames(storage.getBrandSettings())[0] || 'Produto',
         tamanho: item.tamanho || '',
         valor: item.valorUnitario || item.valor || 0,
       };
@@ -1182,6 +1182,10 @@ function applyBrandMenuChrome(brand) {
     const searchInput = document.getElementById('menuSearch');
     if (searchInput) {
       searchInput.placeholder = 'Buscar item no cardápio...';
+    }
+    const retiradaBtn = document.getElementById('btnOptRetirada');
+    if (retiradaBtn) {
+      retiradaBtn.textContent = 'Retirar no Balcão';
     }
   }
 }
@@ -2457,12 +2461,14 @@ async function handleCheckout() {
   }
 
   const totais = menuService.calcularTotaisCarrinho(cart);
-  const brandNome = (storage.getBrandSettings().identidade && storage.getBrandSettings().identidade.nome) || 'Punk Bolos';
+  const brandCfg = storage.getBrandSettings();
+  const brandNome = (brandCfg.identidade && brandCfg.identidade.nome) || 'Punk Bolos';
   const msg = menuService.gerarMensagemPedidoWhatsapp(
     { ...dadosCliente, endereco },
     cart,
     totais.totalValor,
-    brandNome
+    brandNome,
+    { segmento: brandConfig.getBrandSegment(brandCfg) }
   );
 
   // Grava o pedido no banco/storage interno como "Pendente"

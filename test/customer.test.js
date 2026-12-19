@@ -313,6 +313,23 @@ test('gerarMensagemFidelidade — cria mensagem personalizada sem emojis para Wh
   assert.ok(msg4.includes('Faltam apenas 6 pedidos'));
 });
 
+test('White Label (hamburgueria) — mensagens de aniversário, resgate e fidelidade usam a marca sem citar Punk Bolos ou bolo/fatia', () => {
+  const cliente = { nome: 'Lucas Silva' };
+
+  const niver = customerService.gerarMensagemAniversario(cliente, null, 'Pomeo Burguer', 'hamburgueria');
+  assert.ok(niver.includes('Pomeo Burguer'));
+  assert.ok(!/punk bolos|bolo|fatia/i.test(niver));
+
+  const resgate = customerService.gerarMensagemResgateInativo(cliente, null, 'Pomeo Burguer', 'hamburgueria');
+  assert.ok(resgate.includes('Pomeo Burguer'));
+  assert.ok(!/punk bolos|bolo|fatia/i.test(resgate));
+
+  const fid = customerService.calcularFidelidade(10, 10);
+  const msgFid = customerService.gerarMensagemFidelidade(cliente, fid, 'Pomeo Burguer');
+  assert.ok(msgFid.includes('Pomeo Burguer'));
+  assert.ok(!/punk bolos/i.test(msgFid));
+});
+
 
 
 

@@ -696,7 +696,7 @@
       </div>
 
       <div class="chart-card">
-        <h2>Ranking de Sabores</h2>
+        <h2 id="dashRankingMainTitle">Ranking de Produtos</h2>
         <div id="ranking-sabores" class="ranking"></div>
       </div>
 
@@ -708,25 +708,8 @@
 
     <!-- Rankings por tipo (Ideia 3) -->
     <section class="type-rankings-section" aria-label="Rankings por tipo de produto">
-      <h2>Ranking de sabores por tipo</h2>
-      <div class="type-rankings-grid">
-        <div class="type-rank-col fatia-col">
-          <h3>Fatias</h3>
-          <div id="ranking-fatias" class="ranking"></div>
-        </div>
-        <div class="type-rank-col punkitos-col">
-          <h3>Punkitos</h3>
-          <div id="ranking-punkitos" class="ranking"></div>
-        </div>
-        <div class="type-rank-col bolo-col">
-          <h3>Bolos</h3>
-          <div id="ranking-bolos" class="ranking"></div>
-        </div>
-        <div class="type-rank-col docinho-col">
-          <h3>Docinhos</h3>
-          <div id="ranking-docinhos" class="ranking"></div>
-        </div>
-      </div>
+      <h2 id="dashRankingByTypeTitle">Ranking por categoria</h2>
+      <div class="type-rankings-grid"></div>
     </section>
   </main>
 
@@ -856,7 +839,7 @@
     <!-- Barra de busca, filtros de categoria e alternador de visualização -->
     <div class="customer-toolbar product-toolbar">
       <div class="search-bar product-search-bar">
-        <input id="productSearch" type="search" placeholder="Buscar por sabor ou título do produto..." autocomplete="off">
+        <input id="productSearch" type="search" placeholder="Buscar por nome, sabor ou detalhes do produto..." autocomplete="off">
       </div>
       <div id="productCategoryFilters" class="customer-filters product-filters" role="group" aria-label="Filtros por categoria"></div>
       <div class="order-view-toggle product-view-toggle" role="group" aria-label="Modo de visualização dos produtos">
@@ -1071,7 +1054,7 @@
     </div>
 
     <p class="view-subtitle">
-      Cadastre os insumos com unidade de medida e histórico de compras. Crie também <strong>bases</strong> (sub-receitas como massas e recheios a 0% de margem) — o sistema calcula o custo dos componentes e monitora o estoque.
+      Cadastre os insumos com unidade de medida e histórico de compras. Crie também <strong>bases</strong> (sub-receitas pré-produzidas como molhos, blends, massas e recheios a 0% de margem) — o sistema calcula o custo dos componentes e monitora o estoque.
     </p>
 
     <div class="customer-toolbar inventory-toolbar" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
@@ -1198,7 +1181,7 @@
             <div class="prec-section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
               <div>
                 <h2 class="insumo-section-title" style="margin: 0; font-size: 0.95rem;">1. Bases e Sub-Receitas</h2>
-                <p class="view-subtitle" style="font-size: 0.78rem; margin: 0;">Massas e recheios pré-produzidos a 0% de margem (custo puro de produção).</p>
+                <p class="view-subtitle" style="font-size: 0.78rem; margin: 0;">Sub-receitas pré-produzidas (bases, molhos, blends, massas ou recheios) a 0% de margem (custo puro).</p>
               </div>
               <div id="precBaseActions" class="receita-actions-bar" style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <button type="button" id="btnAddPrecBase" class="btn btn-secondary btn-sm" style="font-size: 0.82rem; padding: 6px 10px;">＋ Adicionar Base</button>
@@ -1310,7 +1293,7 @@
               </div>
               <div class="form-field form-field-full">
                 <label for="precCustoAdicionalObs">Observação do Custo Adicional</label>
-                <input type="text" id="precCustoAdicionalObs" placeholder="Ex.: fita especial, topo de bolo, vela" autocomplete="off">
+                <input type="text" id="precCustoAdicionalObs" placeholder="Ex.: embalagem especial, lacre, acessório..." autocomplete="off">
               </div>
               <!-- Inputs legados ocultos para retrocompatibilidade -->
               <input type="hidden" id="precMargem" value="25">
@@ -1378,7 +1361,7 @@
     <!-- Painel de Ação Rápida de Aniversariantes -->
     <section id="customerBirthdaysSection" class="customer-birthdays-section" hidden>
       <div class="section-heading">
-        <h2>Aniversariantes Próximos (Sugira um Bolo!)</h2>
+        <h2>Aniversariantes Próximos</h2>
         <span class="section-desc">Clientes que comemoram aniversário nos próximos 15 dias:</span>
       </div>
       <div id="customerBirthdaysContainer" class="customer-birthdays-grid"></div>
@@ -1859,7 +1842,7 @@
           <div class="order-form-section">
             <div class="order-section-title">
               <span>Produtos & Quantidades</span>
-              <span class="order-section-hint">Selecione o sabor e ajuste a quantidade</span>
+              <span class="order-section-hint">Selecione o produto e ajuste a quantidade</span>
             </div>
 
             <div id="itemsContainer" class="items-container-modern"></div>
@@ -2049,7 +2032,7 @@
 
             <div class="form-field form-field-full">
               <label for="field-detalhes">Descrição / Detalhes <small>(opcional)</small></label>
-              <textarea id="field-detalhes" rows="3" placeholder="Ex.: Massa fofinha com recheio de brigadeiro artesanal e morangos"></textarea>
+              <textarea id="field-detalhes" rows="3" placeholder="Ex.: Descrição dos ingredientes, preparo ou diferenciais do produto"></textarea>
               <span class="error-hint" id="error-detalhes"></span>
             </div>
 
@@ -2426,7 +2409,7 @@
           <div class="form-grid">
             <div class="form-field form-field-full">
               <label for="baseFieldNome">Nome da base</label>
-              <input type="text" id="baseFieldNome" placeholder="Ex.: Bolo branco híbrido" autocomplete="off">
+              <input type="text" id="baseFieldNome" placeholder="Ex.: Blend da casa 150g, molho especial ou massa base" autocomplete="off">
             </div>
             <div class="form-field">
               <label for="baseFieldRendimento">Rendimento</label>
@@ -2442,7 +2425,7 @@
             </div>
             <div class="form-field form-field-full">
               <label for="baseFieldDescricao">Descrição (opcional)</label>
-              <input type="text" id="baseFieldDescricao" placeholder="Ex.: Massa base para bolos" autocomplete="off">
+              <input type="text" id="baseFieldDescricao" placeholder="Ex.: Sub-receita reutilizável nas fichas técnicas" autocomplete="off">
             </div>
             <div class="form-field">
               <label for="baseFieldEstoqueAtual">Estoque Atual</label>
@@ -2746,7 +2729,7 @@
 
             <div class="form-field form-field-full">
               <label for="customerObservacoes">Preferências / Observações</label>
-              <input type="text" id="customerObservacoes" placeholder="Ex.: Gosta de bolo bem molhado, alérgica a nozes" autocomplete="off">
+              <input type="text" id="customerObservacoes" placeholder="Ex.: Preferências, restrições alimentares, ponto favorito..." autocomplete="off">
             </div>
           </div>
         </div>
@@ -3054,7 +3037,7 @@
       </div>
 
       <div class="help-search-bar">
-        <input type="search" id="helpGuideSearch" placeholder="Buscar por menu, função ou dúvida (ex.: desconto, fornada, DRE, nota fiscal)..." autocomplete="off">
+        <input type="search" id="helpGuideSearch" placeholder="Buscar por menu, função ou dúvida (ex.: desconto, lote, DRE, nota fiscal)..." autocomplete="off">
         <span id="helpGuideCount" class="help-count-pill">0 tópicos</span>
       </div>
 
@@ -3340,6 +3323,6 @@
   <!-- Chart.js carregado sob demanda pelo dashboard.js apenas quando o Dashboard renderizar -->
 
   <!-- Módulos ES6. app.js é o ponto de entrada que integra todos os módulos. -->
-  <script type="module" src="js/app.js?v=95"></script>
+  <script type="module" src="js/app.js?v=96"></script>
 </body>
 </html>
