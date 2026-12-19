@@ -380,13 +380,16 @@ function initHeaderUserMenu() {
 
 /** Atualiza o botão rápido "Cardápio: Aberto / Pausado" no cabeçalho. */
 function renderStoreStatusToggle() {
+  const group = document.getElementById('headerStoreGroup');
   const btn = document.getElementById('btnToggleStoreStatus');
   const txt = document.getElementById('headerStoreStatusText');
   if (!btn) return;
   const settings = storage.getBrandSettings();
   const role = storage.getCurrentUserRole();
+  const cardapioEnabled = brandConfig.isServiceEnabled(settings, 'cardapio');
+  if (group) group.hidden = !cardapioEnabled;
   const canToggle =
-    brandConfig.isServiceEnabled(settings, 'cardapio') &&
+    cardapioEnabled &&
     brandConfig.canPerformAction(role, 'edit_brand');
   btn.hidden = !canToggle;
   if (!canToggle) return;
@@ -466,6 +469,10 @@ function init() {
 
   // Atualizar dados compartilhados (nuvem)
   document.getElementById('refreshBtn').addEventListener('click', () => {
+    const pop = document.getElementById('headerUserPopover');
+    const userBtn = document.getElementById('headerUserBtn');
+    if (pop) pop.hidden = true;
+    if (userBtn) userBtn.setAttribute('aria-expanded', 'false');
     storage.init()
       .then(() => {
         themeEngine.applyAllBrandSettings(storage.getBrandSettings(), storage.getCurrentUserRole());

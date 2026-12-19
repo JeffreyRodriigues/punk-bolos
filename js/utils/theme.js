@@ -68,6 +68,10 @@ export function initTheme() {
 function updateToggleIcon(theme) {
   const icon = document.querySelector('.theme-toggle-icon');
   if (icon) {
-    icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+    icon.textContent = theme === 'dark' ? 'Escuro' : 'Claro';
+  }
+  const statusEl = document.getElementById('themeToggleStatus');
+  if (statusEl) {
+    statusEl.textContent = theme === 'dark' ? 'Escuro' : 'Claro';
   }
 }

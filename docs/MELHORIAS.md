@@ -623,6 +623,12 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Ocultados botões de planilha (`Modelo CSV`, `Exportar CSV`, `Importar CSV`) em Pedidos e o alternador `Grade / Tabela` em Produtos no mobile (`<= 768px`).
   - Removido `max-height: 48vh` residual de `#fornadaModal`, corrigido o rodapé do lote em `<= 480px` para manter o resumo acima dos botões, aplicada fonte `16px` nos campos do painel (evitando zoom automático no iOS Safari) e alvos de toque de `36px` nos modificadores de item; CSS inline recompilado (**317/317** testes passando).
 
+### 73. Reorganização do Cabeçalho em 2 Blocos (Pílula de Cardápio + Menu da Conta)
+- **Pílula Unificada do Cardápio (`index.html`, `css/styles.css`, `css/responsive.css`, `js/app.js`):**
+  - Agrupados `[● Aberto / Pausado]` e `[Cardápio]` em uma única pílula dupla (`.header-store-group`) com altura padronizada e contraste consistente em todas as paletas White Label (claro e escuro).
+- **Menu da Conta Consolidado (`index.html`, `css/styles.css`, `js/utils/theme.js`, `js/app.js`):**
+  - Os controles secundários (**Alternar Tema** com badge `Claro`/`Escuro` sem emojis, **Atualizar dados**, **Histórico de acessos** e **Sair do sistema**) foram consolidados dentro do popover do avatar do usuário (`#headerUserPopover`), reduzindo o cabeçalho de 6 botões soltos para apenas 2 blocos limpos no desktop e no mobile (`app.js?v=98`, CSS inline recompilado, **317/317** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

@@ -176,24 +176,42 @@ input[type="number"] {
   transform: rotate(180deg);
 }
 
-.header-link-btn {
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.45);
+.header-store-group {
+  display: inline-flex;
+  align-items: stretch;
+  height: 38px;
   border-radius: 999px;
-  color: #fff !important;
+  background: var(--color-surface);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+html.dark .header-store-group {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.header-link-btn {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--color-text) !important;
   font-size: 0.8rem;
   font-weight: 700;
-  padding: 6px 12px;
+  padding: 0 13px;
+  height: 100%;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .header-link-btn:hover {
-  background: rgba(255, 255, 255, 0.32);
-  transform: translateY(-1px);
+  background: var(--color-surface-alt);
+  color: var(--color-primary) !important;
 }
 
 /* ---------- Layout Principal com Sidebar (Desktop) ---------- */
@@ -7340,19 +7358,31 @@ html.dark .badge-purple {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  height: 38px;
   padding: 4px 10px 4px 5px;
   border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-alt);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: var(--color-surface);
   color: var(--color-text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease;
-  max-width: 220px;
+  max-width: 230px;
+}
+
+html.dark .header-user-btn {
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .header-user-btn:hover {
-  border-color: var(--color-primary);
-  background: var(--color-surface);
+  background: var(--color-surface-alt);
+}
+
+.header-user-caret {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  margin-left: 1px;
+  flex-shrink: 0;
 }
 
 .header-user-avatar {
@@ -7434,16 +7464,67 @@ html.dark .badge-purple {
 }
 
 .header-user-pop-time {
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: var(--color-text-muted);
-  padding-top: 6px;
-  border-top: 1px solid var(--color-border);
 }
 
-.header-user-pop-btn {
+.header-user-pop-divider {
+  height: 1px;
+  background: var(--color-border);
+  margin: 4px -4px;
+}
+
+.header-user-pop-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.header-pop-item {
   width: 100%;
-  justify-content: center;
-  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.header-pop-item:hover {
+  background: var(--color-surface-alt);
+}
+
+.header-pop-item-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.header-pop-item-hint {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.header-pop-item--danger {
+  color: var(--color-danger);
+}
+
+.header-pop-item--danger:hover {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 /* Histórico de acessos em Configurações -> Usuários & Acessos */
@@ -7660,19 +7741,25 @@ html.dark .gemini-server-hint {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-alt);
+  height: 100%;
+  padding: 0 12px;
+  border: none;
+  border-right: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
   color: var(--color-text);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.header-store-btn:hover {
+  background: var(--color-surface-alt);
 }
 
 .header-store-btn.is-open {
-  border-color: rgba(16, 185, 129, 0.4);
   color: #059669;
 }
 
@@ -7681,12 +7768,12 @@ html.dark .header-store-btn.is-open {
 }
 
 .header-store-btn.is-paused {
-  border-color: rgba(220, 38, 38, 0.45);
   background: rgba(220, 38, 38, 0.12);
   color: #dc2626;
 }
 
 html.dark .header-store-btn.is-paused {
+  background: rgba(220, 38, 38, 0.18);
   color: #f87171;
 }
 
