@@ -37,10 +37,109 @@ let historyPage = 1;
 const HISTORY_PAGE_SIZE = 10;
 let productionToDelete = null;
 
-/** Estado da Fornada em Lote */
+/** Estado da Fornada / Reposição em Lote */
 const fornadaQuantities = new Map();
 let fornadaCategory = '';
 let fornadaSearch = '';
+
+/** Retorna rótulos e textos adaptados à vertente ativa (preserva 100% a Confeitaria). */
+function getSegmentMeta() {
+  const settings = storage.getBrandSettings();
+  const caps = brandConfig.getBrandCapabilities(settings);
+  const isBurger = caps.segmento === 'hamburgueria';
+  const isGeneric = caps.segmento === 'generico';
+
+  if (isBurger) {
+    return {
+      isBurger: true,
+      madeToOrderLabel: caps.madeToOrderLabel || 'Feito na hora',
+      batchBtnLabel: 'Reposição em Lote',
+      singleBtnLabel: '＋ Reposição Avulsa',
+      inlineActionLabel: '＋ Repor',
+      viewSubtitle:
+        'Controle o estoque de pronta entrega (bebidas, sobremesas e pré-preparo do turno). Itens marcados como "Feito na hora" podem ser vendidos livremente sem travar por estoque.',
+      batchModalTitle: 'Reposição em Lote (Turno)',
+      batchModalSubtitle: 'Informe as quantidades repostas na geladeira ou pré-preparo do turno e salve em 1 clique.',
+      batchObsPlaceholder: 'Ex.: Reposição geladeira, preparo do turno noite...',
+      batchSummaryLabel: 'Total da Reposição:',
+      batchSaveLabel: 'Salvar Reposição',
+      batchEmptyNotice: 'Informe a quantidade de pelo menos um produto para salvar a reposição.',
+      batchToastPrefix: 'Reposição registrada!',
+      singleModalTitle: 'Registrar Reposição',
+      singleObsPlaceholder: 'Ex.: Reposição de bebidas, pré-preparo do turno...',
+      singleToastOk: 'Reposição registrada!',
+      quickObs: 'Reposição rápida',
+    };
+  }
+
+  if (isGeneric) {
+    return {
+      isBurger: false,
+      madeToOrderLabel: caps.madeToOrderLabel || 'Feito na hora',
+      batchBtnLabel: 'Produção em Lote',
+      singleBtnLabel: '＋ Produção Avulsa',
+      inlineActionLabel: '＋ Produzir',
+      viewSubtitle:
+        'Registre a quantidade produzida ou reposta de cada produto. Itens marcados como "Feito na hora" não exigem estoque prévio para venda.',
+      batchModalTitle: 'Registrar Produção (Lote)',
+      batchModalSubtitle: 'Adicione as quantidades produzidas e salve tudo em 1 clique.',
+      batchObsPlaceholder: 'Ex.: Lote do turno, reposição...',
+      batchSummaryLabel: 'Total do Lote:',
+      batchSaveLabel: 'Salvar Lote',
+      batchEmptyNotice: 'Informe a quantidade de pelo menos um produto para salvar o lote.',
+      batchToastPrefix: 'Lote registrado!',
+      singleModalTitle: 'Registrar Produção',
+      singleObsPlaceholder: 'Ex.: Lote do turno, reposição extra...',
+      singleToastOk: 'Produção registrada!',
+      quickObs: 'Produção rápida',
+    };
+  }
+
+  return {
+    isBurger: false,
+    madeToOrderLabel: caps.madeToOrderLabel || 'Sob encomenda',
+    batchBtnLabel: 'Registrar Fornada (Lote)',
+    singleBtnLabel: '＋ Produção Avulsa',
+    inlineActionLabel: '＋ Produzir',
+    viewSubtitle:
+      'Registre a quantidade produzida de cada produto. A produção é obrigatória para vender itens de pronta entrega; ao concluir pedidos, o estoque é abatido.',
+    batchModalTitle: 'Registrar Fornada (Lote)',
+    batchModalSubtitle: 'Adicione as quantidades produzidas e salve tudo em 1 clique.',
+    batchObsPlaceholder: 'Ex.: Fornada matinal, reposição...',
+    batchSummaryLabel: 'Total da Fornada:',
+    batchSaveLabel: 'Salvar Fornada',
+    batchEmptyNotice: 'Informe a quantidade de pelo menos um produto para salvar a fornada.',
+    batchToastPrefix: 'Fornada registrada!',
+    singleModalTitle: 'Registrar Produção',
+    singleObsPlaceholder: 'Ex.: Lote da manhã, fornada extra...',
+    singleToastOk: 'Produção registrada!',
+    quickObs: 'Produção rápida',
+  };
+}
+
+/** Aplica rótulos e placeholders conforme a vertente da marca. */
+function applySegmentCopy() {
+  const meta = getSegmentMeta();
+  const setTxt = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  const setPh = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.placeholder = text;
+  };
+
+  setTxt('btnOpenFornadaModal', meta.batchBtnLabel);
+  setTxt('btnOpenProducaoModal', meta.singleBtnLabel);
+  setTxt('estoqueViewSubtitle', meta.viewSubtitle);
+  setTxt('fornadaModalTitle', meta.batchModalTitle);
+  setTxt('fornadaModalSubtitle', meta.batchModalSubtitle);
+  setPh('fornadaObsGeral', meta.batchObsPlaceholder);
+  setTxt('fornadaSummaryLabel', meta.batchSummaryLabel);
+  setTxt('btnSalvarFornada', meta.batchSaveLabel);
+  setTxt('producaoModalTitle', meta.singleModalTitle);
+  setPh('estoqueFormObs', meta.singleObsPlaceholder);
+}
 
 /**
  * Registra produção instantânea (+1, +5, +10) para a data de hoje.
@@ -52,13 +151,14 @@ export function quickProduce(productId, amount) {
   if (!p) return;
 
   const today = new Date().toISOString().slice(0, 10);
+  const meta = getSegmentMeta();
   const producoes = storage.getAllProductions();
   producoes.push({
     id: generateId(),
     produtoId,
     quantidade: amount,
     data: today,
-    observacao: 'Produção rápida',
+    observacao: meta.quickObs,
   });
   storage.saveProductions(producoes);
 
@@ -97,6 +197,8 @@ function showAviso(message, ok = false) {
 export function openProducaoModal(preselectedId = '') {
   const modal = document.getElementById('producaoModal');
   if (!modal) return;
+
+  applySegmentCopy();
 
   const dataEl = document.getElementById('estoqueFormData');
   const qtdEl = document.getElementById('estoqueFormQtd');
@@ -253,9 +355,12 @@ function renderFornadaItems() {
     return;
   }
 
+  const meta = getSegmentMeta();
+
   products.forEach((p) => {
     const currentQty = fornadaQuantities.get(p.id) || 0;
     const disp = estoque.disponivel(p);
+    const madeToOrder = estoque.isSobEncomenda(p);
 
     const card = document.createElement('div');
     card.className = `fornada-card ${currentQty > 0 ? 'is-selected' : ''}`;
@@ -277,9 +382,15 @@ function renderFornadaItems() {
     info.append(title, sub);
 
     const stockBadge = document.createElement('span');
-    stockBadge.className = `stock-badge stock-${estoque.stockStatus(disp)}`;
-    stockBadge.title = `Saldo atual: ${disp} disponível`;
-    stockBadge.textContent = disp <= 0 ? 'Zerado' : `${disp} disp`;
+    if (disp <= 0 && madeToOrder) {
+      stockBadge.className = 'stock-badge stock-made';
+      stockBadge.title = `${meta.madeToOrderLabel} (não trava venda por estoque)`;
+      stockBadge.textContent = meta.madeToOrderLabel;
+    } else {
+      stockBadge.className = `stock-badge stock-${estoque.stockStatus(disp)}`;
+      stockBadge.title = `Saldo atual: ${disp} disponível`;
+      stockBadge.textContent = disp <= 0 ? 'Zerado' : `${disp} disp`;
+    }
 
     header.append(info, stockBadge);
 
@@ -409,6 +520,8 @@ export function openFornadaModal() {
   const modal = document.getElementById('fornadaModal');
   if (!modal) return;
 
+  applySegmentCopy();
+
   const dataEl = document.getElementById('fornadaData');
   const obsEl = document.getElementById('fornadaObsGeral');
   const searchEl = document.getElementById('fornadaSearchInput');
@@ -474,14 +587,16 @@ function handleSaveFornada(event) {
     }
   });
 
+  const meta = getSegmentMeta();
+
   if (items.length === 0) {
-    showFornadaAviso('Informe a quantidade de pelo menos um produto para salvar a fornada.');
+    showFornadaAviso(meta.batchEmptyNotice);
     return;
   }
 
   const batch = estoque.buildBatchProductions(items, { data, observacaoGeral: obsGeral });
   if (batch.length === 0) {
-    showFornadaAviso('Nenhum item válido para produzir.');
+    showFornadaAviso('Nenhum item válido para registrar.');
     return;
   }
 
@@ -491,7 +606,7 @@ function handleSaveFornada(event) {
   storage.saveProductions(producoes);
 
   closeFornadaModal();
-  showToast(`Fornada registrada! (${batch.length} produtos, ${totalUnidades} un)`);
+  showToast(`${meta.batchToastPrefix} (${batch.length} produtos, ${totalUnidades} un)`);
   historyPage = 1;
   onChange();
   updateSaldo();
@@ -540,7 +655,15 @@ function populateTipoSelect(selectedTipo = '') {
   const tipoSelect = document.getElementById('estoqueFormTipo');
   if (!tipoSelect) return;
 
-  const tipos = order.PRODUCT_TYPES.filter((t) => product.getProducts().some((p) => p.tipoProduto === t));
+  const allProducts = product.getProducts();
+  const dynamicTypes = order.getProductTypes();
+  const productTypes = Array.from(
+    new Set([
+      ...dynamicTypes,
+      ...allProducts.map((p) => p.tipoProduto).filter(Boolean),
+    ])
+  );
+  const tipos = productTypes.filter((t) => allProducts.some((p) => p.tipoProduto === t));
 
   tipoSelect.innerHTML = '';
   const placeholder = document.createElement('option');
@@ -627,7 +750,7 @@ function updateKpis() {
     totalReservado += res;
     if (disp > 0) {
       totalDisponivel += disp;
-    } else {
+    } else if (!estoque.isSobEncomenda(p)) {
       totalZerados++;
     }
   });
@@ -648,8 +771,9 @@ function updateKpis() {
  */
 function updateFilterPills() {
   const products = product.getProducts();
-  const firstPill = document.querySelector('.estoque-filter-pill');
-  const container = firstPill ? firstPill.parentElement : null;
+  const container =
+    document.getElementById('estoqueCategoryFilters') ||
+    (document.querySelector('.estoque-filter-pill') && document.querySelector('.estoque-filter-pill').parentElement);
   if (!container) return;
 
   const cats = brandConfig.getDashboardCategories(storage.getBrandSettings());
@@ -714,12 +838,6 @@ function getSaldoVisivel() {
     });
   }
 
-  if (hasRange) {
-    produtos = produtos.filter(
-      (p) => estoque.produzidoNoPeriodo(p.id, range) > 0 || estoque.vendidoNoPeriodo(p.id, range) > 0
-    );
-  }
-
   return { produtos, hasRange, totalGeral: allProducts.length };
 }
 
@@ -732,10 +850,15 @@ function renderTable() {
 
   const { produtos, hasRange } = getSaldoVisivel();
   const range = dateFilter.getRange();
+  const meta = getSegmentMeta();
   const lista = [...produtos].sort((a, b) => {
     const dispA = estoque.disponivel(a);
     const dispB = estoque.disponivel(b);
-    return dispB - dispA;
+    if (dispB !== dispA) return dispB - dispA;
+    const encA = estoque.isSobEncomenda(a) ? 1 : 0;
+    const encB = estoque.isSobEncomenda(b) ? 1 : 0;
+    if (encA !== encB) return encA - encB;
+    return sortKey(estoque.nomeProduto(a)).localeCompare(sortKey(estoque.nomeProduto(b)));
   });
 
   tbody.innerHTML = '';
@@ -744,9 +867,10 @@ function renderTable() {
     const reservado = estoque.totalReservado(p.id);
     const vendido = hasRange ? estoque.vendidoNoPeriodo(p.id, range) : estoque.totalVendido(p.id);
     const disp = estoque.disponivel(p);
+    const madeToOrder = estoque.isSobEncomenda(p);
 
     const tr = document.createElement('tr');
-    if (reservado > 0 && disp <= 0) {
+    if (reservado > 0 && disp <= 0 && !madeToOrder) {
       tr.classList.add('estoque-row-alerta');
       tr.title = 'Atenção: há pedidos abertos aguardando este produto sem estoque disponível!';
     }
@@ -772,8 +896,14 @@ function renderTable() {
     const dispTd = document.createElement('td');
     dispTd.dataset.label = 'Disponível';
     const badge = document.createElement('span');
-    badge.className = `stock-badge stock-${estoque.stockStatus(disp)}`;
-    badge.textContent = disp <= 0 ? 'Zerado' : disp;
+    if (disp <= 0 && madeToOrder) {
+      badge.className = 'stock-badge stock-made';
+      badge.textContent = meta.madeToOrderLabel;
+      badge.title = `${meta.madeToOrderLabel} — não trava venda por estoque`;
+    } else {
+      badge.className = `stock-badge stock-${estoque.stockStatus(disp)}`;
+      badge.textContent = disp <= 0 ? 'Zerado' : disp;
+    }
     dispTd.appendChild(badge);
 
     const actionTd = document.createElement('td');
@@ -800,8 +930,8 @@ function renderTable() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn-secondary btn-sm estoque-produzir';
-    btn.textContent = '＋ Produzir';
-    btn.title = `Registrar produção de ${estoque.nomeProduto(p)}`;
+    btn.textContent = meta.inlineActionLabel;
+    btn.title = `${meta.singleModalTitle}: ${estoque.nomeProduto(p)}`;
     btn.addEventListener('click', () => openProducaoModal(p.id));
     actionsGroup.appendChild(btn);
 
@@ -950,7 +1080,7 @@ function handleRegister(event) {
   storage.saveProductions(producoes);
 
   closeProducaoModal();
-  showToast('Produção registrada!');
+  showToast(getSegmentMeta().singleToastOk);
   historyPage = 1;
   onChange();
   updateSaldo();
@@ -1018,6 +1148,7 @@ function updateSaldo() {
  * Renderiza a tela de estoque completa.
  */
 export function render() {
+  applySegmentCopy();
   updateSaldo();
   renderHistory();
 }

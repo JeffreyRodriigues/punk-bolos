@@ -574,6 +574,16 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Estágio 1 busca pedidos dos últimos 90 dias + pedidos ativos/sem data (`listOrdersRecent`); Estágio 2 busca o histórico completo paginado via cabeçalho `Range` (`listOrdersPaginated`), evitando o corte silencioso de 1.000 linhas do PostgREST e mesclando no cache sem sobrescrever edições locais.
   - Snapshots em `storage.js` migrados de `JSON.parse(JSON.stringify(...))` para `structuredClone` nativo (**313/313** testes passando).
 
+### 68. Tela de Produção Adaptada para Categorias Dinâmicas e Vertente Hamburgueria
+- **Resgate de Categorias Dinâmicas (`js/modules/estoqueView.js`, `js/modules/estoque.js`, `test/estoque.test.js`):**
+  - Corrigido `populateTipoSelect()` para ler `order.getProductTypes()` + tipos presentes no catálogo em vez da constante fixa `order.PRODUCT_TYPES`, passando a listar Burgers, Combos, Porções, Bebidas, Sobremesas e demais categorias customizadas.
+  - `getSaldoVisivel()` passa a manter o catálogo visível mesmo com filtro de período ativo (preservando os totais do período nas colunas, KPIs e histórico).
+  - Removido fallback fixo `'Fatia'` em `estoque.nomeProduto()`.
+- **Experiência Nativa para Hamburgueria vs Confeitaria (`js/modules/estoqueView.js`, `js/modules/productList.js`, `css/styles.css`, `index.html`):**
+  - Na vertente `hamburgueria`, rótulos e modais de lote são adaptados dinamicamente para **Reposição em Lote** / **+ Reposição Avulsa** / **+ Repor** (preservando **Fornada** intacta na confeitaria).
+  - Itens marcados como *Feito na hora / Sob encomenda* exibem selo azul (`stock-made`) em vez de `Zerado`/`Sem estoque` e não inflam o KPI de Itens Zerados.
+  - Removidas pílulas e opções fixas de confeitaria no HTML inicial da Produção, do modal de lote e do filtro de produto em Pedidos; CSS inline recompilado e cache-buster atualizado (`app.js?v=95`, **313/313** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

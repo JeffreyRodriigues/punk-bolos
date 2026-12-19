@@ -277,9 +277,12 @@ function updateProductStats(allProducts, receitas) {
   let semFicha = 0;
   let somaPreco = 0;
 
+  const caps = brandConfig.getBrandCapabilities(storage.getBrandSettings());
+  const isBurgerOrGeneric = caps.segmento !== 'confeitaria';
+
   allProducts.forEach((p) => {
     const disp = estoque.disponivel(p);
-    if (disp <= 0) {
+    if (disp <= 0 && !(isBurgerOrGeneric && estoque.isSobEncomenda(p))) {
       semEstoque++;
     }
     const isPrecificavel = p.tipoProduto !== 'Adicional' && p.tipoProduto !== 'Decoração';
@@ -484,9 +487,15 @@ function createCard(p, fin) {
   type.textContent = p.tipoProduto || 'Sem tipo';
 
   const disp = estoque.disponivel(p);
+  const caps = brandConfig.getBrandCapabilities(storage.getBrandSettings());
   const stock = document.createElement('span');
-  stock.className = `stock-badge stock-${estoque.stockStatus(disp)}`;
-  stock.textContent = disp <= 0 ? 'Sem estoque' : `Estoque: ${disp}`;
+  if (disp <= 0 && caps.segmento !== 'confeitaria' && estoque.isSobEncomenda(p)) {
+    stock.className = 'stock-badge stock-made';
+    stock.textContent = caps.madeToOrderLabel || 'Feito na hora';
+  } else {
+    stock.className = `stock-badge stock-${estoque.stockStatus(disp)}`;
+    stock.textContent = disp <= 0 ? 'Sem estoque' : `Estoque: ${disp}`;
+  }
 
   header.append(type, stock);
 
@@ -623,9 +632,15 @@ function createTable(pageItems, getFin) {
 
     // Estoque
     const tdStock = document.createElement('td');
+    const capsTbl = brandConfig.getBrandCapabilities(storage.getBrandSettings());
     const stockBadge = document.createElement('span');
-    stockBadge.className = `stock-badge stock-${estoque.stockStatus(disp)}`;
-    stockBadge.textContent = disp <= 0 ? 'Sem estoque' : `Estoque: ${disp}`;
+    if (disp <= 0 && capsTbl.segmento !== 'confeitaria' && estoque.isSobEncomenda(p)) {
+      stockBadge.className = 'stock-badge stock-made';
+      stockBadge.textContent = capsTbl.madeToOrderLabel || 'Feito na hora';
+    } else {
+      stockBadge.className = `stock-badge stock-${estoque.stockStatus(disp)}`;
+      stockBadge.textContent = disp <= 0 ? 'Sem estoque' : `Estoque: ${disp}`;
+    }
     tdStock.appendChild(stockBadge);
 
     // Preço Venda

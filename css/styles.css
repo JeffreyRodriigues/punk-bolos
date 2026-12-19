@@ -2883,6 +2883,7 @@ body.modal-open {
 .stock-ok    { background: var(--color-ok-soft);    color: var(--color-ok); }
 .stock-low   { background: var(--color-warn-soft);  color: var(--color-warn); }
 .stock-empty { background: var(--color-danger-soft); color: var(--color-danger); }
+.stock-made  { background: var(--color-info-soft);  color: var(--color-info); }
 
 /* Disponibilidade por item no formulário de pedido */
 .item-stock {

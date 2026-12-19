@@ -315,9 +315,11 @@ test('validateItens: excludeOrderId evita contar o próprio pedido', async () =>
 });
 
 // --- nomeProduto / stockStatus ---
-test('nomeProduto: Bolo Inteiro inclui tamanho', () => {
+test('nomeProduto: Bolo Inteiro inclui tamanho e produtos sem tipo não assumem Fatia', () => {
   assert.equal(estoque.nomeProduto(P_BOLO), 'Red Velvet (P)');
   assert.equal(estoque.nomeProduto(P_FATIA), 'Chocolate (Fatia)');
+  assert.equal(estoque.nomeProduto({ id: 'h1', titulo: 'Pomeo Duplo', tipoProduto: 'Burger' }), 'Pomeo Duplo (Burger)');
+  assert.equal(estoque.nomeProduto({ id: 'h2', titulo: 'Coca-Cola Lata', tipoProduto: '' }), 'Coca-Cola Lata');
 });
 
 test('nomeProduto: vazio devolve vazio', () => {

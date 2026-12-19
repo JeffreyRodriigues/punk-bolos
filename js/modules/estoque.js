@@ -288,7 +288,7 @@ export function nomeProduto(produto) {
   if (isCake && produto.tamanho) {
     return `${base} (${produto.tamanho})`;
   }
-  return `${base} (${produto.tipoProduto || 'Fatia'})`;
+  return produto.tipoProduto ? `${base} (${produto.tipoProduto})` : base;
 }
 
 /**
