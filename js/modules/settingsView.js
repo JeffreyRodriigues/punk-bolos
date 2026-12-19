@@ -730,13 +730,51 @@ function renderServicosTab(container, canEditServices) {
   });
 }
 
-/* ---------- Sub-aba 5: Usuários & Acessos (RBAC) ---------- */
+/* ---------- Sub-aba 5: Usuários & Acessos (RBAC + Logs) ---------- */
+
+let accessLogEmailFilter = '';
+let accessLogEventFilter = '';
+
+const EVENT_LABELS = {
+  login: 'Login',
+  acesso: 'Acesso',
+  logout: 'Logout',
+};
+
+function formatDateTimeBr(isoStr) {
+  if (!isoStr) return 'Sem registro';
+  try {
+    const dt = new Date(isoStr);
+    if (Number.isNaN(dt.getTime())) return 'Sem registro';
+    return dt.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return 'Sem registro';
+  }
+}
 
 function renderUsuariosTab(container, currentRole) {
   const isSuper = brandConfig.canPerformAction(currentRole, 'manage_all_users');
   const canManageOps = brandConfig.canPerformAction(currentRole, 'manage_operadores');
   const session = supabase.loadSession();
   const users = storage.getUserRoles();
+  const lastAccessMap = storage.getLastAccessByEmail();
+  const rawLogs = storage.getAccessLogsCache();
+
+  const filteredLogs = rawLogs.filter((log) => {
+    if (accessLogEventFilter && log.evento !== accessLogEventFilter) return false;
+    if (accessLogEmailFilter) {
+      const q = accessLogEmailFilter.toLowerCase();
+      const hay = `${log.email || ''} ${log.nome || ''} ${log.dispositivo || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 
   const roleOptions = isSuper
     ? `
@@ -747,17 +785,22 @@ function renderUsuariosTab(container, currentRole) {
     : `<option value="operador">Operador (Pedidos, Produção e Produtos)</option>`;
 
   const tableRows = users.length === 0
-    ? `<tr><td colspan="5" style="text-align:center;color:var(--color-text-muted);padding:18px;">Nenhum perfil cadastrado em user_roles ainda. Vincule seu próprio e-mail como Super Admin abaixo para ativar a matriz de permissões.</td></tr>`
+    ? `<tr><td colspan="6" style="text-align:center;color:var(--color-text-muted);padding:18px;">Nenhum perfil cadastrado em user_roles ainda. Vincule seu próprio e-mail como Super Admin abaixo para ativar a matriz de permissões.</td></tr>`
     : users
         .map((u) => {
           const isSelf = Boolean(session && session.email && String(u.email || '').toLowerCase() === session.email.toLowerCase());
           const canDeleteThis = !isSelf && (isSuper || (canManageOps && u.role === 'operador'));
+          const lastInfo = lastAccessMap[String(u.email || '').toLowerCase()];
+          const lastText = lastInfo
+            ? `${formatDateTimeBr(lastInfo.created_at)} <span class="access-meta-muted">(${esc(EVENT_LABELS[lastInfo.evento] || lastInfo.evento)})</span>`
+            : '<span class="access-meta-muted">Sem registro</span>';
           return `
             <tr>
               <td><strong>${esc(u.nome || 'Sem nome')}</strong></td>
               <td>${esc(u.email)}</td>
               <td><span class="role-badge role-badge--${esc(u.role)}">${esc(brandConfig.ROLE_LABELS[u.role] || u.role)}</span></td>
               <td>${u.ativo ? 'Ativo' : 'Inativo'}</td>
+              <td>${lastText}</td>
               <td style="text-align:right;">
                 ${
                   isSelf
@@ -767,6 +810,27 @@ function renderUsuariosTab(container, currentRole) {
                       : '<span style="color:var(--color-text-muted);font-size:0.78rem;">Protegido</span>'
                 }
               </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+  const logRows = filteredLogs.length === 0
+    ? `<tr><td colspan="5" style="text-align:center;color:var(--color-text-muted);padding:18px;">Nenhum registro de acesso encontrado. Novos logins e aberturas do sistema aparecerão aqui automaticamente após aplicar a migração SQL da Fase 1.</td></tr>`
+    : filteredLogs
+        .slice(0, 60)
+        .map((log) => {
+          const ev = String(log.evento || 'acesso');
+          return `
+            <tr>
+              <td style="white-space:nowrap;">${esc(formatDateTimeBr(log.created_at))}</td>
+              <td>
+                <strong>${esc(log.nome || 'Usuário')}</strong>
+                <div class="access-meta-muted">${esc(log.email || '')}</div>
+              </td>
+              <td><span class="role-badge role-badge--${esc(log.role || 'operador')}">${esc(brandConfig.ROLE_LABELS[log.role] || log.role || '')}</span></td>
+              <td><span class="access-event-pill access-event-pill--${esc(ev)}">${esc(EVENT_LABELS[ev] || ev)}</span></td>
+              <td><span class="access-meta-muted">${esc(log.dispositivo || 'Navegador')}</span></td>
             </tr>
           `;
         })
@@ -843,6 +907,7 @@ function renderUsuariosTab(container, currentRole) {
               <th>E-mail</th>
               <th>Perfil</th>
               <th>Status</th>
+              <th>Último acesso</th>
               <th style="text-align:right;">Ações</th>
             </tr>
           </thead>
@@ -850,10 +915,63 @@ function renderUsuariosTab(container, currentRole) {
         </table>
       </div>
     </div>
+
+    <div class="settings-card">
+      <div class="settings-card-header">
+        <div>
+          <h3>Histórico de Acessos</h3>
+          <p class="settings-card-sub">Registro automático de login, abertura de sessão e saída (horário oficial do servidor).</p>
+        </div>
+        <button type="button" id="btnReloadAccessLogs" class="btn btn-ghost btn-sm">Atualizar histórico</button>
+      </div>
+      <div class="access-logs-filters">
+        <input type="search" id="cfg-access-search" class="settings-inline-input" placeholder="Filtrar por nome, e-mail ou dispositivo..." value="${esc(accessLogEmailFilter)}">
+        <select id="cfg-access-event" class="settings-inline-select">
+          <option value="" ${accessLogEventFilter === '' ? 'selected' : ''}>Todos os eventos</option>
+          <option value="login" ${accessLogEventFilter === 'login' ? 'selected' : ''}>Login</option>
+          <option value="acesso" ${accessLogEventFilter === 'acesso' ? 'selected' : ''}>Acesso (sessão salva)</option>
+          <option value="logout" ${accessLogEventFilter === 'logout' ? 'selected' : ''}>Logout</option>
+        </select>
+      </div>
+      <div class="settings-table-wrap">
+        <table class="settings-table">
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Usuário</th>
+              <th>Perfil</th>
+              <th>Evento</th>
+              <th>Dispositivo</th>
+            </tr>
+          </thead>
+          <tbody>${logRows}</tbody>
+        </table>
+      </div>
+    </div>
   `;
 
   container.querySelector('#btnReloadUserRoles')?.addEventListener('click', async () => {
-    await storage.loadUserRoles();
+    await Promise.all([storage.loadUserRoles(), storage.loadAccessLogs()]);
+    renderUsuariosTab(container, currentRole);
+  });
+
+  container.querySelector('#btnReloadAccessLogs')?.addEventListener('click', async () => {
+    await storage.loadAccessLogs({ limit: 100 });
+    renderUsuariosTab(container, currentRole);
+  });
+
+  container.querySelector('#cfg-access-search')?.addEventListener('input', (e) => {
+    accessLogEmailFilter = e.target.value || '';
+    renderUsuariosTab(container, currentRole);
+    const inp = container.querySelector('#cfg-access-search');
+    if (inp) {
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+  });
+
+  container.querySelector('#cfg-access-event')?.addEventListener('change', (e) => {
+    accessLogEventFilter = e.target.value || '';
     renderUsuariosTab(container, currentRole);
   });
 
@@ -920,7 +1038,9 @@ function bindTabEvents() {
     if (!btn) return;
     activeSubtab = btn.dataset.subtab || 'marca';
     if (activeSubtab === 'usuarios') {
-      storage.loadUserRoles().then(() => renderActiveSubtab()).catch(() => renderActiveSubtab());
+      Promise.all([storage.loadUserRoles(), storage.loadAccessLogs({ limit: 100 })])
+        .then(() => renderActiveSubtab())
+        .catch(() => renderActiveSubtab());
     } else {
       renderActiveSubtab();
     }
@@ -974,4 +1094,15 @@ export function render() {
   bindTabEvents();
   resetDraftFromStorage();
   renderActiveSubtab();
+  if (activeSubtab === 'usuarios') {
+    Promise.all([storage.loadUserRoles(), storage.loadAccessLogs({ limit: 100 })])
+      .then(() => renderActiveSubtab())
+      .catch(() => {});
+  }
+}
+
+/** Abre diretamente uma sub-aba específica (ex.: 'usuarios'). */
+export function openSubtab(subtab) {
+  activeSubtab = subtab || 'marca';
+  render();
 }

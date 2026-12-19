@@ -504,6 +504,21 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Corrigido o seletor `.login-brand` em `themeEngine.js` (preservando o `<picture>` da logo no login) e ocultada a logo padrão da Punk Bolos em outras marcas sem `logoUrl` configurada.
   - Cache-busters atualizados (`app.js?v=87`, `login.js?v=17`, `cardapio.js?v=30`).
 
+### 62. Backend Node.js + Fastify (Fase 1): Bases & Financeiro na Nuvem, Proxy IA e Auditoria de Acessos
+- **API REST em Fastify (`backend/`, `server.js`, `package.json`, `Dockerfile`, `.env.example`, `test/backendApi.test.js`):**
+  - Nova camada de backend em `backend/` (`app.js`, `config/env.js`, `services/supabaseClient.js`, `middlewares/auth.js` e módulos `health`, `me`, `bases`, `finance`, `accessLogs`, `ai`) servindo `/api/v1/*`, `/js/config.js` e arquivos estáticos com proteção contra exposição de `.env`, `backend/` e `package.json`.
+  - Validação de Bearer JWT do Supabase Auth + RBAC no servidor com repasse do token ao PostgREST (mantendo RLS ativo no banco).
+  - Proxy seguro `POST /api/v1/ai/parse-receipt` usando `GEMINI_API_KEY` do servidor (com fallback opcional para chave manual) e `GET /api/v1/ai/status`.
+  - 7 testes de integração Fastify (`app.inject`) elevando a suíte para **307/307** testes passando.
+  - Collection Postman/Insomnia pronta em `docs/api-phase1.postman_collection.json`.
+- **Banco de Dados (`supabase/migration_phase1_backend.sql`, `supabase/bootstrap_full.sql`):**
+  - Migração aditiva e idempotente criando `public.bases`, `public.financial_settings` e `public.access_logs` com índices e RLS.
+- **Frontend Integrado (`apiClient.js`, `storage.js`, `costSettings.js`, `auth.js`, `login.js`, `purchasesView.js`, `settingsView.js`, `app.js`, `index.html`, `css/styles.css`, `css/responsive.css`):**
+  - Sincronização na nuvem (com migração automática do `LocalStorage`) para **Bases (PBA)** e **Parâmetros Financeiros**.
+  - Badge fixa no cabeçalho identificando o usuário logado (avatar de iniciais, nome, perfil e popover com horário da sessão atual + atalho para histórico).
+  - Nova coluna **Último acesso** e card **Histórico de Acessos** (com filtros por usuário e evento) em **Configurações -> Usuários & Acessos**.
+  - CSS inline compilado via `node tools/build-css.js` e cache-busters atualizados (`app.js?v=88`, `login.js?v=18`).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

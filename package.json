@@ -10,5 +10,8 @@
   },
   "engines": {
     "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "fastify": "^5.12.10"
   }
 }

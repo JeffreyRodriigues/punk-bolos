@@ -13,6 +13,7 @@
    ============================================================ */
 
 import * as supabase from './supabase.js';
+import * as apiClient from './apiClient.js';
 
 /**
  * Indica se há sessão ativa neste dispositivo.
@@ -42,9 +43,19 @@ export async function login(email, senha) {
 }
 
 /**
- * Encerra a sessão atual (exige novo login).
+ * Encerra a sessão atual (registra logout no backend antes de limpar o token).
  */
 export function logout() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem('punkbolos.access_logged');
+      sessionStorage.removeItem('punkbolos.session_started_at');
+    }
+  } catch {
+    // ignora
+  }
+  // Best-effort: dispara log de logout usando o token atual antes do signOut limpar o storage
+  apiClient.postAccessLog('logout').catch(() => {});
   supabase.signOut();
 }
 

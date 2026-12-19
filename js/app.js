@@ -191,12 +191,113 @@ export function updatePendingOrdersBadge() {
   }
 }
 
+/** Gera iniciais (até 2 letras) para o avatar do usuário logado. */
+function getUserInitials(nome, email) {
+  const src = String(nome || email || '').trim();
+  if (!src) return '--';
+  const parts = src.replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return src.slice(0, 2).toUpperCase();
+}
+
+/** Formata o horário de início da sessão atual para exibição no popover. */
+function formatSessionAccessTime() {
+  let iso = '';
+  try {
+    iso = sessionStorage.getItem('punkbolos.session_started_at') || '';
+    if (!iso) {
+      iso = new Date().toISOString();
+      sessionStorage.setItem('punkbolos.session_started_at', iso);
+    }
+  } catch {
+    iso = new Date().toISOString();
+  }
+  try {
+    const dt = new Date(iso);
+    const hora = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const dia = dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    return `Acesso atual: ${dia} às ${hora}`;
+  } catch {
+    return 'Sessão ativa';
+  }
+}
+
+/** Atualiza o badge de usuário conectado no cabeçalho e seu popover detalhado. */
+function renderHeaderUserBadge() {
+  const profile = storage.getCurrentUserProfile();
+  const avatarEl = document.getElementById('headerUserAvatar');
+  const nameEl = document.getElementById('headerUserName');
+  const roleEl = document.getElementById('headerUserRole');
+  const popName = document.getElementById('headerUserPopName');
+  const popEmail = document.getElementById('headerUserPopEmail');
+  const popRole = document.getElementById('headerUserPopRole');
+  const popTime = document.getElementById('headerUserPopTime');
+  const btnLogs = document.getElementById('btnHeaderAccessLogs');
+
+  if (avatarEl) avatarEl.textContent = getUserInitials(profile.nome, profile.email);
+  if (nameEl) nameEl.textContent = profile.nome || profile.email || 'Usuário';
+  if (roleEl) roleEl.textContent = profile.roleLabel || '';
+  if (popName) popName.textContent = profile.nome || 'Usuário';
+  if (popEmail) popEmail.textContent = profile.email || 'Modo offline';
+  if (popRole) {
+    popRole.textContent = profile.roleLabel || '';
+    popRole.className = `role-badge role-badge--${profile.role || 'operador'}`;
+  }
+  if (popTime) popTime.textContent = formatSessionAccessTime();
+  if (btnLogs) {
+    const canSeeLogs = profile.role === 'super_admin' || profile.role === 'brand_admin';
+    btnLogs.hidden = !canSeeLogs;
+  }
+}
+
+/** Configura abertura/fechamento do popover do usuário no cabeçalho. */
+function initHeaderUserMenu() {
+  const btn = document.getElementById('headerUserBtn');
+  const pop = document.getElementById('headerUserPopover');
+  const btnLogs = document.getElementById('btnHeaderAccessLogs');
+  if (!btn || !pop) return;
+
+  const setOpen = (open) => {
+    pop.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+  };
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(pop.hidden);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) {
+      setOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !pop.hidden) {
+      setOpen(false);
+    }
+  });
+
+  if (btnLogs) {
+    btnLogs.addEventListener('click', () => {
+      setOpen(false);
+      navigate('configuracoes');
+      settingsView.openSubtab('usuarios');
+    });
+  }
+}
+
 /* ---------- Inicialização ---------- */
 
 function init() {
   // Tema salvo/preferido do sistema + configurações da brand em cache
   theme.initTheme();
   themeEngine.applyAllBrandSettings(storage.getBrandSettings(), storage.getCurrentUserRole());
+  renderHeaderUserBadge();
+  initHeaderUserMenu();
   updatePendingOrdersBadge();
 
   // Erros de sincronização com a nuvem ficam visíveis ao usuário
@@ -471,6 +572,19 @@ function init() {
       return;
     }
     themeEngine.applyAllBrandSettings(brandSettings, userRole);
+    renderHeaderUserBadge();
+
+    // Registra abertura de sessão salva uma única vez por aba/sessão do navegador
+    try {
+      if (!sessionStorage.getItem('punkbolos.access_logged')) {
+        sessionStorage.setItem('punkbolos.access_logged', '1');
+        sessionStorage.setItem('punkbolos.session_started_at', new Date().toISOString());
+        storage.recordAccessEvent('acesso');
+      }
+    } catch {
+      // ignora
+    }
+
     const current = getActiveTarget();
     if (!brandConfig.canAccessView(userRole, brandSettings, current)) {
       navigate(brandConfig.getFirstAccessibleView(userRole, brandSettings));

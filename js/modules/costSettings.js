@@ -183,8 +183,46 @@ export function getCostSettings() {
   return calculateCostRates(DEFAULT_COST_SETTINGS);
 }
 
+let persistHandler = null;
+
 /**
- * Salva as configurações no storage local.
+ * Registra um callback opcional para sincronizar alterações na nuvem (via backend API).
+ * @param {Function|null} fn
+ */
+export function setPersistHandler(fn) {
+  persistHandler = typeof fn === 'function' ? fn : null;
+}
+
+/**
+ * Hidrata o cache local com os parâmetros vindos da nuvem sem disparar reenvio.
+ * @param {Object} remoteSettings
+ * @returns {Object}
+ */
+export function hydrateCostSettings(remoteSettings) {
+  if (!remoteSettings || typeof remoteSettings !== 'object') {
+    return getCostSettings();
+  }
+  const merged = { ...DEFAULT_COST_SETTINGS, ...remoteSettings };
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  }
+  return calculateCostRates(merged);
+}
+
+/**
+ * Indica se já existem parâmetros customizados salvos localmente no navegador.
+ * @returns {boolean}
+ */
+export function hasSavedLocalCostSettings() {
+  try {
+    return typeof localStorage !== 'undefined' && Boolean(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Salva as configurações no storage local e sincroniza na nuvem se houver handler ativo.
  * @param {Object} newSettings
  * @returns {Object}
  */
@@ -192,6 +230,13 @@ export function saveCostSettings(newSettings = {}) {
   const merged = { ...DEFAULT_COST_SETTINGS, ...newSettings };
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  }
+  if (persistHandler) {
+    try {
+      Promise.resolve(persistHandler(merged)).catch(() => {});
+    } catch {
+      // ignora erro síncrono no callback de nuvem
+    }
   }
   return calculateCostRates(merged);
 }

@@ -10,6 +10,7 @@
 import * as auth from './auth.js';
 import * as supabase from './supabase.js';
 import * as storage from './storage.js';
+import * as apiClient from './apiClient.js';
 import * as theme from '../utils/theme.js';
 import * as themeEngine from '../utils/themeEngine.js';
 
@@ -70,8 +71,18 @@ function handleLoginSubmit(event) {
     return;
   }
 
-  auth.login(email, senha).then((ok) => {
+  auth.login(email, senha).then(async (ok) => {
     if (ok) {
+      try {
+        sessionStorage.setItem('punkbolos.session_started_at', new Date().toISOString());
+        sessionStorage.setItem('punkbolos.access_logged', '1');
+      } catch {
+        // ignora
+      }
+      await Promise.race([
+        apiClient.postAccessLog('login').catch(() => null),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
       location.href = 'index.html';
     } else {
       loginError.textContent = 'E-mail ou senha incorretos.';

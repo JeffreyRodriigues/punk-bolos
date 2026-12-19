@@ -1,0 +1,264 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-phase1-backend-whitelabel",
+    "name": "White Label Backend API (Fase 1 - Fastify)",
+    "description": "Collection pronta para importar no Postman, Insomnia, Bruno ou Thunder Client.\n\nComo usar:\n1. Preencha as variaveis da collection (baseUrl, supabaseUrl, supabaseAnonKey, email, password).\n2. Execute '0. Autenticacao -> Login (Obter Token)' — o script salva automaticamente {{accessToken}}.\n3. Execute qualquer endpoint de /api/v1/*.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "supabaseUrl", "value": "https://SEU-PROJETO.supabase.co" },
+    { "key": "supabaseAnonKey", "value": "SUA_ANON_KEY_AQUI" },
+    { "key": "email", "value": "seu-email@exemplo.com" },
+    { "key": "password", "value": "SUA_SENHA" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Autenticação (Supabase)",
+      "item": [
+        {
+          "name": "Login (Obter Bearer Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data && data.access_token) {",
+                  "    pm.collectionVariables.set('accessToken', data.access_token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{supabaseAnonKey}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{supabaseUrl}}/auth/v1/token?grant_type=password",
+              "host": ["{{supabaseUrl}}"],
+              "path": ["auth", "v1", "token"],
+              "query": [{ "key": "grant_type", "value": "password" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Saúde & Sessão",
+      "item": [
+        {
+          "name": "GET Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "health"]
+            }
+          }
+        },
+        {
+          "name": "GET Usuário Logado (/me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "me"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Bases (Sub-receitas PBA)",
+      "item": [
+        {
+          "name": "GET Listar Bases",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bases",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bases"]
+            }
+          }
+        },
+        {
+          "name": "PUT Sincronizar Bases",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bases\": [\n    {\n      \"id\": \"b-blend-150g\",\n      \"codigo\": \"PBA0001\",\n      \"nome\": \"Blend Artesanal 150g\",\n      \"descricao\": \"Disco de carne artesanal temperado\",\n      \"rendimento\": 10,\n      \"rendimentoUnidade\": \"un\",\n      \"estoqueAtual\": 20,\n      \"estoqueMinimo\": 10,\n      \"componentes\": [\n        { \"insumoId\": \"ins_pomeo_carne_blend\", \"quantidade\": 1500 },\n        { \"insumoId\": \"ins_pomeo_sal_temperos\", \"quantidade\": 20 }\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bases",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bases"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Parâmetros Financeiros",
+      "item": [
+        {
+          "name": "GET Parâmetros Financeiros",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/finance/settings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "finance", "settings"]
+            }
+          }
+        },
+        {
+          "name": "PUT Salvar Parâmetros Financeiros (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"settings\": {\n    \"aluguel\": 1500,\n    \"energia\": 320,\n    \"gas\": 200,\n    \"agua\": 90,\n    \"internetSistemas\": 120,\n    \"manutencaoDepreciacao\": 100,\n    \"contadorOuMei\": 80,\n    \"produtosLimpeza\": 90,\n    \"outrosCustosFixos\": 0,\n    \"proLaboreMensal\": 3500,\n    \"salarioAjudantes\": 1600,\n    \"tipoContratacao\": \"clt\",\n    \"encargosCltPct\": 34.24,\n    \"beneficiosMensais\": 200,\n    \"diasTrabalhadosMes\": 24,\n    \"horasPorDia\": 8,\n    \"faturamentoAlvoMensal\": 25000,\n    \"impostoVendaPct\": 4,\n    \"taxaCartaoMediaPct\": 3.5,\n    \"outrasDeducoesPct\": 0,\n    \"quebraInsumosPct\": 3,\n    \"lucroLiquidoPadraoPct\": 25\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/finance/settings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "finance", "settings"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Auditoria & Logs de Acesso",
+      "item": [
+        {
+          "name": "POST Registrar Evento de Acesso",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"evento\": \"login\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/access-logs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "access-logs"]
+            }
+          }
+        },
+        {
+          "name": "GET Listar Histórico de Acessos",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/access-logs?limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "access-logs"],
+              "query": [
+                { "key": "limit", "value": "50" },
+                { "key": "email", "value": "", "disabled": true },
+                { "key": "evento", "value": "login", "disabled": true }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. IA (Leitor de Nota Fiscal)",
+      "item": [
+        {
+          "name": "GET Status da Chave IA no Servidor",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ai", "status"]
+            }
+          }
+        },
+        {
+          "name": "POST Ler Cupom Fiscal via Gemini Proxy",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imageBase64\": \"data:image/jpeg;base64,COLE_AQUI_O_BASE64_DA_IMAGEM\",\n  \"apiKey\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/parse-receipt",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ai", "parse-receipt"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Utilitários & Cache SSR",
+      "item": [
+        {
+          "name": "POST Invalidar Cache SSR da Brand",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/brand-cache/invalidate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "brand-cache", "invalidate"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

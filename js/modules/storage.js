@@ -18,6 +18,8 @@
 
 import * as supabase from './supabase.js';
 import * as brandConfig from './brandConfig.js';
+import * as apiClient from './apiClient.js';
+import * as costSettings from './costSettings.js';
 
 /** Chaves do LocalStorage (usadas offline e para a configuração). */
 const PEDIDOS_KEY = 'punkbolos.pedidos';
@@ -44,7 +46,10 @@ let purchasesCache = null;
 let customersCache = null;
 let brandSettingsCache = null;
 let currentUserRoleCache = null;
+let currentUserProfileCache = null;
 let userRolesCache = [];
+let accessLogsCache = [];
+let lastAccessByEmailCache = {};
 
 /**
  * Snapshots do ÚLTIMO estado sincronizado com a nuvem.
@@ -1207,6 +1212,44 @@ export async function init() {
     customersSynced = JSON.parse(JSON.stringify(customersCache));
     purchasesSynced = JSON.parse(JSON.stringify(purchasesCache));
     online = true;
+
+    // Fase 1 Backend (/api/v1/*): sincroniza perfil (/me), Bases (PBA) e Parâmetros Financeiros na nuvem
+    if (session) {
+      const [meRes, basesRes, finRes] = await Promise.all([
+        apiClient.getMe().catch(() => null),
+        apiClient.getBases().catch(() => null),
+        apiClient.getFinancialSettings().catch(() => null),
+      ]);
+
+      if (meRes && meRes.email) {
+        currentUserProfileCache = meRes;
+      }
+
+      if (basesRes && basesRes.synced) {
+        const remoteBases = Array.isArray(basesRes.bases) ? basesRes.bases.map(normalizeBase) : [];
+        if (remoteBases.length > 0) {
+          basesCache = remoteBases;
+          localStorage.setItem(BASES_KEY, JSON.stringify(basesCache));
+        } else {
+          const localBases = readLocalBases();
+          if (localBases.length > 0) {
+            basesCache = localBases;
+            apiClient.putBases(localBases).catch(() => {});
+          }
+        }
+      }
+
+      if (finRes && finRes.synced) {
+        if (finRes.settings && typeof finRes.settings === 'object') {
+          costSettings.hydrateCostSettings(finRes.settings);
+        } else if (
+          costSettings.hasSavedLocalCostSettings() &&
+          (currentUserRoleCache === 'super_admin' || currentUserRoleCache === 'brand_admin')
+        ) {
+          apiClient.putFinancialSettings(costSettings.getCostSettings()).catch(() => {});
+        }
+      }
+    }
   } catch (error) {
     if (error && error.message === 'Sessão expirada') {
       throw error; // o cliente já redirecionou para o login
@@ -1534,13 +1577,91 @@ export function getAllBases() {
 }
 
 /**
- * Salva a lista de bases (apenas LocalStorage — sem sincronização
- * com a nuvem nesta versão).
+ * Salva a lista de bases localmente e sincroniza na nuvem via Backend API (/api/v1/bases).
  * @param {Array<Object>} bases - Nova lista de bases.
  */
 export function saveBases(bases) {
   basesCache = bases;
   localStorage.setItem(BASES_KEY, JSON.stringify(bases));
+
+  if (online && supabase.isConfigured()) {
+    apiClient.putBases(bases).catch((e) => {
+      reportError('Falha ao sincronizar bases na nuvem', e && e.message ? e.message : 'erro');
+    });
+  }
+}
+
+/**
+ * Sincroniza parâmetros financeiros com a nuvem sempre que salvos via costSettings.
+ */
+costSettings.setPersistHandler(async (merged) => {
+  if (!online || !supabase.isConfigured()) return;
+  const role = getCurrentUserRole();
+  if (role !== 'super_admin' && role !== 'brand_admin') return;
+  try {
+    await apiClient.putFinancialSettings(merged);
+  } catch (e) {
+    reportError('Falha ao sincronizar parâmetros financeiros', e && e.message ? e.message : 'erro');
+  }
+});
+
+/**
+ * Retorna os dados do usuário logado (perfil vindo da API /me com fallback local da sessão).
+ * @returns {{ id: string, email: string, nome: string, role: string, roleLabel: string, aiConfigured: boolean }}
+ */
+export function getCurrentUserProfile() {
+  if (currentUserProfileCache && currentUserProfileCache.email) {
+    return currentUserProfileCache;
+  }
+  const session = supabase.loadSession();
+  const email = (session && session.email) || '';
+  const role = getCurrentUserRole();
+  const roleEntry = (userRolesCache || []).find(
+    (u) => u && u.email && email && String(u.email).toLowerCase() === email.toLowerCase()
+  );
+  const nome =
+    (roleEntry && roleEntry.nome) ||
+    (email.includes('@') ? email.split('@')[0] : 'Usuário');
+  return {
+    id: (session && session.userId) || '',
+    email,
+    nome,
+    role,
+    roleLabel: brandConfig.ROLE_LABELS[role] || role,
+    aiConfigured: false,
+  };
+}
+
+/** Registra um evento de acesso ('login' | 'acesso' | 'logout') no backend. */
+export async function recordAccessEvent(evento) {
+  try {
+    return await apiClient.postAccessLog(evento);
+  } catch {
+    return null;
+  }
+}
+
+/** Carrega o histórico de acessos e mapa de último acesso por e-mail. */
+export async function loadAccessLogs(filters = {}) {
+  try {
+    const res = await apiClient.getAccessLogs(filters);
+    if (res && Array.isArray(res.logs)) {
+      accessLogsCache = res.logs;
+      lastAccessByEmailCache = res.lastAccessByEmail || {};
+      return res;
+    }
+  } catch {
+    // mantém cache atual
+  }
+  return { logs: accessLogsCache, lastAccessByEmail: lastAccessByEmailCache, synced: false };
+}
+
+export function getAccessLogsCache() {
+  return Array.isArray(accessLogsCache) ? accessLogsCache : [];
+}
+
+export function getLastAccessByEmail() {
+  return lastAccessByEmailCache || {};
 }
 
 /**
@@ -1743,7 +1864,10 @@ export function clearAll() {
   customersCache = null;
   brandSettingsCache = null;
   currentUserRoleCache = null;
+  currentUserProfileCache = null;
   userRolesCache = [];
+  accessLogsCache = [];
+  lastAccessByEmailCache = {};
   ordersSynced = [];
   productsSynced = [];
   productionsSynced = [];
@@ -1781,7 +1905,10 @@ export function reset() {
   customersCache = null;
   brandSettingsCache = null;
   currentUserRoleCache = null;
+  currentUserProfileCache = null;
   userRolesCache = [];
+  accessLogsCache = [];
+  lastAccessByEmailCache = {};
   ordersSynced = [];
   productsSynced = [];
   productionsSynced = [];

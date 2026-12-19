@@ -16,6 +16,7 @@ import * as storage from './storage.js';
 import * as inventory from './inventory.js';
 import * as purchases from './purchases.js';
 import * as receiptParser from './receiptParser.js';
+import * as apiClient from './apiClient.js';
 import { formatCurrency, formatDate } from '../utils/money.js';
 import { showToast } from './toast.js';
 
@@ -33,6 +34,7 @@ let currentImportMode = 'foto'; // 'foto' | 'xml'
 let selectedFotoBase64 = null;
 let selectedFotoName = '';
 let selectedXmlContent = null;
+let serverGeminiConfigured = false;
 let selectedXmlName = '';
 let isProcessingNota = false;
 
@@ -565,11 +567,36 @@ export function openImportNotaModal() {
   selectedXmlName = '';
   isProcessingNota = false;
 
-  // Carrega chave salva
+  // Carrega chave salva e verifica se o servidor já possui GEMINI_API_KEY protegida
   const apiKeyInput = document.getElementById('inputGeminiApiKey');
   if (apiKeyInput) {
     apiKeyInput.value = storage.getGeminiApiKey();
   }
+  serverGeminiConfigured = Boolean(storage.getCurrentUserProfile().aiConfigured);
+  const updateServerKeyHint = () => {
+    if (!apiKeyInput) return;
+    let hint = document.getElementById('geminiServerKeyHint');
+    if (serverGeminiConfigured) {
+      if (!hint) {
+        hint = document.createElement('p');
+        hint.id = 'geminiServerKeyHint';
+        hint.className = 'gemini-server-hint';
+        apiKeyInput.parentElement?.insertBefore(hint, apiKeyInput);
+      }
+      hint.textContent = 'Chave da IA configurada no servidor — pronta para uso automático (campo abaixo opcional).';
+      hint.hidden = false;
+      apiKeyInput.placeholder = 'Opcional (servidor já configurado)';
+    } else if (hint) {
+      hint.hidden = true;
+    }
+  };
+  updateServerKeyHint();
+  apiClient.getAiStatus().then((res) => {
+    if (res && typeof res.serverKeyConfigured === 'boolean') {
+      serverGeminiConfigured = res.serverKeyConfigured;
+      updateServerKeyHint();
+    }
+  }).catch(() => {});
 
   // Reseta prévias
   const placeholderFoto = document.getElementById('dropzoneFotoPlaceholder');
@@ -701,14 +728,16 @@ async function processarNota() {
       const apiKeyInput = document.getElementById('inputGeminiApiKey');
       const apiKey = apiKeyInput ? apiKeyInput.value.trim() : storage.getGeminiApiKey();
 
-      if (!apiKey) {
-        showStatus('Informe a sua Chave de API do Gemini para fazer a leitura com IA. É gratuita no Google AI Studio.', true);
+      if (!apiKey && !serverGeminiConfigured) {
+        showStatus('Informe a sua Chave de API do Gemini (ou configure GEMINI_API_KEY no servidor) para fazer a leitura com IA.', true);
         if (apiKeyInput) apiKeyInput.focus();
         return;
       }
 
-      // Salva a chave no armazenamento local para conveniência futura
-      storage.saveGeminiApiKey(apiKey);
+      // Salva a chave no armazenamento local caso o usuário tenha informado uma
+      if (apiKey) {
+        storage.saveGeminiApiKey(apiKey);
+      }
 
       isProcessingNota = true;
       if (btnProcessar) btnProcessar.disabled = true;
@@ -722,11 +751,25 @@ async function processarNota() {
         : '';
       showStatus(`<span class="import-nota-loading">2/2: Enviando cupom${sizeMsg} para a IA...</span>`);
 
-      parsedData = await receiptParser.parseReceiptImageWithGemini(
-        compressed.base64,
-        apiKey,
-        (msg) => showStatus(`<span class="import-nota-loading">${msg}</span>`)
-      );
+      try {
+        const srvRes = await apiClient.parseReceiptViaServer(compressed.base64, apiKey);
+        if (srvRes && srvRes.data) {
+          parsedData = receiptParser.normalizeParsedReceipt(srvRes.data);
+        } else {
+          throw new Error('Resposta vazia do servidor de IA.');
+        }
+      } catch (srvErr) {
+        // Fallback direto para chamada client-side caso o backend não esteja acessível e haja chave local
+        const canFallbackClient = Boolean(apiKey) && (!srvErr.status || srvErr.status === 404);
+        if (!canFallbackClient) {
+          throw srvErr;
+        }
+        parsedData = await receiptParser.parseReceiptImageWithGemini(
+          compressed.base64,
+          apiKey,
+          (msg) => showStatus(`<span class="import-nota-loading">${msg}</span>`)
+        );
+      }
     } else {
       if (!selectedXmlContent) {
         showStatus('Por favor, selecione um arquivo .XML de nota fiscal antes de continuar.', true);

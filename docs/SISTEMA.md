@@ -2,10 +2,10 @@
 
 Documento-resumo do sistema de gestão da confeitaria **Punk Bolos**: pedidos, catálogo de produtos, controle de estoque (produção), CRM de clientes, inventário de insumos/bases, precificação e cardápio digital público.
 
-> **Stack:** HTML5 + CSS3 + JavaScript (ES6+, módulos) — **sem frameworks ou dependências de runtime**.
-> **Persistência:** LocalStorage (modo offline) → Supabase (nuvem, sincronizada em tempo real).
-> **Deploy:** Render (servidor Node estático mínimo, `server.js`).
-> **Cobertura de Testes:** 300 testes unitários automatizados (`npm test`).
+> **Stack:** Backend **Node.js + Fastify** (`/api/v1/*` + estático SSR) + Frontend HTML5/CSS3/ES6 modular.
+> **Persistência:** LocalStorage (cache offline) → Backend Fastify / Supabase PostgreSQL (nuvem em tempo real).
+> **Deploy:** Render / Docker (`node server.js`).
+> **Cobertura de Testes:** 307 testes automatizados unitários e de API (`npm test`).
 
 ---
 
@@ -88,9 +88,15 @@ Punk Bolos/
 │       ├── supabase.js          # Cliente REST do Supabase
 │       └── toast.js             # Notificações visuais
 │   └── utils/                   # Utilitários (money, theme, themeEngine, dateRange, describe)
+├── backend/                     # Camada de API REST em Node.js + Fastify (/api/v1/*)
+│   ├── app.js                   # Instância Fastify, rotas /api/v1/*, segurança estática e SSR
+│   ├── config/env.js            # Variáveis de ambiente (.env / Render) e /js/config.js
+│   ├── middlewares/auth.js      # Validação JWT Supabase Auth + guarda RBAC
+│   ├── services/supabaseClient.js # Cliente REST Supabase + cache SSR e de token
+│   └── modules/                 # health, me, bases, finance, accessLogs, ai (Gemini proxy)
 ├── lib/
 │   └── brandHtmlInjector.js     # Injeção SSR de identidade, tema e metatags White Label no HTML
-├── test/                        # 300 Testes unitários (node:test)
+├── test/                        # 307 Testes automatizados (node:test + Fastify inject)
 ├── supabase/                    # Scripts SQL (schema, bootstrap_full, migrations e RLS)
 ├── tools/build-css.js           # Compila CSS inline nas páginas HTML
 └── server.js                    # Servidor estático Node.js para dev e produção
@@ -162,4 +168,5 @@ Punk Bolos/
 
 - `node server.js` — Servidor local na porta `3000`.
 - `node tools/build-css.js` — Compila o CSS inline dentro de `index.html`, `cardapio.html` e `login.html`. **Obrigatório após qualquer alteração em arquivos `.css`**.
-- `npm test` — Executa toda a suíte de 300 testes unitários automatizados.
+- `npm test` — Executa toda a suíte de 307 testes automatizados (unitários + API Fastify).
+- `docs/api-phase1.postman_collection.json` — Collection pronta para importar no Postman/Insomnia com todos os endpoints `/api/v1/*`.

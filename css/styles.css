@@ -7275,6 +7275,205 @@ html.dark .badge-purple {
   }
 }
 
+/* ============================================================
+   USUÁRIO LOGADO NO CABEÇALHO & HISTÓRICO DE ACESSOS (FASE 1)
+   ============================================================ */
+.header-user-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.header-user-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  max-width: 220px;
+}
+
+.header-user-btn:hover {
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+}
+
+.header-user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.header-user-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.header-user-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 145px;
+}
+
+.header-user-role {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.header-user-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 270px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+  padding: 14px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.header-user-popover[hidden] {
+  display: none;
+}
+
+.header-user-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.header-user-pop-head strong {
+  font-size: 0.92rem;
+  color: var(--color-text);
+}
+
+.header-user-pop-email {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  word-break: break-all;
+}
+
+.header-user-pop-time {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border);
+}
+
+.header-user-pop-btn {
+  width: 100%;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+/* Histórico de acessos em Configurações -> Usuários & Acessos */
+.access-logs-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.access-logs-filters .settings-inline-input {
+  flex: 1 1 220px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: 0.86rem;
+}
+
+.access-logs-filters .settings-inline-select {
+  flex: 0 0 210px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: 0.86rem;
+}
+
+.access-meta-muted {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.access-event-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.access-event-pill--login {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.access-event-pill--acesso {
+  background: rgba(59, 130, 246, 0.14);
+  color: #2563eb;
+}
+
+.access-event-pill--logout {
+  background: rgba(107, 114, 128, 0.16);
+  color: var(--color-text-muted);
+}
+
+html.dark .access-event-pill--login {
+  color: #34d399;
+}
+
+html.dark .access-event-pill--acesso {
+  color: #60a5fa;
+}
+
+.gemini-server-hint {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #047857;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+html.dark .gemini-server-hint {
+  color: #34d399;
+}
+
+
 
 
 
