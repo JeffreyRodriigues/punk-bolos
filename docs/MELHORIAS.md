@@ -562,6 +562,18 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
 - **Lazy Loading no Frontend (`js/app.js`, `index.html`):**
   - 11 módulos secundários (`inventoryView`, `shoppingList`, `pricingView`, `excelModal`, `purchasesView`, `financialView`, `customerView`, `customerForm`, `settingsView`, `helpView` e `importExport`) convertidos para `import()` dinâmico sob demanda, cortando mais da metade dos arquivos JS baixados no carregamento inicial (`app.js?v=93`, **312/312** testes passando).
 
+### 67. Pacote Rápido de Performance (Minificação CSS, Cache SSR Comprimido, Lazy Chart.js e Paginação de Pedidos)
+- **Minificação Segura de CSS Inline (`tools/build-css.js`, `index.html`, `cardapio.html`, `login.html`):**
+  - Minificador sem dependências preservando strings (`"..."`, `'...'`) e `calc()`, reduzindo o bloco CSS inline em **-22,6%** no `index.html` (`-34,3 KB`), **-22,0%** no `cardapio.html` (`-12,6 KB`) e **-33,6%** no `login.html` (`-1,6 KB`).
+- **Compressão Rápida e Cache em Memória no Servidor (`backend/app.js`, `test/backendApi.test.js`):**
+  - Brotli ajustado para qualidade `4` e Gzip em nível `6`, reduzindo uso de CPU por requisição no Render Free.
+  - Cache LRU limitado (`80` entradas) para assets estáticos de texto e HTML SSR já comprimidos, com invalidação automática em `POST /api/brand-cache/invalidate` e por `mtime`.
+- **Carregamento Sob Demanda do `Chart.js` (`js/modules/dashboard.js`, `index.html`):**
+  - Removido o script global `chart.umd.min.js` (`200 KB`) do `index.html`; carregado dinamicamente apenas ao renderizar os gráficos do Dashboard (`app.js?v=94`).
+- **Carga Rápida de Pedidos, Paginação Completa e `structuredClone` (`js/modules/supabase.js`, `js/modules/storage.js`):**
+  - Estágio 1 busca pedidos dos últimos 90 dias + pedidos ativos/sem data (`listOrdersRecent`); Estágio 2 busca o histórico completo paginado via cabeçalho `Range` (`listOrdersPaginated`), evitando o corte silencioso de 1.000 linhas do PostgREST e mesclando no cache sem sobrescrever edições locais.
+  - Snapshots em `storage.js` migrados de `JSON.parse(JSON.stringify(...))` para `structuredClone` nativo (**313/313** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

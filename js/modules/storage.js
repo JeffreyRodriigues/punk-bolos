@@ -97,6 +97,28 @@ function reportError(context, message) {
   }
 }
 
+/** Clona estruturas JSON-safe com structuredClone nativo (fallback para JSON). */
+function cloneData(value) {
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(value);
+    } catch {
+      // fallback abaixo
+    }
+  }
+  return JSON.parse(JSON.stringify(value));
+}
+
+/** Retorna data ISO YYYY-MM-DD de N dias atrás (horário local). */
+function isoDaysAgo(days) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 /* ---------- Configurações (tema, por dispositivo) ---------- */
 
 /**
@@ -1040,7 +1062,7 @@ export async function init() {
       remoteUserRole,
       bootstrapRes,
     ] = await Promise.all([
-      supabase.listOrders().catch(() => []),
+      supabase.listOrdersRecent(isoDaysAgo(90)).catch(() => supabase.listOrders().catch(() => [])),
       supabase.listProducts().catch(() => []),
       supabase.listProductions().catch(() => []),
       supabase.getBrandSettings().catch(() => null),
@@ -1090,7 +1112,7 @@ export async function init() {
         try { await supabase.insertProduction(toProductionRow(production)); } catch (e) { reportError('Falha ao migrar produção', e?.message || 'sem conexão'); }
       }
       const [o2, p2, pr2] = await Promise.all([
-        supabase.listOrders().catch(() => []),
+        supabase.listOrdersRecent(isoDaysAgo(90)).catch(() => supabase.listOrders().catch(() => [])),
         supabase.listProducts().catch(() => []),
         supabase.listProductions().catch(() => []),
       ]);
@@ -1133,9 +1155,9 @@ export async function init() {
     localStorage.setItem(PRODUTOS_KEY, JSON.stringify(productsCache));
     localStorage.setItem(PRODUCOES_KEY, JSON.stringify(productionsCache));
 
-    ordersSynced = JSON.parse(JSON.stringify(ordersCache));
-    productsSynced = JSON.parse(JSON.stringify(productsCache));
-    productionsSynced = JSON.parse(JSON.stringify(productionsCache));
+    ordersSynced = cloneData(ordersCache);
+    productsSynced = cloneData(productsCache);
+    productionsSynced = cloneData(productionsCache);
 
     // Aplica Bases e Parâmetros Financeiros recebidos no /api/v1/bootstrap
     if (bootstrapRes && bootstrapRes.basesSynced) {
@@ -1165,8 +1187,10 @@ export async function init() {
 
     online = true;
 
-    // ESTÁGIO 2 (Segundo plano não-bloqueante): insumos, precificações, clientes e compras
-    syncSecondaryData(session, isCoreEmpty).catch(() => {});
+    const initialOrderIds = new Set((ordersCache || []).map((o) => o.id));
+
+    // ESTÁGIO 2 (Segundo plano não-bloqueante): histórico completo de pedidos, insumos, precificações, clientes e compras
+    syncSecondaryData(session, isCoreEmpty, initialOrderIds).catch(() => {});
   } catch (error) {
     if (error && error.message === 'Sessão expirada') {
       throw error; // o cliente já redirecionou para o login
@@ -1178,14 +1202,31 @@ export async function init() {
   }
 }
 
-/** Carrega tabelas secundárias em background sem travar a renderização inicial. */
-async function syncSecondaryData(session, allowInitialMigration = false) {
-  const [remoteInsumos, remotePrecificacoes, remoteCustomers, remotePurchases] = await Promise.all([
+/** Carrega tabelas secundárias e histórico completo de pedidos em background sem travar a renderização inicial. */
+async function syncSecondaryData(session, allowInitialMigration = false, initialOrderIds = new Set()) {
+  const [remoteInsumos, remotePrecificacoes, remoteCustomers, remotePurchases, remoteAllOrders] = await Promise.all([
     supabase.listInsumos().catch(() => []),
     supabase.listPrecificacoes().catch(() => []),
     supabase.listCustomers().catch(() => []),
     supabase.listPurchases().catch(() => []),
+    supabase.listOrdersPaginated().catch(() => []),
   ]);
+
+  // Mescla pedidos históricos (> 90 dias ou acima de 1.000 linhas) preservando edições/exclusões feitas após o Estágio 1
+  if (Array.isArray(remoteAllOrders) && remoteAllOrders.length > 0 && Array.isArray(ordersCache)) {
+    const existingIds = new Set(ordersCache.map((o) => o.id));
+    const olderOrders = [];
+    for (const row of remoteAllOrders) {
+      if (!row || !row.id) continue;
+      if (initialOrderIds.has(row.id) || existingIds.has(row.id)) continue;
+      olderOrders.push(fromOrderRow(row));
+    }
+    if (olderOrders.length > 0) {
+      ordersCache = [...ordersCache, ...olderOrders].sort((a, b) => (Number(b.numero) || 0) - (Number(a.numero) || 0));
+      ordersSynced = [...ordersSynced, ...cloneData(olderOrders)].sort((a, b) => (Number(b.numero) || 0) - (Number(a.numero) || 0));
+      localStorage.setItem(PEDIDOS_KEY, JSON.stringify(ordersCache));
+    }
+  }
 
   const isSecEmpty =
     allowInitialMigration &&
@@ -1244,10 +1285,10 @@ async function syncSecondaryData(session, allowInitialMigration = false) {
   localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customersCache));
   localStorage.setItem(COMPRAS_KEY, JSON.stringify(purchasesCache));
 
-  insumosSynced = JSON.parse(JSON.stringify(insumosCache));
-  precificacoesSynced = JSON.parse(JSON.stringify(precificacoesCache));
-  customersSynced = JSON.parse(JSON.stringify(customersCache));
-  purchasesSynced = JSON.parse(JSON.stringify(purchasesCache));
+  insumosSynced = cloneData(insumosCache);
+  precificacoesSynced = cloneData(precificacoesCache);
+  customersSynced = cloneData(customersCache);
+  purchasesSynced = cloneData(purchasesCache);
 
   if (onSecondaryReady) {
     try {
@@ -1413,7 +1454,7 @@ export function save(orders) {
     return;
   }
   diffOrders(ordersSynced, orders);
-  ordersSynced = JSON.parse(JSON.stringify(orders));
+  ordersSynced = cloneData(orders);
 }
 
 /**
@@ -1430,7 +1471,7 @@ export function saveProducts(products) {
     return;
   }
   diffProducts(productsSynced, products);
-  productsSynced = JSON.parse(JSON.stringify(products));
+  productsSynced = cloneData(products);
 }
 
 /**
@@ -1447,7 +1488,7 @@ export function saveProductions(productions) {
     return;
   }
   diffProductions(productionsSynced, productions);
-  productionsSynced = JSON.parse(JSON.stringify(productions));
+  productionsSynced = cloneData(productions);
 }
 
 /** Envia ao banco os pedidos criados/alterados/removidos (priorizando o backend Fastify /api/v1/orders). */
@@ -1499,7 +1540,7 @@ export function applyRemoteOrderInsert(row) {
     currentOrders.unshift(newOrder);
   }
   ordersCache = currentOrders;
-  ordersSynced = JSON.parse(JSON.stringify(currentOrders));
+  ordersSynced = cloneData(currentOrders);
   localStorage.setItem(PEDIDOS_KEY, JSON.stringify(currentOrders));
   return newOrder;
 }
@@ -1519,7 +1560,7 @@ export function applyRemoteOrderUpdate(row) {
     currentOrders.unshift(updatedOrder);
   }
   ordersCache = currentOrders;
-  ordersSynced = JSON.parse(JSON.stringify(currentOrders));
+  ordersSynced = cloneData(currentOrders);
   localStorage.setItem(PEDIDOS_KEY, JSON.stringify(currentOrders));
   return updatedOrder;
 }
@@ -1531,7 +1572,7 @@ export function applyRemoteOrderUpdate(row) {
 export function applyRemoteOrderDelete(id) {
   const currentOrders = getAll().filter((o) => o.id !== id);
   ordersCache = currentOrders;
-  ordersSynced = JSON.parse(JSON.stringify(currentOrders));
+  ordersSynced = cloneData(currentOrders);
   localStorage.setItem(PEDIDOS_KEY, JSON.stringify(currentOrders));
 }
 
@@ -1584,7 +1625,7 @@ export function saveInsumos(insumos) {
     return;
   }
   diffInsumos(insumosSynced, insumos);
-  insumosSynced = JSON.parse(JSON.stringify(insumos));
+  insumosSynced = cloneData(insumos);
 }
 
 /**
@@ -1726,7 +1767,7 @@ export function savePurchases(purchases) {
     return;
   }
   diffPurchases(purchasesSynced, purchasesCache);
-  purchasesSynced = JSON.parse(JSON.stringify(purchasesCache));
+  purchasesSynced = cloneData(purchasesCache);
 }
 
 /**
@@ -1790,7 +1831,7 @@ export function savePrecificacoes(precificacoes) {
     return;
   }
   diffPrecificacoes(precificacoesSynced, precificacoes);
-  precificacoesSynced = JSON.parse(JSON.stringify(precificacoes));
+  precificacoesSynced = cloneData(precificacoes);
 }
 
 /** Envia ao banco as precificações criadas/alteradas/removidas. */
@@ -1849,7 +1890,7 @@ export function saveCustomers(customers) {
     return;
   }
   diffCustomers(customersSynced, customersCache);
-  customersSynced = JSON.parse(JSON.stringify(customersCache));
+  customersSynced = cloneData(customersCache);
 }
 
 /** Envia ao banco os clientes criados/alterados/removidos. */

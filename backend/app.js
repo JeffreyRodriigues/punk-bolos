@@ -85,8 +85,15 @@ function pickEncoding(req) {
 
 function compressBuffer(buf, encoding) {
   return new Promise((resolve, reject) => {
-    const fn = encoding === 'br' ? zlib.brotliCompress : zlib.gzip;
-    fn(buf, (err, out) => (err ? reject(err) : resolve(out)));
+    if (encoding === 'br') {
+      zlib.brotliCompress(
+        buf,
+        { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } },
+        (err, out) => (err ? reject(err) : resolve(out))
+      );
+      return;
+    }
+    zlib.gzip(buf, { level: 6 }, (err, out) => (err ? reject(err) : resolve(out)));
   });
 }
 
@@ -108,6 +115,19 @@ function buildApp(options = {}) {
     rewriteUrl: (req) => String(req.url || '/').replace(/^\/{2,}/, '/'),
   });
 
+  // Cache em memória de buffers estáticos e HTML SSR já comprimidos (evita re-comprimir a cada hit)
+  const MAX_RESPONSE_CACHE = 80;
+  const responseCache = new Map();
+  let htmlCacheEpoch = 0;
+
+  function cacheSet(key, val) {
+    if (responseCache.size >= MAX_RESPONSE_CACHE) {
+      const oldestKey = responseCache.keys().next().value;
+      responseCache.delete(oldestKey);
+    }
+    responseCache.set(key, val);
+  }
+
   // 1. Rotas da API REST v1
   registerHealthRoutes(app, { getEnv });
   registerMeRoutes(app, { requireAuth, getEnv, supabaseSvc });
@@ -123,6 +143,8 @@ function buildApp(options = {}) {
 
   // 2. Invalidação imediata do cache SSR da brand após salvar Configurações
   app.post('/api/brand-cache/invalidate', async (_request, reply) => {
+    htmlCacheEpoch += 1;
+    responseCache.clear();
     supabaseSvc.invalidateBrandCache();
     return reply.code(204).header('Cache-Control', 'no-store').send();
   });
@@ -210,42 +232,54 @@ function buildApp(options = {}) {
       }
     }
 
-    // HTML recebe injeção SSR da brand (título, paleta, logo, metatags e bootstrap)
+    // HTML recebe injeção SSR da brand com cache em memória já comprimido
     if (isHtml) {
-      const rawHtml = await fs.promises.readFile(filePath, 'utf8');
-      let finalHtml = rawHtml;
-      try {
-        const brandRow = await supabaseSvc.getCachedPublicBrand();
-        finalHtml = injectBrandIntoHtml(rawHtml, brandRow, path.basename(filePath));
-      } catch {
-        finalHtml = rawHtml;
-      }
-      const buf = Buffer.from(finalHtml, 'utf8');
       const encoding = pickEncoding(request);
-      if (encoding) {
-        const zipped = await compressBuffer(buf, encoding);
-        return reply
-          .header('Content-Encoding', encoding)
-          .header('Vary', 'Accept-Encoding')
-          .code(200)
-          .send(zipped);
+      let brandRow = null;
+      try {
+        brandRow = await supabaseSvc.getCachedPublicBrand();
+      } catch {
+        brandRow = null;
       }
-      return reply.code(200).send(buf);
+      const brandStamp = brandRow
+        ? `${brandRow.updated_at || ''}:${(brandRow.identidade && brandRow.identidade.nome) || ''}:${Boolean(brandRow.identidade && brandRow.identidade.lojaPausada)}`
+        : 'none';
+      const cacheKey = `html:${filePath}:${stat.mtimeMs}:${htmlCacheEpoch}:${brandStamp}:${encoding || 'raw'}`;
+      let payload = responseCache.get(cacheKey);
+
+      if (!payload) {
+        const rawHtml = await fs.promises.readFile(filePath, 'utf8');
+        let finalHtml = rawHtml;
+        try {
+          finalHtml = injectBrandIntoHtml(rawHtml, brandRow, path.basename(filePath));
+        } catch {
+          finalHtml = rawHtml;
+        }
+        const buf = Buffer.from(finalHtml, 'utf8');
+        payload = encoding ? await compressBuffer(buf, encoding) : buf;
+        cacheSet(cacheKey, payload);
+      }
+
+      if (encoding) {
+        reply.header('Content-Encoding', encoding).header('Vary', 'Accept-Encoding');
+      }
+      return reply.code(200).send(payload);
     }
 
-    // Demais arquivos estáticos
+    // Demais arquivos estáticos de texto (com cache em memória já comprimido)
     if (TEXT_TYPES.has(ext)) {
-      const buf = await fs.promises.readFile(filePath);
       const encoding = pickEncoding(request);
-      if (encoding) {
-        const zipped = await compressBuffer(buf, encoding);
-        return reply
-          .header('Content-Encoding', encoding)
-          .header('Vary', 'Accept-Encoding')
-          .code(200)
-          .send(zipped);
+      const cacheKey = `txt:${filePath}:${stat.mtimeMs}:${encoding || 'raw'}`;
+      let payload = responseCache.get(cacheKey);
+      if (!payload) {
+        const buf = await fs.promises.readFile(filePath);
+        payload = encoding ? await compressBuffer(buf, encoding) : buf;
+        cacheSet(cacheKey, payload);
       }
-      return reply.code(200).send(buf);
+      if (encoding) {
+        reply.header('Content-Encoding', encoding).header('Vary', 'Accept-Encoding');
+      }
+      return reply.code(200).send(payload);
     }
 
     return reply.code(200).send(fs.createReadStream(filePath));

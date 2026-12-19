@@ -40,6 +40,32 @@ const STATUS_COLORS = {
 /** Instâncias dos gráficos (para destruir antes de recriar). */
 const charts = {};
 
+/** Promise única para carregamento sob demanda do Chart.js (200 KB economizados fora do Dashboard). */
+let chartJsLoadPromise = null;
+
+function ensureChartJs() {
+  if (typeof Chart !== 'undefined') return Promise.resolve(true);
+  if (typeof document === 'undefined') return Promise.resolve(false);
+  if (!chartJsLoadPromise) {
+    chartJsLoadPromise = new Promise((resolve) => {
+      const existing = document.querySelector('script[data-lazy-chartjs]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(typeof Chart !== 'undefined'), { once: true });
+        existing.addEventListener('error', () => resolve(false), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'js/vendor/chart.umd.min.js?v=12';
+      script.async = true;
+      script.dataset.lazyChartjs = '1';
+      script.onload = () => resolve(typeof Chart !== 'undefined');
+      script.onerror = () => resolve(false);
+      document.head.appendChild(script);
+    });
+  }
+  return chartJsLoadPromise;
+}
+
 /**
  * Tipo de produto ativo no filtro de abas do dashboard.
  * 'all' = visão geral; demais valores = tipo específico.
@@ -772,12 +798,22 @@ export function render() {
   renderTodayPanel();
   renderStats(orders);
 
-  const theme = chartTheme();
-  applyChartDefaults(theme);
-  renderDailyRevenue(orders, theme);
-  renderStatusChart(orders, theme);
-  renderPaymentChart(orders, theme);
-  renderDeliveryChart(orders, theme);
+  const drawCharts = () => {
+    const theme = chartTheme();
+    applyChartDefaults(theme);
+    renderDailyRevenue(orders, theme);
+    renderStatusChart(orders, theme);
+    renderPaymentChart(orders, theme);
+    renderDeliveryChart(orders, theme);
+  };
+
+  if (typeof Chart !== 'undefined') {
+    drawCharts();
+  } else {
+    ensureChartJs().then((ok) => {
+      if (ok) drawCharts();
+    });
+  }
   renderRankings(orders);
 
   // Seções por tipo usam sempre os dados completos do período (sem filtro de aba)

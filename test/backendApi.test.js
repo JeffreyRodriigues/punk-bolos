@@ -560,3 +560,53 @@ test('POST /api/v1/public/orders: bloqueia loja pausada (423) e re-precifica pel
   assert.equal(okRes.json().numero, 1001);
   await openApp.close();
 });
+
+test('Cache de compressão SSR (Brotli/Gzip) e invalidação via /api/brand-cache/invalidate', async () => {
+  const zlib = await import('node:zlib');
+  let brandName = 'Marca Alpha';
+  const mockSb = createMockSupabase();
+  mockSb.getCachedPublicBrand = async () => ({
+    identidade: { nome: brandName },
+    cores: { primaria: '#E03E6D' },
+    servicos_publicos: { cardapio: true },
+  });
+
+  const app = makeTestApp({ supabaseSvc: mockSb });
+
+  const br1 = await app.inject({
+    method: 'GET',
+    url: '/login.html',
+    headers: { 'accept-encoding': 'br, gzip' },
+  });
+  assert.equal(br1.statusCode, 200);
+  assert.equal(br1.headers['content-encoding'], 'br');
+  const html1 = zlib.brotliDecompressSync(br1.rawPayload).toString('utf8');
+  assert.match(html1, /Marca Alpha/);
+
+  // Segunda chamada acerta cache em memória (mesmo conteúdo comprimido)
+  const br2 = await app.inject({
+    method: 'GET',
+    url: '/login.html',
+    headers: { 'accept-encoding': 'br' },
+  });
+  assert.equal(br2.statusCode, 200);
+  assert.equal(br2.headers['content-encoding'], 'br');
+  assert.deepEqual(br2.rawPayload, br1.rawPayload);
+
+  // Altera a marca e invalida o cache -> novo HTML SSR comprimido
+  brandName = 'Marca Beta';
+  const inv = await app.inject({ method: 'POST', url: '/api/brand-cache/invalidate' });
+  assert.equal(inv.statusCode, 204);
+
+  const gz = await app.inject({
+    method: 'GET',
+    url: '/login.html',
+    headers: { 'accept-encoding': 'gzip' },
+  });
+  assert.equal(gz.statusCode, 200);
+  assert.equal(gz.headers['content-encoding'], 'gzip');
+  const html2 = zlib.gunzipSync(gz.rawPayload).toString('utf8');
+  assert.match(html2, /Marca Beta/);
+
+  await app.close();
+});

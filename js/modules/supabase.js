@@ -317,7 +317,38 @@ export async function updatePassword(accessToken, newPassword) {
 
 /** Lista todos os pedidos (linhas cruas do banco). */
 export async function listOrders() {
-  return request('/rest/v1/orders?select=*', { auth: true });
+  return request('/rest/v1/orders?select=*&order=numero.desc', { auth: true });
+}
+
+/**
+ * Lista pedidos recentes (últimos N dias) + quaisquer pedidos ativos/sem data.
+ * Acelera o Estágio 1 do carregamento inicial sem perder pedidos em aberto.
+ * @param {string} sinceDate - Data ISO YYYY-MM-DD de corte.
+ */
+export async function listOrdersRecent(sinceDate) {
+  if (!sinceDate) return listOrders();
+  const filter = encodeURIComponent(`(data.gte.${sinceDate},data.is.null,status.not.in.(Entregue,Cancelado))`);
+  return request(`/rest/v1/orders?select=*&or=${filter}&order=numero.desc&limit=1000`, { auth: true });
+}
+
+/**
+ * Carrega todos os pedidos com paginação via cabeçalho Range (evita o corte de 1.000 linhas do PostgREST).
+ * @param {{ pageSize?: number, maxPages?: number }} [opts]
+ */
+export async function listOrdersPaginated({ pageSize = 1000, maxPages = 10 } = {}) {
+  const all = [];
+  for (let page = 0; page < maxPages; page++) {
+    const start = page * pageSize;
+    const end = start + pageSize - 1;
+    const batch = await request('/rest/v1/orders?select=*&order=numero.desc', {
+      auth: true,
+      headers: { Range: `${start}-${end}` },
+    });
+    if (!Array.isArray(batch) || batch.length === 0) break;
+    all.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+  return all;
 }
 
 /** Insere um pedido. @param {Object} row - Linha com colunas snake_case. */

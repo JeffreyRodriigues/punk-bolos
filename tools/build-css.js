@@ -30,11 +30,33 @@ const MAP = {
 const MARK_START = '<!-- CSS_INLINE:START -->';
 const MARK_END = '<!-- CSS_INLINE:END -->';
 
+/**
+ * Minificação segura de CSS (zero dependências):
+ * remove comentários e espaços supérfluos preservando strings ("...", '...') e calc().
+ */
+function minifyCss(css) {
+  const strings = [];
+  const withoutComments = String(css || '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const protectedCss = withoutComments.replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/g, (m) => {
+    const idx = strings.push(m) - 1;
+    return `__CSS_STR_${idx}__`;
+  });
+  const minified = protectedCss
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{};,>~])\s*/g, '$1')
+    .replace(/:\s+/g, ':')
+    .replace(/;}/g, '}')
+    .replace(/\s*!important/g, '!important')
+    .trim();
+  return minified.replace(/__CSS_STR_(\d+)__/g, (_, i) => strings[Number(i)]);
+}
+
 function inlineBlock(page) {
   const files = MAP[page] || [];
   const parts = files.map((rel) => {
     const abs = path.join(ROOT, rel);
-    return `\n<style>\n/* ${rel} */\n${fs.readFileSync(abs, 'utf8')}\n</style>`;
+    const raw = fs.readFileSync(abs, 'utf8');
+    return `\n<style data-src="${rel}">${minifyCss(raw)}</style>`;
   });
   return `\n${MARK_START}\n${parts.join('\n')}\n${MARK_END}\n`;
 }
