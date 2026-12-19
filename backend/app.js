@@ -104,6 +104,7 @@ function buildApp(options = {}) {
     logger: Boolean(options.logger),
     bodyLimit: 12 * 1024 * 1024, // 12MB para fotos de cupons fiscais
     routerOptions: { ignoreTrailingSlash: true },
+    rewriteUrl: (req) => String(req.url || '/').replace(/^\/{2,}/, '/'),
   });
 
   // 1. Rotas da API REST v1

@@ -1,8 +1,9 @@
 /* ============================================================
    BACKEND/MODULES/BASES.JS — Sub-receitas (PBA) no Supabase
    ------------------------------------------------------------
-   Sincroniza a lista de bases na nuvem via PostgreSQL/Supabase,
-   eliminando a dependência exclusiva de LocalStorage.
+   Rotas REST seguras e individuais (POST, PATCH, DELETE) além
+   de GET e PUT (sync). Por padrão, PUT realiza apenas upsert e
+   NUNCA exclui registros ausentes sem replaceAll: true explícito.
    ============================================================ */
 
 function fromBaseRow(row) {
@@ -44,7 +45,24 @@ function toBaseRow(base) {
   };
 }
 
+function generateBaseId() {
+  return `b${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function nextBaseCodigo(existingRows = []) {
+  let maxNum = 0;
+  for (const row of existingRows || []) {
+    const m = String((row && row.codigo) || '').match(/^PBA(\d+)$/i);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  return `PBA${String(maxNum + 1).padStart(4, '0')}`;
+}
+
 function registerBasesRoutes(app, { requireAuth, supabaseSvc }) {
+  // GET /api/v1/bases — lista todas as bases
   app.get('/api/v1/bases', { preHandler: [requireAuth] }, async (request, reply) => {
     try {
       const rows = await supabaseSvc.request('/rest/v1/bases?select=*&order=created_at.asc', {
@@ -64,6 +82,157 @@ function registerBasesRoutes(app, { requireAuth, supabaseSvc }) {
     }
   });
 
+  // POST /api/v1/bases — cria 1 base sem afetar as demais
+  app.post(
+    '/api/v1/bases',
+    {
+      preHandler: [requireAuth],
+      schema: {
+        body: {
+          type: 'object',
+          required: ['nome'],
+          properties: {
+            id: { type: 'string' },
+            codigo: { type: 'string' },
+            nome: { type: 'string', minLength: 1 },
+            descricao: { type: 'string' },
+            rendimento: { type: 'number' },
+            rendimentoUnidade: { type: 'string' },
+            estoqueAtual: { type: 'number' },
+            estoqueMinimo: { type: ['number', 'null'] },
+            componentes: { type: 'array' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const token = request.auth.token;
+      try {
+        let codigo = String(request.body.codigo || '').trim();
+        if (!codigo) {
+          const existing = await supabaseSvc.request('/rest/v1/bases?select=codigo', {
+            method: 'GET',
+            token,
+          });
+          codigo = nextBaseCodigo(Array.isArray(existing) ? existing : []);
+        }
+
+        const row = toBaseRow({
+          ...request.body,
+          id: String(request.body.id || '').trim() || generateBaseId(),
+          codigo,
+        });
+
+        const res = await supabaseSvc.request('/rest/v1/bases', {
+          method: 'POST',
+          token,
+          headers: { Prefer: 'return=representation' },
+          body: row,
+        });
+        const created = Array.isArray(res) && res[0] ? res[0] : row;
+        return reply.code(201).send({ base: fromBaseRow(created), synced: true });
+      } catch (err) {
+        if (supabaseSvc.isMissingTableError(err)) {
+          return reply.code(200).send({ base: null, synced: false, migrationRequired: true });
+        }
+        return reply.code(err.statusCode || 502).send({
+          error: 'base_create_failed',
+          message: err.message || 'Falha ao criar base.',
+        });
+      }
+    }
+  );
+
+  // PATCH /api/v1/bases/:id — atualiza parcialmente apenas 1 base
+  app.patch(
+    '/api/v1/bases/:id',
+    {
+      preHandler: [requireAuth],
+      schema: {
+        body: {
+          type: 'object',
+          properties: {
+            codigo: { type: 'string' },
+            nome: { type: 'string', minLength: 1 },
+            descricao: { type: 'string' },
+            rendimento: { type: 'number' },
+            rendimentoUnidade: { type: 'string' },
+            estoqueAtual: { type: 'number' },
+            estoqueMinimo: { type: ['number', 'null'] },
+            componentes: { type: 'array' },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const id = String(request.params.id || '').trim();
+      const token = request.auth.token;
+      const body = request.body || {};
+
+      const patch = { updated_at: new Date().toISOString() };
+      if (body.codigo !== undefined) patch.codigo = String(body.codigo).trim();
+      if (body.nome !== undefined) patch.nome = String(body.nome).trim();
+      if (body.descricao !== undefined) patch.descricao = String(body.descricao).trim();
+      if (body.rendimento !== undefined) patch.rendimento = Number(body.rendimento) || 0;
+      if (body.rendimentoUnidade !== undefined) patch.rendimento_unidade = String(body.rendimentoUnidade).trim();
+      if (body.estoqueAtual !== undefined) patch.estoque_atual = Number(body.estoqueAtual) || 0;
+      if (body.estoqueMinimo !== undefined) patch.estoque_minimo = body.estoqueMinimo === null ? null : Number(body.estoqueMinimo);
+      if (body.componentes !== undefined) {
+        patch.componentes = Array.isArray(body.componentes)
+          ? body.componentes.map((c) => ({
+              insumoId: String((c && c.insumoId) || ''),
+              quantidade: Number(c && c.quantidade) || 0,
+            }))
+          : [];
+      }
+
+      try {
+        const res = await supabaseSvc.request(`/rest/v1/bases?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          token,
+          headers: { Prefer: 'return=representation' },
+          body: patch,
+        });
+        if (!Array.isArray(res) || res.length === 0) {
+          return reply.code(404).send({
+            error: 'base_not_found',
+            message: `Base não encontrada: ${id}`,
+          });
+        }
+        return { base: fromBaseRow(res[0]), synced: true };
+      } catch (err) {
+        if (supabaseSvc.isMissingTableError(err)) {
+          return reply.code(200).send({ base: null, synced: false, migrationRequired: true });
+        }
+        return reply.code(err.statusCode || 502).send({
+          error: 'base_update_failed',
+          message: err.message || 'Falha ao atualizar base.',
+        });
+      }
+    }
+  );
+
+  // DELETE /api/v1/bases/:id — remove apenas 1 base pelo id
+  app.delete('/api/v1/bases/:id', { preHandler: [requireAuth] }, async (request, reply) => {
+    const id = String(request.params.id || '').trim();
+    try {
+      await supabaseSvc.request(`/rest/v1/bases?id=eq.${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        token: request.auth.token,
+      });
+      return reply.code(204).send();
+    } catch (err) {
+      if (supabaseSvc.isMissingTableError(err)) {
+        return reply.code(200).send({ synced: false, migrationRequired: true });
+      }
+      return reply.code(err.statusCode || 502).send({
+        error: 'base_delete_failed',
+        message: err.message || 'Falha ao excluir base.',
+      });
+    }
+  });
+
+  // PUT /api/v1/bases — sincronização em lote (por segurança, só exclui ausentes com replaceAll: true)
   app.put(
     '/api/v1/bases',
     {
@@ -74,24 +243,19 @@ function registerBasesRoutes(app, { requireAuth, supabaseSvc }) {
           required: ['bases'],
           properties: {
             bases: { type: 'array' },
+            replaceAll: { type: 'boolean' },
           },
         },
       },
     },
     async (request, reply) => {
       const token = request.auth.token;
+      const replaceAll = request.body.replaceAll === true;
       const incoming = (request.body.bases || [])
         .filter((b) => b && typeof b === 'object' && b.id && b.nome)
         .map(toBaseRow);
 
       try {
-        const existingRows = await supabaseSvc.request('/rest/v1/bases?select=id', {
-          method: 'GET',
-          token,
-        });
-        const existingIds = new Set(Array.isArray(existingRows) ? existingRows.map((r) => r.id) : []);
-        const nextIds = new Set(incoming.map((b) => b.id));
-
         if (incoming.length > 0) {
           await supabaseSvc.request('/rest/v1/bases?on_conflict=id', {
             method: 'POST',
@@ -101,16 +265,28 @@ function registerBasesRoutes(app, { requireAuth, supabaseSvc }) {
           });
         }
 
-        const removedIds = [...existingIds].filter((id) => !nextIds.has(id));
-        for (const id of removedIds) {
-          await supabaseSvc.request(`/rest/v1/bases?id=eq.${encodeURIComponent(id)}`, {
-            method: 'DELETE',
+        if (replaceAll) {
+          const existingRows = await supabaseSvc.request('/rest/v1/bases?select=id', {
+            method: 'GET',
             token,
           });
+          const existingIds = new Set(Array.isArray(existingRows) ? existingRows.map((r) => r.id) : []);
+          const nextIds = new Set(incoming.map((b) => b.id));
+          const removedIds = [...existingIds].filter((id) => !nextIds.has(id));
+          for (const id of removedIds) {
+            await supabaseSvc.request(`/rest/v1/bases?id=eq.${encodeURIComponent(id)}`, {
+              method: 'DELETE',
+              token,
+            });
+          }
         }
 
+        const latestRows = await supabaseSvc.request('/rest/v1/bases?select=*&order=created_at.asc', {
+          method: 'GET',
+          token,
+        });
         return {
-          bases: incoming.map(fromBaseRow),
+          bases: Array.isArray(latestRows) ? latestRows.map(fromBaseRow) : incoming.map(fromBaseRow),
           synced: true,
         };
       } catch (err) {
@@ -133,5 +309,6 @@ function registerBasesRoutes(app, { requireAuth, supabaseSvc }) {
 module.exports = {
   fromBaseRow,
   toBaseRow,
+  nextBaseCodigo,
   registerBasesRoutes,
 };

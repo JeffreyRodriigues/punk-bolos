@@ -104,16 +104,69 @@
           }
         },
         {
-          "name": "PUT Sincronizar Bases",
+          "name": "POST Criar 1 Base (Seguro - não apaga existentes)",
           "request": {
-            "method": "PUT",
+            "method": "POST",
             "header": [
               { "key": "Authorization", "value": "Bearer {{accessToken}}" },
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"bases\": [\n    {\n      \"id\": \"b-blend-150g\",\n      \"codigo\": \"PBA0001\",\n      \"nome\": \"Blend Artesanal 150g\",\n      \"descricao\": \"Disco de carne artesanal temperado\",\n      \"rendimento\": 10,\n      \"rendimentoUnidade\": \"un\",\n      \"estoqueAtual\": 20,\n      \"estoqueMinimo\": 10,\n      \"componentes\": [\n        { \"insumoId\": \"ins_pomeo_carne_blend\", \"quantidade\": 1500 },\n        { \"insumoId\": \"ins_pomeo_sal_temperos\", \"quantidade\": 20 }\n      ]\n    }\n  ]\n}"
+              "raw": "{\n  \"nome\": \"Base Exemplo Teste\",\n  \"descricao\": \"Registro de teste criado via POST\",\n  \"rendimento\": 1,\n  \"rendimentoUnidade\": \"un\",\n  \"estoqueAtual\": 0,\n  \"estoqueMinimo\": null,\n  \"componentes\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bases",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bases"]
+            }
+          }
+        },
+        {
+          "name": "PATCH Editar 1 Base por ID",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Base Exemplo Teste (Editada)\",\n  \"rendimento\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bases/COLE_O_ID_DA_BASE_AQUI",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bases", "COLE_O_ID_DA_BASE_AQUI"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Excluir 1 Base por ID",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bases/COLE_O_ID_DA_BASE_AQUI",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bases", "COLE_O_ID_DA_BASE_AQUI"]
+            }
+          }
+        },
+        {
+          "name": "PUT Sincronizar Bases em Lote (Upsert seguro)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "description": "Por padrao faz apenas upsert (nao apaga bases existentes). So exclui itens ausentes se enviar explicitamente \"replaceAll\": true.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"replaceAll\": false,\n  \"bases\": [\n    {\n      \"id\": \"b-exemplo-teste\",\n      \"codigo\": \"PBA9999\",\n      \"nome\": \"Base Exemplo Teste\",\n      \"descricao\": \"Upsert em lote sem apagar outros registros\",\n      \"rendimento\": 1,\n      \"rendimentoUnidade\": \"un\",\n      \"estoqueAtual\": 0,\n      \"estoqueMinimo\": null,\n      \"componentes\": []\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/v1/bases",

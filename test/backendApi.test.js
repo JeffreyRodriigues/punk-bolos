@@ -50,6 +50,18 @@ function createMockSupabase(initial = {}) {
           }
           return items;
         }
+        if (method === 'PATCH') {
+          const m = path.match(/id=eq\.([^&]+)/);
+          if (m) {
+            const id = decodeURIComponent(m[1]);
+            const idx = state.bases.findIndex((b) => b.id === id);
+            if (idx >= 0) {
+              state.bases[idx] = { ...state.bases[idx], ...opts.body };
+              return [state.bases[idx]];
+            }
+          }
+          return [];
+        }
         if (method === 'DELETE') {
           const m = path.match(/id=eq\.([^&]+)/);
           if (m) {
@@ -134,45 +146,82 @@ test('GET /api/v1/me exige auth (401), bloqueia inativo (403) e retorna perfil v
   await app.close();
 });
 
-test('GET e PUT /api/v1/bases sincronizam e removem sub-receitas no servidor', async () => {
+test('POST, PATCH, DELETE e PUT seguro em /api/v1/bases protegem dados contra exclusão acidental', async () => {
   const mockSb = createMockSupabase();
   const app = makeTestApp({ supabaseSvc: mockSb });
 
-  const put1 = await app.inject({
+  // 1. POST cria 1 base com código PBA0001 automático
+  const post1 = await app.inject({
+    method: 'POST',
+    url: '/api/v1/bases',
+    headers: { authorization: 'Bearer tok-super' },
+    payload: { nome: 'Massa Branca', rendimento: 1, rendimentoUnidade: 'un' },
+  });
+  assert.equal(post1.statusCode, 201);
+  const base1 = post1.json().base;
+  assert.equal(base1.codigo, 'PBA0001');
+  assert.equal(base1.nome, 'Massa Branca');
+
+  // 2. PUT sem replaceAll faz apenas upsert e NÃO apaga Massa Branca
+  const putSafe = await app.inject({
     method: 'PUT',
     url: '/api/v1/bases',
     headers: { authorization: 'Bearer tok-super' },
     payload: {
       bases: [
-        { id: 'b1', codigo: 'PBA0001', nome: 'Blend 150g', rendimento: 10, rendimentoUnidade: 'un', componentes: [] },
-        { id: 'b2', codigo: 'PBA0002', nome: 'Maionese Casa', rendimento: 500, rendimentoUnidade: 'g', componentes: [] },
+        { id: 'b2', codigo: 'PBA0002', nome: 'Recheio Chocolate', rendimento: 500, rendimentoUnidade: 'g', componentes: [] },
       ],
     },
   });
-  assert.equal(put1.statusCode, 200);
-  assert.equal(put1.json().bases.length, 2);
+  assert.equal(putSafe.statusCode, 200);
+  assert.equal(putSafe.json().bases.length, 2);
 
-  // Remove b2 na segunda sincronização
-  const put2 = await app.inject({
+  // 3. PATCH edita apenas 1 base sem afetar a outra
+  const patchOk = await app.inject({
+    method: 'PATCH',
+    url: `/api/v1/bases/${base1.id}`,
+    headers: { authorization: 'Bearer tok-super' },
+    payload: { nome: 'Massa Branca Especial' },
+  });
+  assert.equal(patchOk.statusCode, 200);
+  assert.equal(patchOk.json().base.nome, 'Massa Branca Especial');
+
+  const patch404 = await app.inject({
+    method: 'PATCH',
+    url: '/api/v1/bases/inexistente',
+    headers: { authorization: 'Bearer tok-super' },
+    payload: { nome: 'X' },
+  });
+  assert.equal(patch404.statusCode, 404);
+
+  // 4. DELETE remove apenas 1 base específica
+  const del = await app.inject({
+    method: 'DELETE',
+    url: '/api/v1/bases/b2',
+    headers: { authorization: 'Bearer tok-super' },
+  });
+  assert.equal(del.statusCode, 204);
+
+  // 5. PUT com replaceAll: true remove ausentes quando explicitamente solicitado (sync da UI)
+  const putReplace = await app.inject({
     method: 'PUT',
     url: '/api/v1/bases',
     headers: { authorization: 'Bearer tok-super' },
     payload: {
+      replaceAll: true,
       bases: [
-        { id: 'b1', codigo: 'PBA0001', nome: 'Blend 150g', rendimento: 10, rendimentoUnidade: 'un', componentes: [] },
+        { id: 'b3', codigo: 'PBA0003', nome: 'Cobertura', rendimento: 300, rendimentoUnidade: 'g', componentes: [] },
       ],
     },
   });
-  assert.equal(put2.statusCode, 200);
+  assert.equal(putReplace.statusCode, 200);
+  assert.equal(putReplace.json().bases.length, 1);
+  assert.equal(putReplace.json().bases[0].nome, 'Cobertura');
 
-  const getRes = await app.inject({
-    method: 'GET',
-    url: '/api/v1/bases',
-    headers: { authorization: 'Bearer tok-super' },
-  });
-  assert.equal(getRes.statusCode, 200);
-  assert.equal(getRes.json().bases.length, 1);
-  assert.equal(getRes.json().bases[0].nome, 'Blend 150g');
+  // 6. Normalização de barras duplicadas (ex.: baseUrl com "/" no final)
+  const doubleSlash = await app.inject({ method: 'GET', url: '//api/v1/health' });
+  assert.equal(doubleSlash.statusCode, 200);
+
   await app.close();
 });
 

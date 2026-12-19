@@ -78,11 +78,34 @@ export async function getBases() {
   return apiRequest('/api/v1/bases', { timeoutMs: 8000 });
 }
 
-export async function putBases(bases) {
+export async function putBases(bases, replaceAll = true) {
   return apiRequest('/api/v1/bases', {
     method: 'PUT',
-    body: { bases: Array.isArray(bases) ? bases : [] },
+    body: { bases: Array.isArray(bases) ? bases : [], replaceAll: Boolean(replaceAll) },
     timeoutMs: 10000,
+  });
+}
+
+export async function createBase(base) {
+  return apiRequest('/api/v1/bases', {
+    method: 'POST',
+    body: base,
+    timeoutMs: 8000,
+  });
+}
+
+export async function updateBase(id, patch) {
+  return apiRequest(`/api/v1/bases/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: patch,
+    timeoutMs: 8000,
+  });
+}
+
+export async function deleteBase(id) {
+  return apiRequest(`/api/v1/bases/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    timeoutMs: 8000,
   });
 }
 
