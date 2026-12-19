@@ -496,6 +496,55 @@ html.dark {
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=optional">
+  <!-- BRAND_SSR_INJECT -->
+  <script id="brandPrepaintFallback">
+    (function(){
+      try {
+        if (window.__BRAND_BOOTSTRAP__) return;
+        var b = JSON.parse(localStorage.getItem('punkbolos.brand_settings') || 'null');
+        var cfg = {};
+        try { cfg = JSON.parse(localStorage.getItem('punkbolos.config') || '{}') || {}; } catch (e) {}
+        var mode = cfg.theme;
+        if (mode !== 'dark' && mode !== 'light') {
+          var dm = b && b.tema && b.tema.modoPadrao;
+          mode = (dm === 'dark' || dm === 'light') ? dm : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+        }
+        document.documentElement.classList.toggle('dark', mode === 'dark');
+        if (!b || !b.tema) return;
+        var l = b.tema.coresClaro || {}, d = b.tema.coresEscuro || {};
+        var css = ':root{' +
+          (l.primary ? '--color-primary:' + l.primary + ';' : '') +
+          (l.primaryHover ? '--color-primary-hover:' + l.primaryHover + ';' : '') +
+          (l.primarySoft ? '--color-primary-soft:' + l.primarySoft + ';' : '') +
+          (l.onPrimary ? '--color-on-primary:' + l.onPrimary + ';' : '') +
+          (l.bg ? '--color-bg:' + l.bg + ';' : '') +
+          (l.surface ? '--color-surface:' + l.surface + ';' : '') +
+          (l.surfaceAlt ? '--color-surface-alt:' + l.surfaceAlt + ';' : '') +
+          (l.text ? '--color-text:' + l.text + ';' : '') +
+          (l.textMuted ? '--color-text-muted:' + l.textMuted + ';' : '') +
+          (l.border ? '--color-border:' + l.border + ';' : '') +
+          '}html.dark{' +
+          (d.primary ? '--color-primary:' + d.primary + ';' : '') +
+          (d.primaryHover ? '--color-primary-hover:' + d.primaryHover + ';' : '') +
+          (d.primarySoft ? '--color-primary-soft:' + d.primarySoft + ';' : '') +
+          (d.onPrimary ? '--color-on-primary:' + d.onPrimary + ';' : '') +
+          (d.bg ? '--color-bg:' + d.bg + ';' : '') +
+          (d.surface ? '--color-surface:' + d.surface + ';' : '') +
+          (d.surfaceAlt ? '--color-surface-alt:' + d.surfaceAlt + ';' : '') +
+          (d.text ? '--color-text:' + d.text + ';' : '') +
+          (d.textMuted ? '--color-text-muted:' + d.textMuted + ';' : '') +
+          (d.border ? '--color-border:' + d.border + ';' : '') +
+          '}';
+        var st = document.createElement('style');
+        st.id = 'brandDynamicTheme';
+        st.textContent = css;
+        document.head.appendChild(st);
+        if (b.identidade && b.identidade.nome) {
+          document.title = document.title.replace(/Punk Bolos/gi, b.identidade.nome);
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 
 <body class="login-body">
@@ -554,6 +603,6 @@ html.dark {
   </div>
 
   <!-- Módulos ES6. login.js controla o formulário de acesso. -->
-  <script type="module" src="js/modules/login.js?v=16"></script>
+  <script type="module" src="js/modules/login.js?v=17"></script>
 </body>
 </html>

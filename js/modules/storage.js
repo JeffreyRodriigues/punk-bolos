@@ -822,7 +822,27 @@ export function getCustomerById(id) {
 function readLocalBrandSettings() {
   try {
     const raw = localStorage.getItem(BRAND_SETTINGS_KEY);
-    return brandConfig.normalizeBrandSettings(raw ? JSON.parse(raw) : null);
+    const local = raw ? JSON.parse(raw) : null;
+    const boot = (typeof window !== 'undefined' && window.__BRAND_BOOTSTRAP__ && typeof window.__BRAND_BOOTSTRAP__ === 'object')
+      ? window.__BRAND_BOOTSTRAP__
+      : null;
+
+    if (boot) {
+      const localUpd = (local && local.updatedAt) || '';
+      const bootUpd = boot.updatedAt || '';
+      if (!local || (bootUpd && bootUpd >= localUpd)) {
+        const merged = {
+          ...(local || {}),
+          ...boot,
+          servicos: {
+            ...((local && local.servicos) || {}),
+            ...(boot.servicos || {}),
+          },
+        };
+        return brandConfig.normalizeBrandSettings(merged);
+      }
+    }
+    return brandConfig.normalizeBrandSettings(local);
   } catch {
     return brandConfig.getDefaultBrandSettings();
   }
@@ -928,6 +948,9 @@ export async function saveBrandSettings(nextSettings) {
     if (Array.isArray(res) && res[0]) {
       brandSettingsCache = brandConfig.normalizeBrandSettings(res[0]);
       localStorage.setItem(BRAND_SETTINGS_KEY, JSON.stringify(brandSettingsCache));
+    }
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      fetch('/api/brand-cache/invalidate', { method: 'POST' }).catch(() => {});
     }
   }
 

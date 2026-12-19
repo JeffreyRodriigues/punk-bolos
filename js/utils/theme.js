@@ -36,8 +36,9 @@ export function toggleTheme() {
 }
 
 /**
- * Inicializa o tema: lê a preferência salva; se não houver,
- * usa a preferência do sistema operacional.
+ * Inicializa o tema: lê a preferência salva do usuário; se não houver,
+ * respeita o modo padrão configurado pela brand (ex.: escuro na Pomeo)
+ * e, por fim, a preferência do sistema operacional.
  */
 export function initTheme() {
   const saved = storage.loadConfig().theme;
@@ -45,9 +46,19 @@ export function initTheme() {
     setTheme(saved);
     return;
   }
-  // Sem preferência salva: segue o sistema operacional
+  const brand = storage.getBrandSettings();
+  const brandMode = brand && brand.tema && brand.tema.modoPadrao;
+  if (brandMode === 'dark' || brandMode === 'light') {
+    currentTheme = brandMode;
+    document.documentElement.classList.toggle(DARK_CLASS, currentTheme === 'dark');
+    updateToggleIcon(currentTheme);
+    return;
+  }
+  // Sem preferência salva nem modo padrão da brand: segue o sistema operacional
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  setTheme(prefersDark ? 'dark' : 'light');
+  currentTheme = prefersDark ? 'dark' : 'light';
+  document.documentElement.classList.toggle(DARK_CLASS, currentTheme === 'dark');
+  updateToggleIcon(currentTheme);
 }
 
 /**

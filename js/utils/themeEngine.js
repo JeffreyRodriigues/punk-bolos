@@ -125,8 +125,8 @@ export function applyBrandIdentity(settings) {
     document.title = document.documentElement.dataset.originalTitle.replace(/Punk Bolos/gi, brandName);
   }
 
-  // Elementos de nome da marca
-  document.querySelectorAll('.brand, .login-brand, .login-brand-name, .menu-brand-name, [data-brand-name]').forEach((el) => {
+  // Elementos de nome da marca (evita .login-brand para não apagar o <picture> da logo)
+  document.querySelectorAll('.brand, .login-brand-name, .menu-brand-name, .menu-title, [data-brand-name]').forEach((el) => {
     el.textContent = brandName;
   });
 
@@ -142,7 +142,8 @@ export function applyBrandIdentity(settings) {
     });
   }
 
-  // Logo customizada (suporta URL ou Base64)
+  // Logo customizada (suporta URL ou Base64) e proteção contra exibição da logo Punk Bolos em outras marcas
+  const isDefaultBrand = brandName.toLowerCase() === 'punk bolos';
   document.querySelectorAll('img.logo, img.login-logo, img.menu-logo, img[data-brand-logo]').forEach((img) => {
     if (!img.dataset.originalSrc) {
       img.dataset.originalSrc = img.getAttribute('src') || '';
@@ -154,10 +155,30 @@ export function applyBrandIdentity(settings) {
     }
 
     if (identidade.logoUrl) {
+      if (picture) {
+        picture.style.display = '';
+        delete picture.dataset.brandHiddenDefault;
+      }
+      img.style.display = '';
+      delete img.dataset.brandHiddenDefault;
       img.src = identidade.logoUrl;
       img.alt = `Logo ${brandName}`;
       if (source) source.setAttribute('srcset', identidade.logoUrl);
+    } else if (!isDefaultBrand) {
+      if (picture) {
+        picture.style.display = 'none';
+        picture.dataset.brandHiddenDefault = 'true';
+      } else {
+        img.style.display = 'none';
+        img.dataset.brandHiddenDefault = 'true';
+      }
     } else {
+      if (picture) {
+        picture.style.display = '';
+        delete picture.dataset.brandHiddenDefault;
+      }
+      img.style.display = '';
+      delete img.dataset.brandHiddenDefault;
       if (img.dataset.originalSrc) img.src = img.dataset.originalSrc;
       img.alt = `Logo ${brandName}`;
       if (source && source.dataset.originalSrcset) source.setAttribute('srcset', source.dataset.originalSrcset);

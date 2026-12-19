@@ -492,6 +492,18 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Criado o documento versionado `docs/MANUAL_USUARIO.md` com todos os menus e matriz RBAC.
   - CSS inline compilado via `node tools/build-css.js` e cache-buster atualizado para `app.js?v=86`.
 
+### 61. Eliminação do Flash da Marca Padrão (Injeção SSR + Cache Pre-Paint White Label)
+- **Injeção SSR no Servidor (`lib/brandHtmlInjector.js`, `server.js`, `test/brandHtmlInjector.test.js`):**
+  - `server.js` passa a consultar `vw_brand_public` do Supabase da instância com cache em memória (TTL 60s, stale-while-revalidate e pré-aquecimento no startup).
+  - Ao servir `index.html`, `login.html`, `cardapio.html` e `reset-password.html`, o HTML já sai com título, metatags Open Graph/WhatsApp, nome da marca, paleta CSS (`#brandDynamicTheme`), fonte, categorias iniciais do cardápio e `window.__BRAND_BOOTSTRAP__`, eliminando o flash da Punk Bolos inclusive no primeiro acesso em navegador virgem.
+  - Endpoint `POST /api/brand-cache/invalidate` acionado automaticamente em `storage.saveBrandSettings()` para atualizar o cache SSR imediatamente após salvar configurações.
+  - 5 novos testes unitários automatizados (total de **300/300** testes passando).
+- **Pre-Paint e Ajustes de Identidade (`index.html`, `login.html`, `cardapio.html`, `reset-password.html`, `js/modules/storage.js`, `js/utils/theme.js`, `js/utils/themeEngine.js`):**
+  - Fallback síncrono `#brandPrepaintFallback` no `<head>` para cenários offline ou timeout.
+  - `theme.js` passa a respeitar o `modoPadrao` configurado na brand quando o usuário ainda não alternou o tema manualmente.
+  - Corrigido o seletor `.login-brand` em `themeEngine.js` (preservando o `<picture>` da logo no login) e ocultada a logo padrão da Punk Bolos em outras marcas sem `logoUrl` configurada.
+  - Cache-busters atualizados (`app.js?v=87`, `login.js?v=17`, `cardapio.js?v=30`).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

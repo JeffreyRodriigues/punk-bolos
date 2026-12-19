@@ -3069,6 +3069,49 @@ html.dark .status-pronta {
 
 
 
+  <!-- BRAND_SSR_INJECT -->
+  <script id="brandPrepaintFallback">
+    (function(){
+      try {
+        if (window.__BRAND_BOOTSTRAP__) return;
+        var b = JSON.parse(localStorage.getItem('punkbolos.brand_settings') || 'null');
+        if (!b || !b.tema) return;
+        var dm = b.tema.modoPadrao;
+        if (dm === 'dark') document.documentElement.classList.add('dark');
+        var l = b.tema.coresClaro || {}, d = b.tema.coresEscuro || {};
+        var css = ':root{' +
+          (l.primary ? '--color-primary:' + l.primary + ';' : '') +
+          (l.primaryHover ? '--color-primary-hover:' + l.primaryHover + ';' : '') +
+          (l.primarySoft ? '--color-primary-soft:' + l.primarySoft + ';' : '') +
+          (l.onPrimary ? '--color-on-primary:' + l.onPrimary + ';' : '') +
+          (l.bg ? '--color-bg:' + l.bg + ';' : '') +
+          (l.surface ? '--color-surface:' + l.surface + ';' : '') +
+          (l.surfaceAlt ? '--color-surface-alt:' + l.surfaceAlt + ';' : '') +
+          (l.text ? '--color-text:' + l.text + ';' : '') +
+          (l.textMuted ? '--color-text-muted:' + l.textMuted + ';' : '') +
+          (l.border ? '--color-border:' + l.border + ';' : '') +
+          '}html.dark{' +
+          (d.primary ? '--color-primary:' + d.primary + ';' : '') +
+          (d.primaryHover ? '--color-primary-hover:' + d.primaryHover + ';' : '') +
+          (d.primarySoft ? '--color-primary-soft:' + d.primarySoft + ';' : '') +
+          (d.onPrimary ? '--color-on-primary:' + d.onPrimary + ';' : '') +
+          (d.bg ? '--color-bg:' + d.bg + ';' : '') +
+          (d.surface ? '--color-surface:' + d.surface + ';' : '') +
+          (d.surfaceAlt ? '--color-surface-alt:' + d.surfaceAlt + ';' : '') +
+          (d.text ? '--color-text:' + d.text + ';' : '') +
+          (d.textMuted ? '--color-text-muted:' + d.textMuted + ';' : '') +
+          (d.border ? '--color-border:' + d.border + ';' : '') +
+          '}';
+        var st = document.createElement('style');
+        st.id = 'brandDynamicTheme';
+        st.textContent = css;
+        document.head.appendChild(st);
+        if (b.identidade && b.identidade.nome) {
+          document.title = document.title.replace(/Punk Bolos/gi, b.identidade.nome);
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body class="menu-page">
 
@@ -3817,6 +3860,6 @@ html.dark .status-pronta {
   <div id="menuToastContainer" class="menu-toast-container" aria-live="polite"></div>
 
   <!-- Módulos ES6 -->
-  <script type="module" src="js/cardapio.js?v=29"></script>
+  <script type="module" src="js/cardapio.js?v=30"></script>
 </body>
 </html>

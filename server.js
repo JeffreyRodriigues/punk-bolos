@@ -10,9 +10,11 @@
    ============================================================ */
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const { injectBrandIntoHtml } = require('./lib/brandHtmlInjector.js');
 
 const ROOT = __dirname;
 const PORT = process.env.PORT || 3000;
@@ -60,20 +62,131 @@ function extractConfig(raw, key) {
 }
 
 /**
- * Monta o módulo CONFIG que será entregue ao navegador.
- * Usa variáveis de ambiente; sem elas, cai no valor do config.js.
- * @returns {string} Código do módulo config.js.
+ * Lê as credenciais do Supabase (env vars com fallback em js/config.js).
+ * @returns {{ url: string, anon: string }}
  */
-function buildConfigModule() {
+function getSupabaseCredentials() {
   let raw = '';
   try {
     raw = fs.readFileSync(path.join(ROOT, 'js', 'config.js'), 'utf8');
   } catch {
     // arquivo ausente: valores vêm só de env
   }
-  const url = (process.env.SUPABASE_URL || extractConfig(raw, 'supabaseUrl')).replace(/'/g, "\\'");
-  const anon = (process.env.SUPABASE_ANON_KEY || extractConfig(raw, 'supabaseAnonKey')).replace(/'/g, "\\'");
-  return `/* Gerado pelo servidor a partir de variáveis de ambiente. */\nexport const CONFIG = { supabaseUrl: '${url}', supabaseAnonKey: '${anon}' };\n`;
+  const url = String(process.env.SUPABASE_URL || extractConfig(raw, 'supabaseUrl') || '').trim().replace(/\/+$/, '');
+  const anon = String(process.env.SUPABASE_ANON_KEY || extractConfig(raw, 'supabaseAnonKey') || '').trim();
+  return { url, anon };
+}
+
+/**
+ * Monta o módulo CONFIG que será entregue ao navegador.
+ * Usa variáveis de ambiente; sem elas, cai no valor do config.js.
+ * @returns {string} Código do módulo config.js.
+ */
+function buildConfigModule() {
+  const { url, anon } = getSupabaseCredentials();
+  const safeUrl = url.replace(/'/g, "\\'");
+  const safeAnon = anon.replace(/'/g, "\\'");
+  return `/* Gerado pelo servidor a partir de variáveis de ambiente. */\nexport const CONFIG = { supabaseUrl: '${safeUrl}', supabaseAnonKey: '${safeAnon}' };\n`;
+}
+
+/* ---------- Cache SSR de White Label (vw_brand_public) ---------- */
+
+const BRAND_CACHE_TTL_MS = 60 * 1000;
+const BRAND_FETCH_TIMEOUT_MS = 2000;
+const brandCache = {
+  data: null,
+  fetchedAt: 0,
+  inflight: null,
+};
+
+/** Consulta vw_brand_public no Supabase da instância com timeout curto. */
+function fetchPublicBrandFromSupabase() {
+  const { url, anon } = getSupabaseCredentials();
+  if (!url || !anon || url.includes('SEU-PROJETO') || anon.includes('SUA-ANON-KEY')) {
+    return Promise.resolve(null);
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(`${url}/rest/v1/vw_brand_public?id=eq.default&select=*`);
+  } catch {
+    return Promise.resolve(null);
+  }
+
+  const client = parsed.protocol === 'http:' ? http : https;
+  return new Promise((resolve) => {
+    const req = client.request(
+      parsed,
+      {
+        method: 'GET',
+        headers: {
+          apikey: anon,
+          Authorization: `Bearer ${anon}`,
+          Accept: 'application/json',
+        },
+        timeout: BRAND_FETCH_TIMEOUT_MS,
+      },
+      (res) => {
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          res.resume();
+          return resolve(null);
+        }
+        let raw = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => { raw += chunk; });
+        res.on('end', () => {
+          try {
+            const json = JSON.parse(raw);
+            const row = Array.isArray(json) ? json[0] : json;
+            resolve(row && typeof row === 'object' ? row : null);
+          } catch {
+            resolve(null);
+          }
+        });
+      }
+    );
+
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(null);
+    });
+    req.on('error', () => resolve(null));
+    req.end();
+  });
+}
+
+/** Dispara atualização deduplicada do cache em memória. */
+function refreshBrandCache() {
+  if (brandCache.inflight) return brandCache.inflight;
+  brandCache.inflight = fetchPublicBrandFromSupabase()
+    .then((row) => {
+      if (row) {
+        brandCache.data = row;
+      }
+      brandCache.fetchedAt = Date.now();
+      return brandCache.data;
+    })
+    .finally(() => {
+      brandCache.inflight = null;
+    });
+  return brandCache.inflight;
+}
+
+/**
+ * Obtém a configuração pública da brand com stale-while-revalidate:
+ * - Cache quente: retorna em 0ms.
+ * - Cache expirado com dado prévio: retorna em 0ms e revalida em segundo plano.
+ * - Primeiro acesso (cold start): aguarda a busca (máx. 2s) para evitar flash.
+ */
+async function getCachedPublicBrand() {
+  const now = Date.now();
+  const isFresh = brandCache.fetchedAt > 0 && (now - brandCache.fetchedAt) < BRAND_CACHE_TTL_MS;
+  if (isFresh) return brandCache.data;
+  if (brandCache.data) {
+    refreshBrandCache().catch(() => {});
+    return brandCache.data;
+  }
+  return refreshBrandCache();
 }
 
 const MIME = {
@@ -143,6 +256,14 @@ const server = http.createServer((req, res) => {
     urlPath = '/index.html';
   }
 
+  // Invalida o cache SSR da brand imediatamente após salvar Configurações
+  if (urlPath === '/api/brand-cache/invalidate' && req.method === 'POST') {
+    brandCache.fetchedAt = 0;
+    refreshBrandCache().catch(() => {});
+    res.writeHead(204, { 'Cache-Control': 'no-store' });
+    return res.end();
+  }
+
   // /js/config.js é gerado dinamicamente a partir das variáveis de ambiente
   if (urlPath === '/js/config.js') {
     const body = buildConfigModule();
@@ -195,6 +316,42 @@ const server = http.createServer((req, res) => {
       }
     }
 
+    // HTML recebe injeção SSR da brand (identidade, tema e bootstrap) antes da primeira pintura
+    if (isHtml) {
+      fs.readFile(filePath, 'utf8', async (readErr, rawHtml) => {
+        if (readErr) {
+          res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+          return res.end('Erro interno ao ler pagina.');
+        }
+        let finalHtml = rawHtml;
+        try {
+          const brandRow = await getCachedPublicBrand();
+          finalHtml = injectBrandIntoHtml(rawHtml, brandRow, path.basename(filePath));
+        } catch {
+          finalHtml = rawHtml;
+        }
+        const buf = Buffer.from(finalHtml, 'utf8');
+        const encoding = pickEncoding(req);
+        if (encoding) {
+          headers['Content-Encoding'] = encoding;
+          headers['Vary'] = 'Accept-Encoding';
+          const compressFn = encoding === 'br' ? zlib.brotliCompress : zlib.gzip;
+          return compressFn(buf, (zErr, zipped) => {
+            if (zErr) {
+              delete headers['Content-Encoding'];
+              res.writeHead(200, headers);
+              return res.end(buf);
+            }
+            res.writeHead(200, headers);
+            return res.end(zipped);
+          });
+        }
+        res.writeHead(200, headers);
+        return res.end(buf);
+      });
+      return;
+    }
+
     // Compressão gzip/brotli para arquivos de texto
     const encoding = TEXT_TYPES.has(ext) ? pickEncoding(req) : null;
     if (encoding) {
@@ -211,5 +368,6 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Punk Bolos rodando em http://localhost:${PORT}`);
+  console.log(`Servidor rodando em http://localhost:${PORT}`);
+  refreshBrandCache().catch(() => {});
 });
