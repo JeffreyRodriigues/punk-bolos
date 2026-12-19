@@ -615,6 +615,14 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Títulos `Cartão Fidelidade Punk` / `Punk Fidelidade` unificados para **Cartão Fidelidade**, Histórico do Cliente neutralizado (*Item Mais Pedido*), e removido scroll interno redundante na modal Lista de Compras.
   - Botão `#btnOptRetirada` já adaptado no SSR para **Retirar no Balcão** fora de confeitaria (`app.js?v=97`, **317/317** testes passando).
 
+### 72. Otimização de UX Mobile para Operação em Cozinha e White Label
+- **Cabeçalho e Navegação Mobile (`css/responsive.css`, `index.html`):**
+  - Corrigido o botão **Cardápio** no cabeçalho (`<= 768px`) para exibir texto compacto em vez de ícone vazio, com truncamento em 1 linha (`ellipsis`) no nome da marca, iniciais no avatar a partir de `<= 768px`, popover alinhado sem cortar na borda e ocultação do botão de tema em `<= 480px`.
+  - `.nav-footer` (Manual/PDF e Novidades) mantido apenas no desktop, liberando 100% da barra horizontal para as 4 abas operacionais (`Dashboard`, `Pedidos`, `Produção` e `Produtos`) sem rolagem lateral.
+- **Telas Operacionais, Modais e iOS (`css/responsive.css`):**
+  - Ocultados botões de planilha (`Modelo CSV`, `Exportar CSV`, `Importar CSV`) em Pedidos e o alternador `Grade / Tabela` em Produtos no mobile (`<= 768px`).
+  - Removido `max-height: 48vh` residual de `#fornadaModal`, corrigido o rodapé do lote em `<= 480px` para manter o resumo acima dos botões, aplicada fonte `16px` nos campos do painel (evitando zoom automático no iOS Safari) e alvos de toque de `36px` nos modificadores de item; CSS inline recompilado (**317/317** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).
