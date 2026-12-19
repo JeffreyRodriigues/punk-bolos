@@ -50,6 +50,7 @@ export function createProduct(data = {}) {
     valor: Number(data.valor) || 0,
     detalhes: String(data.detalhes || '').trim(),
     controlaEstoque: Boolean(data.controlaEstoque),
+    imagemUrl: String(data.imagemUrl || data.imagem_url || '').trim(),
   };
 }
 

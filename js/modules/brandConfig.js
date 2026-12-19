@@ -466,6 +466,8 @@ export function getDefaultBrandSettings() {
       instagram: '',
       endereco: '',
       horarioFuncionamento: '',
+      lojaPausada: false,
+      mensagemPausa: '',
       rodapeComanda: 'Obrigado pela preferência!',
       textoBoasVindasCardapio: 'Escolha suas delícias fresquinhas de hoje ou monte sua encomenda.',
     },
@@ -601,6 +603,8 @@ export function normalizeBrandSettings(raw) {
     instagram: String(rawId.instagram || '').trim(),
     endereco: String(rawId.endereco || '').trim(),
     horarioFuncionamento: String(rawId.horarioFuncionamento || '').trim(),
+    lojaPausada: Boolean(rawId.lojaPausada),
+    mensagemPausa: String(rawId.mensagemPausa || '').trim(),
     rodapeComanda: String(rawId.rodapeComanda != null ? rawId.rodapeComanda : def.identidade.rodapeComanda).trim(),
     textoBoasVindasCardapio: String(
       rawId.textoBoasVindasCardapio != null ? rawId.textoBoasVindasCardapio : def.identidade.textoBoasVindasCardapio

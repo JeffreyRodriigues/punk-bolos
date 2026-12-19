@@ -529,6 +529,18 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Modal `#itemModifiersModal` no Cardápio Digital permitindo que o cliente personalize ponto da carne, adicionais, remoções e observações por item antes de adicionar à sacola, com resumo completo nos cards, na comanda impressa e na mensagem do WhatsApp.
   - CSS inline compilado via `node tools/build-css.js`, cache-busters atualizados (`app.js?v=90`, `cardapio.js?v=31`) e **309/309** testes passando.
 
+### 64. Fotos Reais de Produtos e Controle de Cardápio Aberto/Pausado (Entrega 2B)
+- **Banco de Dados (`supabase/migration_phase2_products_media.sql`, `supabase/bootstrap_full.sql`):**
+  - Adicionada coluna `imagem_url` em `public.products` e atualizada a view pública `vw_cardapio_produtos` expondo `imagem_url` no Cardápio Digital.
+  - Mapeamento retrocompatível em `storage.js` (envia `imagem_url` somente quando usada ou limpa, evitando falha em bases ainda sem a migração).
+- **Upload e Vitrine de Fotos (`product.js`, `productForm.js`, `productList.js`, `cardapio.js`, `index.html`, `css/styles.css`, `css/cardapio.css`, `test/product.test.js`):**
+  - Modal de cadastro/edição de produto ganhou upload de foto com compressão automática via Canvas (até 640px em WebP/JPEG), opção de URL pública, preview ao vivo e remoção.
+  - Fotos exibidas nos cards da aba **Produtos**, nos cards do **Cardápio Digital** e no topo do modal de personalização de item.
+- **Status Real Aberto / Pausado (`brandConfig.js`, `settingsView.js`, `app.js`, `cardapio.js`, `lib/brandHtmlInjector.js`, `test/brandHtmlInjector.test.js`):**
+  - Botão rápido no cabeçalho (`#btnToggleStoreStatus`: *Aberto* / *Pausado*) para `super_admin` e `brand_admin`, além de configuração de status e mensagem de pausa em **Configurações -> Marca & Identidade**.
+  - Cardápio Digital (incluindo SSR) exibe selo **Fechado / Pausado no momento**, banner com mensagem/horário e trava adição/envio de pedidos enquanto pausado.
+  - CSS inline compilado via `node tools/build-css.js`, cache-busters atualizados (`app.js?v=91`, `cardapio.js?v=32`) e **310/310** testes passando.
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

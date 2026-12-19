@@ -153,6 +153,7 @@
 
 
 
+
 <!-- CSS_INLINE:START -->
 
 <style>
@@ -7847,6 +7848,124 @@ html.dark .gemini-server-hint {
   margin-top: 2px;
 }
 
+/* ============================================================
+   FOTOS DE PRODUTOS & STATUS ABERTO/PAUSADO (ENTREGA 2B)
+   ============================================================ */
+.header-store-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.header-store-btn.is-open {
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #059669;
+}
+
+html.dark .header-store-btn.is-open {
+  color: #34d399;
+}
+
+.header-store-btn.is-paused {
+  border-color: rgba(220, 38, 38, 0.45);
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+html.dark .header-store-btn.is-paused {
+  color: #f87171;
+}
+
+.header-store-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
+}
+
+.header-store-btn.is-paused .header-store-dot {
+  background: #ef4444;
+}
+
+.product-photo-box {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+}
+
+.product-photo-preview-wrap {
+  width: 84px;
+  height: 84px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--color-border);
+  background: var(--color-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.product-photo-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.product-photo-placeholder {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 4px;
+}
+
+.product-photo-controls {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.product-photo-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.product-card-media {
+  width: 100%;
+  height: 145px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-bottom: 10px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+.product-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+
 
 
 
@@ -8580,6 +8699,16 @@ html.dark .gemini-server-hint {
   .access-logs-filters .settings-inline-select {
     flex: 1 1 100%;
   }
+
+  .product-photo-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-store-btn {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+  }
 }
 
 /* ---------- Telas muito pequenas (<= 360px) ---------- */
@@ -8599,6 +8728,7 @@ html.dark .gemini-server-hint {
 
 </style>
 <!-- CSS_INLINE:END -->
+
 
 
 
@@ -8911,6 +9041,10 @@ html.dark .gemini-server-hint {
         <span class="theme-toggle-icon">🌙</span>
       </button>
       <a href="cardapio.html" target="_blank" rel="noopener" class="header-link-btn" title="Abrir Cardápio Digital Público"><span class="header-link-text">Cardápio</span></a>
+      <button id="btnToggleStoreStatus" class="header-store-btn is-open" type="button" title="Pausar ou reabrir pedidos no Cardápio Digital" hidden>
+        <span class="header-store-dot"></span>
+        <span id="headerStoreStatusText">Aberto</span>
+      </button>
       <button id="refreshBtn" class="header-btn" type="button" title="Atualizar dados da nuvem" aria-label="Atualizar dados da nuvem">⟳</button>
       <div class="header-user-wrap" id="headerUserWrap">
         <button id="headerUserBtn" class="header-user-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Usuário conectado">
@@ -10487,6 +10621,25 @@ html.dark .gemini-server-hint {
               <textarea id="field-detalhes" rows="3" placeholder="Ex.: Massa fofinha com recheio de brigadeiro artesanal e morangos"></textarea>
               <span class="error-hint" id="error-detalhes"></span>
             </div>
+
+            <div class="form-field form-field-full">
+              <label for="field-imagem-url">Foto do Produto <small>(opcional — aparece no Catálogo e no Cardápio Digital)</small></label>
+              <div class="product-photo-box">
+                <div class="product-photo-preview-wrap">
+                  <img id="productPhotoPreview" class="product-photo-preview" src="" alt="Pré-visualização do produto" hidden>
+                  <span id="productPhotoPlaceholder" class="product-photo-placeholder">Sem foto</span>
+                </div>
+                <div class="product-photo-controls">
+                  <div class="product-photo-actions">
+                    <label class="btn btn-secondary btn-sm" for="field-imagem-file">Enviar foto</label>
+                    <input type="file" id="field-imagem-file" accept="image/png,image/jpeg,image/webp" hidden>
+                    <button type="button" id="btnClearProductPhoto" class="btn btn-ghost btn-sm">Remover</button>
+                  </div>
+                  <input id="field-imagem-url" type="url" placeholder="Ou cole uma URL pública (https://...)" autocomplete="off">
+                  <span class="settings-hint">A foto enviada é comprimida automaticamente (até 640px) para manter o cardápio rápido.</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -11760,6 +11913,6 @@ html.dark .gemini-server-hint {
   <script src="js/vendor/chart.umd.min.js?v=12" defer></script>
 
   <!-- Módulos ES6. app.js é o ponto de entrada que integra todos os módulos. -->
-  <script type="module" src="js/app.js?v=90"></script>
+  <script type="module" src="js/app.js?v=91"></script>
 </body>
 </html>

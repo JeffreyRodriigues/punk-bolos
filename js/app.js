@@ -290,6 +290,60 @@ function initHeaderUserMenu() {
   }
 }
 
+/** Atualiza o botão rápido "Cardápio: Aberto / Pausado" no cabeçalho. */
+function renderStoreStatusToggle() {
+  const btn = document.getElementById('btnToggleStoreStatus');
+  const txt = document.getElementById('headerStoreStatusText');
+  if (!btn) return;
+  const settings = storage.getBrandSettings();
+  const role = storage.getCurrentUserRole();
+  const canToggle =
+    brandConfig.isServiceEnabled(settings, 'cardapio') &&
+    brandConfig.canPerformAction(role, 'edit_brand');
+  btn.hidden = !canToggle;
+  if (!canToggle) return;
+
+  const paused = Boolean(settings.identidade && settings.identidade.lojaPausada);
+  btn.classList.toggle('is-paused', paused);
+  btn.classList.toggle('is-open', !paused);
+  btn.title = paused
+    ? 'Cardápio Digital pausado — clique para reabrir pedidos'
+    : 'Cardápio Digital aberto — clique para pausar pedidos';
+  if (txt) txt.textContent = paused ? 'Pausado' : 'Aberto';
+}
+
+function initStoreStatusToggle() {
+  const btn = document.getElementById('btnToggleStoreStatus');
+  if (!btn || btn.dataset.bound === '1') return;
+  btn.dataset.bound = '1';
+  btn.addEventListener('click', async () => {
+    const current = storage.getBrandSettings();
+    const nextPaused = !Boolean(current.identidade && current.identidade.lojaPausada);
+    btn.disabled = true;
+    try {
+      const updated = {
+        ...current,
+        identidade: {
+          ...current.identidade,
+          lojaPausada: nextPaused,
+        },
+      };
+      await storage.saveBrandSettings(updated);
+      renderStoreStatusToggle();
+      invalidateViews(['configuracoes']);
+      showToast(
+        nextPaused
+          ? 'Cardápio Digital pausado. Clientes não poderão enviar novos pedidos.'
+          : 'Cardápio Digital reaberto para pedidos!'
+      );
+    } catch (err) {
+      showToast(err && err.message ? err.message : 'Falha ao atualizar status do cardápio.', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
 /* ---------- Inicialização ---------- */
 
 function init() {
@@ -298,6 +352,8 @@ function init() {
   themeEngine.applyAllBrandSettings(storage.getBrandSettings(), storage.getCurrentUserRole());
   renderHeaderUserBadge();
   initHeaderUserMenu();
+  renderStoreStatusToggle();
+  initStoreStatusToggle();
   updatePendingOrdersBadge();
 
   // Erros de sincronização com a nuvem ficam visíveis ao usuário
@@ -515,6 +571,7 @@ function init() {
     const s = storage.getBrandSettings();
     const r = storage.getCurrentUserRole();
     themeEngine.applyAllBrandSettings(s, r);
+    renderStoreStatusToggle();
     const current = getActiveTarget();
     if (!brandConfig.canAccessView(r, s, current)) {
       navigate(brandConfig.getFirstAccessibleView(r, s));
@@ -573,6 +630,7 @@ function init() {
     }
     themeEngine.applyAllBrandSettings(brandSettings, userRole);
     renderHeaderUserBadge();
+    renderStoreStatusToggle();
 
     // Registra abertura de sessão salva uma única vez por aba/sessão do navegador
     try {

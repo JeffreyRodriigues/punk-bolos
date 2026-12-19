@@ -126,6 +126,7 @@
 
 
 
+
 <!-- CSS_INLINE:START -->
 
 <style>
@@ -3116,10 +3117,103 @@ html.dark .status-pronta {
   justify-content: center;
 }
 
+.menu-mod-hero {
+  width: 100%;
+  height: 165px;
+  border-radius: var(--radius-sm, 10px);
+  overflow: hidden;
+  background: var(--color-surface-alt, #f4f5f9);
+}
+
+.menu-mod-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Fotos reais nos cards da vitrine do Cardápio Digital */
+.menu-product-card.has-photo {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-product-media {
+  width: 92px;
+  height: 92px;
+  border-radius: var(--radius-sm, 10px);
+  overflow: hidden;
+  background: var(--color-surface-alt, #f4f5f9);
+  border: 1px solid var(--color-border, #e3e6ee);
+  flex-shrink: 0;
+}
+
+.menu-product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 560px) {
+  .menu-product-card.has-photo {
+    grid-template-columns: 78px 1fr;
+  }
+
+  .menu-product-card.has-photo .menu-product-media {
+    width: 78px;
+    height: 78px;
+  }
+
+  .menu-product-card.has-photo .menu-product-action {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+
+/* Status Loja Pausada / Fechada */
+.menu-badge-status--paused {
+  background: rgba(220, 38, 38, 0.16) !important;
+  border-color: rgba(220, 38, 38, 0.45) !important;
+  color: #fecaca !important;
+}
+
+.menu-badge-status--paused .menu-badge-dot {
+  background: #ef4444 !important;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.28) !important;
+  animation: none !important;
+}
+
+.menu-paused-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: var(--radius, 12px);
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  color: var(--color-text, #1c2030);
+  font-size: 0.9rem;
+}
+
+.menu-paused-banner strong {
+  color: #dc2626;
+  font-size: 0.95rem;
+}
+
+html.dark .menu-paused-banner strong {
+  color: #f87171;
+}
+
+
 
 
 </style>
 <!-- CSS_INLINE:END -->
+
 
 
 
@@ -4037,6 +4131,6 @@ html.dark .status-pronta {
   <div id="menuToastContainer" class="menu-toast-container" aria-live="polite"></div>
 
   <!-- Módulos ES6 -->
-  <script type="module" src="js/cardapio.js?v=31"></script>
+  <script type="module" src="js/cardapio.js?v=32"></script>
 </body>
 </html>

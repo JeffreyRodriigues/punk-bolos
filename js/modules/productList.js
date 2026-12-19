@@ -464,6 +464,17 @@ function createCard(p, fin) {
   const card = document.createElement('article');
   card.className = 'product-card';
 
+  if (p.imagemUrl) {
+    const media = document.createElement('div');
+    media.className = 'product-card-media';
+    const img = document.createElement('img');
+    img.src = p.imagemUrl;
+    img.alt = p.titulo || 'Foto do produto';
+    img.loading = 'lazy';
+    media.appendChild(img);
+    card.appendChild(media);
+  }
+
   /* Cabeçalho do Card: Tipo do Produto + Badge de Estoque */
   const header = document.createElement('div');
   header.className = 'product-card-header';

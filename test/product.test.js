@@ -291,4 +291,16 @@ test('filterProducts e paginateItems: filtra por tipo/busca e pagina corretament
   assert.equal(pOver.currentPage, 3);
   const pZero = product.paginateItems(muitosItens, 0, 12);
   assert.equal(pZero.currentPage, 1);
+});
+
+test('createProduct: preserva imagemUrl (URL ou Base64) e assume vazio por padrão', () => {
+  const semFoto = product.createProduct({ titulo: 'Clássico', valor: 25 });
+  assert.equal(semFoto.imagemUrl, '');
+
+  const comFoto = product.createProduct({
+    titulo: 'Pomeo Duplo',
+    valor: 34,
+    imagemUrl: '  https://cdn.exemplo.com/burger.webp  ',
+  });
+  assert.equal(comFoto.imagemUrl, 'https://cdn.exemplo.com/burger.webp');
 });

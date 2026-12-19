@@ -149,6 +149,19 @@ function renderMarcaTab(container, canEdit) {
         </div>
 
         <div class="form-field">
+          <label for="cfg-brand-status">Status do Cardápio Digital</label>
+          <select id="cfg-brand-status" ${disabled}>
+            <option value="aberto" ${!id.lojaPausada ? 'selected' : ''}>Aberto para pedidos</option>
+            <option value="pausado" ${id.lojaPausada ? 'selected' : ''}>Pausado / Fechado no momento</option>
+          </select>
+        </div>
+
+        <div class="form-field form-field-full">
+          <label for="cfg-brand-pausa-msg">Mensagem quando pausado (opcional)</label>
+          <input type="text" id="cfg-brand-pausa-msg" value="${esc(id.mensagemPausa)}" placeholder="Ex.: Estamos fechados agora. Voltamos às 18h!" ${disabled}>
+        </div>
+
+        <div class="form-field">
           <label for="cfg-brand-favicon">URL do Favicon (opcional)</label>
           <input type="url" id="cfg-brand-favicon" value="${esc(id.faviconUrl)}" placeholder="https://.../favicon.png" ${disabled}>
         </div>
@@ -224,6 +237,8 @@ function renderMarcaTab(container, canEdit) {
       instagram: container.querySelector('#cfg-brand-instagram').value.trim(),
       endereco: container.querySelector('#cfg-brand-endereco').value.trim(),
       horarioFuncionamento: container.querySelector('#cfg-brand-horario').value.trim(),
+      lojaPausada: container.querySelector('#cfg-brand-status')?.value === 'pausado',
+      mensagemPausa: container.querySelector('#cfg-brand-pausa-msg')?.value.trim() || '',
       rodapeComanda: container.querySelector('#cfg-brand-rodape').value.trim(),
       textoBoasVindasCardapio: container.querySelector('#cfg-brand-welcome').value.trim(),
     };

@@ -148,6 +148,18 @@ test('brandHtmlInjector: adapta cardapio.html (OG tags, categorias, textos e ico
   assert.match(out, /data-category="Combo">Combos<\/button>/);
   assert.doesNotMatch(out, /Bolo Inteiro/);
   assert.match(out, /Carregando cardápio\.\.\./);
+
+  const pausedBrand = {
+    ...POMEO_BRAND,
+    identidade: { ...POMEO_BRAND.identidade, lojaPausada: true },
+  };
+  const pausedHtml = injectBrandIntoHtml(
+    SAMPLE_CARDAPIO_HTML.replace('</body>', '<div class="menu-badge-status"><span class="menu-badge-dot"></span><span>Aberto para Pedidos</span></div></body>'),
+    pausedBrand,
+    'cardapio.html'
+  );
+  assert.match(pausedHtml, /menu-badge-status--paused/);
+  assert.match(pausedHtml, /Fechado \/ Pausado no momento/);
 });
 
 test('brandHtmlInjector: preserva Punk Bolos intacta quando brand é Punk Bolos', () => {

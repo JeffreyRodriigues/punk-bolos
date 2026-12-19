@@ -84,6 +84,7 @@ async function init() {
       themeEngine.applyBrandTheme(brand);
       themeEngine.applyBrandIdentity(brand);
       applyBrandMenuChrome(brand);
+      applyStoreOpenStatus(brand);
       const cleanWa = String(brand.identidade && brand.identidade.whatsapp ? brand.identidade.whatsapp : '').replace(/\D/g, '');
       if (cleanWa.length >= 10) {
         STORE_PHONE = cleanWa;
@@ -121,6 +122,47 @@ async function init() {
       showCardapioToast(pendingToast, 'success', 5000);
     }
   } catch (_) {}
+}
+
+/** Indica se a loja está pausada/fechada para novos pedidos no cardápio digital. */
+function isStorePaused() {
+  const b = storage.getBrandSettings();
+  return Boolean(b && b.identidade && b.identidade.lojaPausada);
+}
+
+/** Atualiza selo de status (Aberto / Pausado) e banner informativo no Cardápio Digital. */
+function applyStoreOpenStatus(brand) {
+  const paused = Boolean(brand && brand.identidade && brand.identidade.lojaPausada);
+  const badge = document.querySelector('.menu-badge-status');
+  if (badge) {
+    badge.classList.toggle('menu-badge-status--paused', paused);
+    const labelSpan = badge.querySelector('span:last-child');
+    if (labelSpan) {
+      labelSpan.textContent = paused ? 'Fechado / Pausado no momento' : 'Aberto para Pedidos';
+    }
+  }
+
+  const mainContainer = document.querySelector('main.menu-container');
+  let banner = document.getElementById('menuPausedBanner');
+  if (paused && mainContainer) {
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'menuPausedBanner';
+      banner.className = 'menu-paused-banner';
+      mainContainer.prepend(banner);
+    }
+    const msg = (brand.identidade && brand.identidade.mensagemPausa) || 'No momento estamos pausados para novos pedidos.';
+    const horario = (brand.identidade && brand.identidade.horarioFuncionamento) || '';
+    banner.innerHTML = `<strong>Loja pausada no momento</strong><span>${escapeHtml(msg)}${horario ? ` (${escapeHtml(horario)})` : ''}</span>`;
+    banner.hidden = false;
+  } else if (banner) {
+    banner.hidden = true;
+  }
+
+  const btnSubmit = document.getElementById('btnSubmitWhatsapp');
+  if (btnSubmit && paused) {
+    btnSubmit.disabled = true;
+  }
 }
 
 /* ---------- Sistema de Toasts e Confirmações do Cardápio ---------- */
@@ -1230,9 +1272,15 @@ function renderProducts() {
     const disp = menuService.verificarDisponibilidadeCardapio(p, saldoEstoque, catCfg);
     const inCart = cart.find((item) => item.id === p.id || item.produtoId === p.id);
 
-    card.className = `menu-product-card${!disp.disponivel ? ' esgotado' : ''}`;
+    const paused = isStorePaused();
+    card.className = `menu-product-card${!disp.disponivel ? ' esgotado' : ''}${p.imagemUrl ? ' has-photo' : ''}`;
+
+    const photoHtml = p.imagemUrl
+      ? `<div class="menu-product-media"><img class="menu-product-img" src="${escapeHtml(p.imagemUrl)}" alt="${escapeHtml(p.titulo)}" loading="lazy"></div>`
+      : '';
 
     card.innerHTML = `
+      ${photoHtml}
       <div class="menu-product-info">
         <div class="menu-badges-row">
           <span class="menu-product-badge">${escapeHtml(p.tipoProduto)}</span>
@@ -1244,21 +1292,23 @@ function renderProducts() {
       </div>
       <div class="menu-product-action">
         ${
-          !disp.disponivel
-            ? `<button type="button" class="btn-add-item" disabled>Esgotado</button>`
-            : brandConfig.categorySupportsModifiers(storage.getBrandSettings(), p.tipoProduto)
-              ? `<button type="button" class="btn-add-item btn-add-standard btn-customize-item" data-id="${p.id}">
-                  <span>＋</span> Personalizar
-                </button>`
-              : inCart
-                ? `<div class="menu-qty-control">
-                    <button type="button" class="btn-qty btn-minus" data-id="${p.id}" aria-label="Diminuir">－</button>
-                    <span class="qty-val">${inCart.quantidade}</span>
-                    <button type="button" class="btn-qty btn-plus" data-id="${p.id}" aria-label="Aumentar" ${inCart.quantidade >= disp.estoqueMax ? 'disabled title="Limite máximo disponível"' : ''}>＋</button>
-                  </div>`
-                : `<button type="button" class="btn-add-item btn-add-standard" data-id="${p.id}">
-                    <span>＋</span> Adicionar
+          paused
+            ? `<button type="button" class="btn-add-item" disabled>Fechado</button>`
+            : !disp.disponivel
+              ? `<button type="button" class="btn-add-item" disabled>Esgotado</button>`
+              : brandConfig.categorySupportsModifiers(storage.getBrandSettings(), p.tipoProduto)
+                ? `<button type="button" class="btn-add-item btn-add-standard btn-customize-item" data-id="${p.id}">
+                    <span>＋</span> Personalizar
                   </button>`
+                : inCart
+                  ? `<div class="menu-qty-control">
+                      <button type="button" class="btn-qty btn-minus" data-id="${p.id}" aria-label="Diminuir">－</button>
+                      <span class="qty-val">${inCart.quantidade}</span>
+                      <button type="button" class="btn-qty btn-plus" data-id="${p.id}" aria-label="Aumentar" ${inCart.quantidade >= disp.estoqueMax ? 'disabled title="Limite máximo disponível"' : ''}>＋</button>
+                    </div>`
+                  : `<button type="button" class="btn-add-item btn-add-standard" data-id="${p.id}">
+                      <span>＋</span> Adicionar
+                    </button>`
         }
       </div>
     `;
@@ -2191,6 +2241,13 @@ function openItemModifiersModal(prod, maxStock = 99) {
 
   body.innerHTML = '';
 
+  if (prod.imagemUrl) {
+    const hero = document.createElement('div');
+    hero.className = 'menu-mod-hero';
+    hero.innerHTML = `<img src="${escapeHtml(prod.imagemUrl)}" alt="${escapeHtml(prod.titulo)}">`;
+    body.appendChild(hero);
+  }
+
   // 1. Ponto da carne
   if (supportsDoneness && caps.donenessOptions.length > 0) {
     const sec = document.createElement('div');
@@ -2365,6 +2422,12 @@ function closeCartModal() {
 
 /* ---------- Envio do Pedido via WhatsApp ---------- */
 async function handleCheckout() {
+  if (isStorePaused()) {
+    const b = storage.getBrandSettings();
+    const pauseMsg = (b.identidade && b.identidade.mensagemPausa) || 'No momento estamos pausados para novos pedidos.';
+    showCardapioToast(pauseMsg, 'warn', 4500);
+    return;
+  }
   const nome = document.getElementById('clientName')?.value || '';
   const whatsapp = document.getElementById('clientPhone')?.value || '';
   const enderecoObj = currentDeliveryType === 'Entrega' ? getStructuredAddress('client') : null;

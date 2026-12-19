@@ -719,6 +719,16 @@
   .access-logs-filters .settings-inline-select {
     flex: 1 1 100%;
   }
+
+  .product-photo-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-store-btn {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+  }
 }
 
 /* ---------- Telas muito pequenas (<= 360px) ---------- */

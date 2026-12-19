@@ -42,11 +42,13 @@ create table if not exists public.products (
   valor            numeric not null default 0,
   detalhes         text not null default '',
   controla_estoque boolean not null default false,
+  imagem_url       text not null default '',
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now()
 );
 
 alter table public.products add column if not exists controla_estoque boolean not null default false;
+alter table public.products add column if not exists imagem_url text not null default '';
 
 -- ---------- 3. Tabela: productions ----------
 create table if not exists public.productions (
@@ -181,6 +183,7 @@ select
   p.valor,
   p.detalhes,
   p.controla_estoque,
+  p.imagem_url,
   case
     when p.tipo_produto = 'Bolo Inteiro' then 9999
     else greatest(

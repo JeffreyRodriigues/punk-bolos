@@ -21,6 +21,58 @@ const tamanhoWrap = document.getElementById('field-tamanho-wrap');
 /** Callback disparado após salvar/excluir (setado por app.js). */
 let onChange = () => {};
 
+/** Comprime a foto do produto no navegador (até 640px) para manter leve no banco e rápido no cardápio. */
+function compressProductPhoto(file, maxDim = 640, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Falha ao ler o arquivo de imagem.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Arquivo de imagem inválido ou corrompido.'));
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          const webp = canvas.toDataURL('image/webp', quality);
+          if (webp && webp.startsWith('data:image/webp')) {
+            return resolve(webp);
+          }
+        } catch {
+          // fallback para JPEG
+        }
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Atualiza a pré-visualização da foto do produto dentro do modal. */
+function updatePhotoPreview(url) {
+  const preview = document.getElementById('productPhotoPreview');
+  const placeholder = document.getElementById('productPhotoPlaceholder');
+  const clearBtn = document.getElementById('btnClearProductPhoto');
+  const clean = String(url || '').trim();
+  if (preview) {
+    if (clean) {
+      preview.src = clean;
+      preview.hidden = false;
+    } else {
+      preview.src = '';
+      preview.hidden = true;
+    }
+  }
+  if (placeholder) placeholder.hidden = Boolean(clean);
+  if (clearBtn) clearBtn.disabled = !clean;
+}
+
 /**
  * Registra o callback de notificação de mudanças.
  * @param {Function} cb - Função chamada após salvar/excluir.
@@ -90,6 +142,9 @@ export function openNew() {
   if (idEl) idEl.value = '';
   populateTipoOptions();
   updateTamanhoVisibility();
+  const imgUrlInput = document.getElementById('field-imagem-url');
+  if (imgUrlInput) imgUrlInput.value = '';
+  updatePhotoPreview('');
 
   titleEl.textContent = 'Novo Produto';
   openModal();
@@ -114,6 +169,10 @@ export function openEdit(productToEdit) {
   }
   document.getElementById('field-valor').value = productToEdit.valor != null ? productToEdit.valor : '';
   document.getElementById('field-detalhes').value = productToEdit.detalhes || '';
+  const imgUrlInput = document.getElementById('field-imagem-url');
+  const currentImg = String(productToEdit.imagemUrl || '').trim();
+  if (imgUrlInput) imgUrlInput.value = currentImg;
+  updatePhotoPreview(currentImg);
 
   titleEl.textContent = 'Editar Produto';
   openModal();
@@ -172,6 +231,7 @@ function showErrors(errors) {
  */
 function readFormData() {
   const idEl = getFieldIdEl();
+  const imgEl = document.getElementById('field-imagem-url');
   return {
     id: idEl ? idEl.value : '',
     titulo: document.getElementById('field-titulo').value,
@@ -179,6 +239,7 @@ function readFormData() {
     tamanho: document.getElementById('field-tamanho-produto').value,
     valor: document.getElementById('field-valor').value,
     detalhes: document.getElementById('field-detalhes').value,
+    imagemUrl: imgEl ? imgEl.value.trim() : '',
   };
 }
 
@@ -214,8 +275,12 @@ function handleSubmit(event) {
   const index = products.findIndex((p) => p.id === data.id);
 
   if (index !== -1) {
-    // EDIÇÃO: atualiza mantendo id
-    products[index] = product.createProduct({ ...data, id: data.id });
+    // EDIÇÃO: atualiza mantendo id e flag controlaEstoque existente
+    products[index] = product.createProduct({
+      ...data,
+      id: data.id,
+      controlaEstoque: products[index].controlaEstoque,
+    });
   } else {
     // CRIAÇÃO: novo produto
     products.push(product.createProduct(data));
@@ -232,6 +297,35 @@ function handleSubmit(event) {
 
 // Tamanho só para Bolo Inteiro
 document.getElementById('field-tipo-produto').addEventListener('change', updateTamanhoVisibility);
+
+// Upload, URL e remoção de foto do produto
+const photoFileInput = document.getElementById('field-imagem-file');
+const photoUrlInput = document.getElementById('field-imagem-url');
+const btnClearPhoto = document.getElementById('btnClearProductPhoto');
+
+photoFileInput?.addEventListener('change', async () => {
+  const file = photoFileInput.files && photoFileInput.files[0];
+  if (!file) return;
+  try {
+    const dataUrl = await compressProductPhoto(file);
+    if (photoUrlInput) photoUrlInput.value = dataUrl;
+    updatePhotoPreview(dataUrl);
+    showToast('Foto carregada! Clique em Salvar Produto para confirmar.', 'info');
+  } catch (err) {
+    showToast(err && err.message ? err.message : 'Erro ao processar foto.', 'error');
+  } finally {
+    photoFileInput.value = '';
+  }
+});
+
+photoUrlInput?.addEventListener('input', () => {
+  updatePhotoPreview(photoUrlInput.value);
+});
+
+btnClearPhoto?.addEventListener('click', () => {
+  if (photoUrlInput) photoUrlInput.value = '';
+  updatePhotoPreview('');
+});
 
 // Submit do formulário
 form.addEventListener('submit', handleSubmit);

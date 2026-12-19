@@ -263,6 +263,7 @@ function migrateProduct(product) {
     valor: Number(product.valor != null ? product.valor : product.preco) || 0,
     detalhes: String(product.detalhes != null ? product.detalhes : parts).trim(),
     controlaEstoque: Boolean(product.controlaEstoque),
+    imagemUrl: String(product.imagemUrl || product.imagem_url || '').trim(),
   };
 }
 
@@ -509,9 +510,9 @@ function fromOrderRow(row) {
   };
 }
 
-/** Produto (app) → linha do banco. */
-function toProductRow(product) {
-  return {
+/** Produto (app) → linha do banco (inclui imagem_url apenas quando usada ou limpa). */
+function toProductRow(product, includeEmptyImage = false) {
+  const row = {
     id: product.id,
     titulo: product.titulo || '',
     tipo_produto: product.tipoProduto || 'Fatia',
@@ -520,6 +521,11 @@ function toProductRow(product) {
     detalhes: product.detalhes || '',
     controla_estoque: Boolean(product.controlaEstoque),
   };
+  const img = String(product.imagemUrl || '').trim();
+  if (img || includeEmptyImage) {
+    row.imagem_url = img;
+  }
+  return row;
 }
 
 /** Linha do banco → produto (app). */
@@ -532,6 +538,7 @@ function fromProductRow(row) {
     valor: Number(row.valor) || 0,
     detalhes: row.detalhes || '',
     controlaEstoque: Boolean(row.controla_estoque),
+    imagemUrl: String(row.imagem_url || '').trim(),
   };
 }
 
@@ -1280,6 +1287,7 @@ export async function initPublicMenu() {
           valor: Number(row.valor) || 0,
           detalhes: row.detalhes || '',
           controlaEstoque: Boolean(row.controla_estoque),
+          imagemUrl: String(row.imagem_url || '').trim(),
           estoqueDisponivel: row.estoque_disponivel != null ? Number(row.estoque_disponivel) : undefined,
         }));
         online = true;
@@ -1523,7 +1531,8 @@ function diffProducts(previous, next) {
     if (!old) {
       supabase.insertProduct(toProductRow(product)).catch((e) => reportError('Falha ao criar produto', e.message));
     } else if (JSON.stringify(old) !== JSON.stringify(product)) {
-      supabase.updateProduct(product.id, toProductRow(product)).catch((e) => reportError('Falha ao atualizar produto', e.message));
+      const clearingImage = Boolean(old.imagemUrl && !product.imagemUrl);
+      supabase.updateProduct(product.id, toProductRow(product, clearingImage)).catch((e) => reportError('Falha ao atualizar produto', e.message));
     }
     byId.delete(product.id);
   });
