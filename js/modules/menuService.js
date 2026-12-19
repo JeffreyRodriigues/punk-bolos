@@ -240,6 +240,9 @@ export function gerarMensagemPedidoWhatsapp(
     const itemTotal = (Number(item.quantidade) || 1) * (Number(item.valor) || 0);
 
     let linha = `- ${qtd}x ${tipo}${tam}${titulo}${tagEncomenda} (${formatarMoeda(itemTotal)})`;
+    if (item.pontoCarne) {
+      linha += `\n  * Ponto da carne: ${item.pontoCarne}`;
+    }
     if (item.estiloDecoracao) {
       linha += `\n  * Estilo: ${item.estiloDecoracao}`;
     }
@@ -247,12 +250,15 @@ export function gerarMensagemPedidoWhatsapp(
       const adicStr = item.adicionais.map((a) => `${a.titulo || a.nome} (+${formatarMoeda(a.valor)})`).join(', ');
       linha += `\n  * Adicionais: ${adicStr}`;
     }
+    if (Array.isArray(item.remocoes) && item.remocoes.length > 0) {
+      linha += `\n  * Retirar: ${item.remocoes.join(', ')}`;
+    }
     if (item.dataEntrega || item.horarioEntrega) {
       const dtStr = [item.dataEntrega, item.horarioEntrega].filter(Boolean).join(' as ');
       linha += `\n  * Agendamento: ${dtStr}`;
     }
-    if (item.observacao) {
-      linha += `\n  * Obs: ${item.observacao}`;
+    if (item.observacao || item.observacaoItem) {
+      linha += `\n  * Obs: ${item.observacao || item.observacaoItem}`;
     }
     if (item.termosAceitos) {
       linha += `\n  * Termos de transporte/pagamento aceitos: Sim`;

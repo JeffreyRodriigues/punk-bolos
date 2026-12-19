@@ -20,6 +20,7 @@ import * as dateFilter from './dateFilter.js';
 import * as brandConfig from './brandConfig.js';
 import { showToast } from './toast.js';
 import { formatCurrency, formatDate } from '../utils/money.js';
+import { formatItemModifiers } from '../utils/describe.js';
 import { formatarWhatsappLink, gerarMensagemPedido } from './customerService.js';
 
 /* ---------- Constantes & Estado de Paginação & Visualização ---------- */
@@ -641,6 +642,13 @@ function createCard(o) {
     itemTitle.textContent = `${item.quantidade}× ${item.tipoProduto || ''} ${item.sabor || ''}${size}`.trim();
 
     itemInfo.appendChild(itemTitle);
+    const modsStr = formatItemModifiers(item);
+    if (modsStr) {
+      const modsEl = document.createElement('div');
+      modsEl.className = 'order-item-modifiers';
+      modsEl.textContent = modsStr;
+      itemInfo.appendChild(modsEl);
+    }
     itemRow.appendChild(itemInfo);
 
     const itemPrice = document.createElement('div');
@@ -648,7 +656,7 @@ function createCard(o) {
     if (item.cortesia) {
       itemPrice.textContent = 'Cortesia';
     } else {
-      const subtotal = (Number(item.valorUnitario) || 0) * (Number(item.quantidade) || 0);
+      const subtotal = order.itemEffectiveUnitPrice(item) * (Number(item.quantidade) || 0);
       itemPrice.textContent = formatCurrency(subtotal);
     }
     itemRow.appendChild(itemPrice);
@@ -762,13 +770,15 @@ export function printOrders(ordersList = []) {
       const itemsRows = itens
         .map((it) => {
           const size = it.tamanho ? ` (${it.tamanho})` : '';
+          const mods = formatItemModifiers(it);
+          const modsHtml = mods ? `<div class="print-td-mods">${mods}</div>` : '';
           const price = it.cortesia
             ? 'Cortesia'
-            : formatCurrency((Number(it.valorUnitario) || 0) * (Number(it.quantidade) || 0));
+            : formatCurrency(order.itemEffectiveUnitPrice(it) * (Number(it.quantidade) || 0));
           return `
             <tr>
               <td class="print-td-qtd">${it.quantidade}×</td>
-              <td class="print-td-desc"><strong>${it.tipoProduto || ''}</strong> ${it.sabor || ''}${size}</td>
+              <td class="print-td-desc"><strong>${it.tipoProduto || ''}</strong> ${it.sabor || ''}${size}${modsHtml}</td>
               <td class="print-td-val">${price}</td>
             </tr>
           `;

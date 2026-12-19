@@ -92,6 +92,20 @@ function renderMarcaTab(container, canEdit) {
         </div>
 
         <div class="form-field">
+          <label for="cfg-brand-segmento">Vertente / Segmento do Negócio</label>
+          <select id="cfg-brand-segmento" ${disabled}>
+            ${Object.values(brandConfig.BUSINESS_SEGMENTS)
+              .map((seg) => {
+                const effectiveSeg = brandConfig.getBrandSegment(draftSettings);
+                const selected = effectiveSeg === seg.id ? 'selected' : '';
+                return `<option value="${esc(seg.id)}" ${selected}>${esc(seg.label)}</option>`;
+              })
+              .join('')}
+          </select>
+          <span class="settings-hint">Define recursos específicos da operação (ex.: Wizard de Bolos na Confeitaria; Ponto da carne, Adicionais e Remoções por item na Hamburgueria).</span>
+        </div>
+
+        <div class="form-field">
           <label for="cfg-brand-slogan">Slogan / Subtítulo</label>
           <input type="text" id="cfg-brand-slogan" value="${esc(id.slogan)}" placeholder="Ex.: Confeitaria artesanal" ${disabled}>
         </div>
@@ -202,6 +216,7 @@ function renderMarcaTab(container, canEdit) {
     e.preventDefault();
     draftSettings.identidade = {
       nome: container.querySelector('#cfg-brand-nome').value.trim(),
+      segmento: container.querySelector('#cfg-brand-segmento')?.value || '',
       slogan: container.querySelector('#cfg-brand-slogan').value.trim(),
       logoUrl: container.querySelector('#cfg-brand-logo-url').value.trim(),
       faviconUrl: container.querySelector('#cfg-brand-favicon').value.trim(),

@@ -9,6 +9,7 @@
    ============================================================ */
 
 import { formatCurrency } from '../utils/money.js';
+import { formatItemModifiers } from '../utils/describe.js';
 
 /**
  * Remove caracteres não numéricos e formata o telefone para o padrão WhatsApp.
@@ -396,12 +397,17 @@ export function gerarMensagemPedido(order, brandName = 'Punk Bolos') {
     }
     const tam = item.tamanho ? `(${item.tamanho})` : '';
     const sabor = item.sabor ? ` ${item.sabor}` : '';
-    const totalItem = (Number(item.quantidade) || 1) * (Number(item.valorUnitario) || 0);
+    const addonsUnit = Array.isArray(item.adicionais)
+      ? item.adicionais.reduce((s, a) => s + Math.max(0, Number(a && a.valor) || 0), 0)
+      : 0;
+    const totalItem = (Number(item.quantidade) || 1) * ((Number(item.valorUnitario) || 0) + addonsUnit);
     const valorStr = item.cortesia
       ? 'Cortesia'
       : (Number(totalItem) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const mods = formatItemModifiers(item);
+    const modsLine = mods ? `\n   -> ${mods}` : '';
 
-    return `${qtd} x ${tipo}${tam}${sabor} - ${valorStr}`;
+    return `${qtd} x ${tipo}${tam}${sabor} - ${valorStr}${modsLine}`;
   }).join('\n');
 
   const valorTotalStr = (Number(order.valorTotal) || 0).toLocaleString('pt-BR', {

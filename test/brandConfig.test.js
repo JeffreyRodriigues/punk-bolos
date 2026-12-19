@@ -153,4 +153,29 @@ describe('brandConfig.js — White Label, Presets, Categorias e Permissões', ()
       ['Burger', 'Combo', 'Bebida']
     );
   });
+
+  test('Vertentes (confeitaria vs hamburgueria): capacidades e regras de modificadores', () => {
+    const punk = brandConfig.getDefaultBrandSettings();
+    assert.equal(brandConfig.getBrandSegment(punk), 'confeitaria');
+    assert.equal(brandConfig.getBrandCapabilities(punk).itemModifiers, false);
+    assert.equal(brandConfig.categorySupportsModifiers(punk, 'Fatia'), false);
+
+    const pomeo = brandConfig.normalizeBrandSettings({
+      identidade: { nome: 'Pomeo Burguer', segmento: 'hamburgueria' },
+      categorias: [
+        { id: 'c1', nome: 'Burger', labelPlural: 'Burgers', ativo: true },
+        { id: 'c2', nome: 'Porção', labelPlural: 'Porções', ativo: true },
+        { id: 'c3', nome: 'Bebida', labelPlural: 'Bebidas', ativo: true },
+        { id: 'c4', nome: 'Adicional', labelPlural: 'Adicionais', ativo: true },
+      ],
+    });
+    assert.equal(brandConfig.getBrandSegment(pomeo), 'hamburgueria');
+    assert.equal(brandConfig.getBrandCapabilities(pomeo).meatDoneness, true);
+    assert.equal(brandConfig.categorySupportsModifiers(pomeo, 'Burger'), true);
+    assert.equal(brandConfig.categorySupportsModifiers(pomeo, 'Porção'), true);
+    assert.equal(brandConfig.categorySupportsModifiers(pomeo, 'Bebida'), false);
+    assert.equal(brandConfig.categorySupportsModifiers(pomeo, 'Adicional'), false);
+    assert.equal(brandConfig.categorySupportsMeatDoneness(pomeo, 'Burger'), true);
+    assert.equal(brandConfig.categorySupportsMeatDoneness(pomeo, 'Porção'), false);
+  });
 });

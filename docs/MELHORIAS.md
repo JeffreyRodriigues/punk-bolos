@@ -519,6 +519,16 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Nova coluna **Último acesso** e card **Histórico de Acessos** (com filtros por usuário e evento) em **Configurações -> Usuários & Acessos**.
   - CSS inline compilado via `node tools/build-css.js` e cache-busters atualizados (`app.js?v=88`, `login.js?v=18`).
 
+### 63. Vertentes de Negócio (Confeitaria / Hamburgueria) e Modificadores por Item (Entrega 2A)
+- **Motor de Vertentes (`brandConfig.js`, `settingsView.js`, `seed_pomeo_burguer.sql`, `test/brandConfig.test.js`):**
+  - Criado o catálogo `BUSINESS_SEGMENTS` (`confeitaria`, `hamburgueria`, `generico`) com capacidades comportamentais (`cakeWizard`, `itemModifiers`, `meatDoneness`, `itemAddons`, `itemRemovals`, `madeToOrderLabel`) e inferência automática retrocompatível.
+  - Novo seletor **Vertente / Segmento do Negócio** em **Configurações -> Marca & Identidade**.
+- **Modificadores por Item no Painel e Cardápio (`order.js`, `orderForm.js`, `orderList.js`, `describe.js`, `customerService.js`, `menuService.js`, `cardapio.js`, `cardapio.html`, `css/styles.css`, `css/cardapio.css`, `test/order.test.js`):**
+  - Suporte a `pontoCarne`, `adicionais` pagos vinculados ao item (somando no `valorUnitario` efetivo e no total do pedido), `remocoes` rápidas e `observacaoItem`.
+  - Painel dobrável **Personalizar** dentro de cada item no modal de pedidos (ativo apenas em marcas de hamburgueria/delivery, mantendo a Punk Bolos intacta).
+  - Modal `#itemModifiersModal` no Cardápio Digital permitindo que o cliente personalize ponto da carne, adicionais, remoções e observações por item antes de adicionar à sacola, com resumo completo nos cards, na comanda impressa e na mensagem do WhatsApp.
+  - CSS inline compilado via `node tools/build-css.js`, cache-busters atualizados (`app.js?v=90`, `cardapio.js?v=31`) e **309/309** testes passando.
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

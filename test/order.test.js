@@ -310,3 +310,37 @@ test('validateOrder: aceita desconto válido ou zerado', () => {
   });
   assert.equal(r.valid, true);
 });
+
+test('Modificadores por item: soma adicionais no valorUnitario efetivo e preserva ponto/remoções/obs', () => {
+  const p = order.createOrder(
+    {
+      cliente: 'Carlos',
+      data: '2026-12-19',
+      itens: [
+        {
+          tipoProduto: 'Burger',
+          sabor: 'Tradicional',
+          quantidade: 2,
+          valorUnitario: 28,
+          pontoCarne: 'Ao ponto',
+          remocoes: ['Sem tomate', 'Sem cebola'],
+          adicionais: [
+            { produtoId: 'add1', titulo: 'Extra Bacon', valor: 5 },
+            { produtoId: 'add2', titulo: 'Extra Cheddar', valor: 4.5 },
+          ],
+          observacaoItem: 'Molho à parte',
+        },
+      ],
+      desconto: 5,
+    },
+    1050
+  );
+
+  // Unitario efetivo = 28 + 5 + 4.5 = 37.50 -> 2x = 75.00 -> menos desconto 5 = 70.00
+  assert.equal(order.itemAddonsUnitTotal(p.itens[0]), 9.5);
+  assert.equal(order.itemEffectiveUnitPrice(p.itens[0]), 37.5);
+  assert.equal(p.valorTotal, 70);
+  assert.equal(p.itens[0].pontoCarne, 'Ao ponto');
+  assert.deepEqual(p.itens[0].remocoes, ['Sem tomate', 'Sem cebola']);
+  assert.equal(p.itens[0].observacaoItem, 'Molho à parte');
+});

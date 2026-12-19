@@ -7,6 +7,32 @@
    ============================================================ */
 
 /**
+ * Formata os modificadores de um item (ponto da carne, adicionais, remoções, obs)
+ * em uma linha compacta para cards, comandas e WhatsApp.
+ * @param {Object} item - Item do pedido.
+ * @returns {string} Texto resumido (ou "" se não houver modificadores).
+ */
+export function formatItemModifiers(item) {
+  if (!item || typeof item !== 'object') return '';
+  const parts = [];
+  if (item.pontoCarne) parts.push(String(item.pontoCarne).trim());
+  if (Array.isArray(item.adicionais) && item.adicionais.length > 0) {
+    const adds = item.adicionais
+      .map((a) => (a && a.titulo ? `+${String(a.titulo).trim()}` : ''))
+      .filter(Boolean);
+    if (adds.length > 0) parts.push(adds.join(', '));
+  }
+  if (Array.isArray(item.remocoes) && item.remocoes.length > 0) {
+    const rems = item.remocoes.map((r) => String(r || '').trim()).filter(Boolean);
+    if (rems.length > 0) parts.push(rems.join(', '));
+  }
+  if (item.observacaoItem) {
+    parts.push(`Obs: ${String(item.observacaoItem).trim()}`);
+  }
+  return parts.join(' · ');
+}
+
+/**
  * Formata a lista de itens de um pedido para exibição.
  * O campo "sabor" guarda o título do produto do catálogo.
  * Ex.: "2× Fatia de chocolate · 1× Bolo M Red Velvet"
@@ -24,7 +50,9 @@ export function describeItens(order) {
       const type = item.tipoProduto || 'Fatia';
       const label = item.sabor || type;
       const cortesia = item.cortesia ? ' (Cortesia)' : '';
-      return `${qty}× ${label}${cortesia}`;
+      const mods = formatItemModifiers(item);
+      const modsStr = mods ? ` [${mods}]` : '';
+      return `${qty}× ${label}${modsStr}${cortesia}`;
     })
     .join(' · ');
 }

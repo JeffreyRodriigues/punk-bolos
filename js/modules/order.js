@@ -127,9 +127,31 @@ export function calculateTotal(quantity, unitPrice) {
 }
 
 /**
+ * Soma o valor unitário dos adicionais vinculados a um item.
+ * @param {Object} item - Item do pedido.
+ * @returns {number} Soma arredondada em 2 casas.
+ */
+export function itemAddonsUnitTotal(item) {
+  const addons = Array.isArray(item && item.adicionais) ? item.adicionais : [];
+  const sum = addons.reduce((acc, a) => acc + Math.max(0, Number(a && a.valor) || 0), 0);
+  return Math.round(sum * 100) / 100;
+}
+
+/**
+ * Retorna o preço unitário efetivo do item (valor base + adicionais vinculados).
+ * @param {Object} item - Item do pedido.
+ * @returns {number} Valor unitário efetivo arredondado.
+ */
+export function itemEffectiveUnitPrice(item) {
+  const base = Number(item && item.valorUnitario) || 0;
+  return Math.round((base + itemAddonsUnitTotal(item)) * 100) / 100;
+}
+
+/**
  * Normaliza e sanitiza a lista de itens do pedido.
  * Remove itens vazios (sem produto e sem sabor) e garante números válidos.
- * Um item é mantido mesmo sem sabor (produtos do catálogo podem não ter).
+ * Preserva modificadores opcionais (pontoCarne, remocoes, adicionais, observacaoItem)
+ * apenas quando presentes para manter retrocompatibilidade total.
  * @param {Array<Object>|undefined} rawItems - Itens crus do formulário.
  * @returns {Array<Object>} Itens válidos.
  */
@@ -138,8 +160,9 @@ export function normalizeItems(rawItems) {
     return [];
   }
 
-    return rawItems
-      .map((item) => ({
+  return rawItems
+    .map((item) => {
+      const normalized = {
         produtoId: item.produtoId ? String(item.produtoId) : '',
         tipoProduto: String(item.tipoProduto || '').trim(),
         tamanho: (item.tamanho || '').trim(),
@@ -147,8 +170,33 @@ export function normalizeItems(rawItems) {
         quantidade: Number(item.quantidade) || 0,
         valorUnitario: Number(item.valorUnitario) || 0,
         cortesia: Boolean(item.cortesia) || false,
-      }))
-      .filter((item) => item.tipoProduto !== '' || item.sabor !== '');
+      };
+
+      const ponto = String(item.pontoCarne || '').trim();
+      if (ponto) normalized.pontoCarne = ponto;
+
+      const remocoes = Array.isArray(item.remocoes)
+        ? [...new Set(item.remocoes.map((r) => String(r || '').trim()).filter(Boolean))]
+        : [];
+      if (remocoes.length > 0) normalized.remocoes = remocoes;
+
+      const adicionais = Array.isArray(item.adicionais)
+        ? item.adicionais
+            .filter((a) => a && typeof a === 'object' && String(a.titulo || '').trim())
+            .map((a) => ({
+              produtoId: a.produtoId ? String(a.produtoId) : '',
+              titulo: String(a.titulo).trim(),
+              valor: Math.max(0, Math.round((Number(a.valor) || 0) * 100) / 100),
+            }))
+        : [];
+      if (adicionais.length > 0) normalized.adicionais = adicionais;
+
+      const obsItem = String(item.observacaoItem || '').trim();
+      if (obsItem) normalized.observacaoItem = obsItem;
+
+      return normalized;
+    })
+    .filter((item) => item.tipoProduto !== '' || item.sabor !== '');
 }
 
 /**
@@ -167,7 +215,7 @@ export function totalQuantity(items) {
  */
 export function totalValue(items) {
   const sum = (items || []).reduce(
-    (acc, item) => acc + (item.cortesia ? 0 : calculateTotal(item.quantidade, item.valorUnitario)),
+    (acc, item) => acc + (item.cortesia ? 0 : calculateTotal(item.quantidade, itemEffectiveUnitPrice(item))),
     0
   );
   return Math.round(sum * 100) / 100;

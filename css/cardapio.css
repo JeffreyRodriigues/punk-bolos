@@ -2748,3 +2748,153 @@ html.dark .status-pronta {
   transform: translateY(1px);
 }
 
+/* ============================================================
+   MODAL DE PERSONALIZAÇÃO DE ITEM (HAMBURGUERIA / DELIVERY)
+   ============================================================ */
+.menu-mod-card {
+  position: relative;
+  z-index: 2;
+  width: min(94vw, 480px);
+  max-height: 86vh;
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text, #1c2030);
+  border: 1px solid var(--color-border, #e3e6ee);
+  border-radius: var(--radius, 14px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+.menu-mod-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--color-border, #e3e6ee);
+}
+
+.menu-mod-header h3 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.menu-mod-sub {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--color-text-muted, #6b7280);
+}
+
+.menu-mod-header .btn-icon-close {
+  border: 1px solid var(--color-border, #e3e6ee);
+  background: var(--color-surface-alt, #f4f5f9);
+  color: inherit;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.menu-mod-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.menu-mod-heading {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted, #6b7280);
+}
+
+.menu-mod-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.menu-mod-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border, #e3e6ee);
+  background: var(--color-surface-alt, #f4f5f9);
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.menu-mod-pill.active {
+  background: var(--color-primary, #c2410c);
+  border-color: var(--color-primary, #c2410c);
+  color: var(--color-on-primary, #ffffff);
+}
+
+.menu-mod-pill--removal.active {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.menu-mod-addons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.menu-mod-addon-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--color-border, #e3e6ee);
+  background: var(--color-surface-alt, #f4f5f9);
+  cursor: pointer;
+  font-size: 0.86rem;
+}
+
+.menu-mod-addon-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.menu-mod-addon-price {
+  font-weight: 700;
+  color: var(--color-primary, #c2410c);
+}
+
+.menu-mod-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--color-border, #e3e6ee);
+  background: var(--color-surface-alt, #f4f5f9);
+  color: inherit;
+  font-size: 0.88rem;
+}
+
+.menu-mod-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--color-border, #e3e6ee);
+  background: var(--color-surface, #ffffff);
+}
+
+.menu-mod-confirm-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+

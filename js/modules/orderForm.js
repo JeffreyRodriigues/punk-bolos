@@ -16,8 +16,9 @@ import * as order from './order.js';
 import * as product from './product.js';
 import * as estoque from './estoque.js';
 import * as customerService from './customerService.js';
+import * as brandConfig from './brandConfig.js';
 import { formatCurrency } from '../utils/money.js';
-import { defaultItemType } from '../utils/describe.js';
+import { defaultItemType, formatItemModifiers } from '../utils/describe.js';
 import { showToast } from './toast.js';
 
 /* ---------- Elementos do DOM (resolvidos uma única vez) ---------- */
@@ -293,25 +294,237 @@ function createItemRow(item = {}) {
 
   bottomRow.append(stepperWrap, priceBox, cortesiaLabel);
 
+  // Estado dos modificadores por item (ativo apenas em vertentes como hamburgueria/delivery)
+  const itemModState = {
+    pontoCarne: String(item.pontoCarne || '').trim(),
+    remocoes: Array.isArray(item.remocoes) ? [...item.remocoes] : [],
+    adicionais: Array.isArray(item.adicionais)
+      ? item.adicionais.map((a) => ({
+          produtoId: a.produtoId ? String(a.produtoId) : '',
+          titulo: String(a.titulo || '').trim(),
+          valor: Number(a.valor) || 0,
+        }))
+      : [],
+    observacaoItem: String(item.observacaoItem || '').trim(),
+  };
+
+  const modsWrap = document.createElement('div');
+  modsWrap.className = 'item-mods-wrap';
+  let modsPanelOpen = Boolean(
+    itemModState.pontoCarne ||
+    itemModState.remocoes.length > 0 ||
+    itemModState.adicionais.length > 0 ||
+    itemModState.observacaoItem
+  );
+
+  function renderModifiersUI() {
+    const brand = storage.getBrandSettings();
+    const currentType = tipoSelect.value;
+    const supportsMods = brandConfig.categorySupportsModifiers(brand, currentType);
+    modsWrap.innerHTML = '';
+    modsWrap.hidden = !supportsMods;
+    if (!supportsMods) {
+      itemModState.pontoCarne = '';
+      itemModState.remocoes = [];
+      itemModState.adicionais = [];
+      itemModState.observacaoItem = '';
+      return;
+    }
+
+    const caps = brandConfig.getBrandCapabilities(brand);
+    const supportsDoneness = brandConfig.categorySupportsMeatDoneness(brand, currentType);
+    if (!supportsDoneness) {
+      itemModState.pontoCarne = '';
+    }
+
+    const bar = document.createElement('div');
+    bar.className = 'item-mods-bar';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'btn-item-mods-toggle';
+
+    const summarySpan = document.createElement('span');
+    summarySpan.className = 'item-mods-summary';
+
+    const updateBarSummary = () => {
+      const count =
+        (itemModState.pontoCarne ? 1 : 0) +
+        itemModState.adicionais.length +
+        itemModState.remocoes.length +
+        (itemModState.observacaoItem ? 1 : 0);
+      toggleBtn.textContent = count > 0
+        ? `Personalizar (${count}) ${modsPanelOpen ? '▲' : '▼'}`
+        : `Personalizar ${modsPanelOpen ? '▲' : '▼'}`;
+      toggleBtn.classList.toggle('has-mods', count > 0);
+      summarySpan.textContent = formatItemModifiers(itemModState);
+    };
+
+    bar.append(toggleBtn, summarySpan);
+    modsWrap.appendChild(bar);
+
+    const panel = document.createElement('div');
+    panel.className = 'item-mods-panel';
+    panel.hidden = !modsPanelOpen;
+
+    toggleBtn.addEventListener('click', () => {
+      modsPanelOpen = !modsPanelOpen;
+      panel.hidden = !modsPanelOpen;
+      updateBarSummary();
+    });
+
+    // 1. Ponto da Carne
+    if (supportsDoneness && caps.donenessOptions.length > 0) {
+      const grp = document.createElement('div');
+      grp.className = 'item-mods-group';
+      const lbl = document.createElement('span');
+      lbl.className = 'item-mods-label';
+      lbl.textContent = 'Ponto da carne';
+      const pills = document.createElement('div');
+      pills.className = 'item-mods-pills';
+      caps.donenessOptions.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'item-mod-pill' + (itemModState.pontoCarne === opt ? ' active' : '');
+        btn.textContent = opt;
+        btn.addEventListener('click', () => {
+          itemModState.pontoCarne = itemModState.pontoCarne === opt ? '' : opt;
+          pills.querySelectorAll('.item-mod-pill').forEach((b) => {
+            b.classList.toggle('active', b.textContent === itemModState.pontoCarne);
+          });
+          updateBarSummary();
+        });
+        pills.appendChild(btn);
+      });
+      grp.append(lbl, pills);
+      panel.appendChild(grp);
+    }
+
+    // 2. Adicionais pagos (produtos da categoria "Adicional")
+    const addonProducts = product.getProducts().filter(
+      (p) => String(p.tipoProduto || '').toLowerCase() === 'adicional'
+    );
+    if (caps.itemAddons && addonProducts.length > 0) {
+      const grp = document.createElement('div');
+      grp.className = 'item-mods-group';
+      const lbl = document.createElement('span');
+      lbl.className = 'item-mods-label';
+      lbl.textContent = 'Adicionais (soma no valor do item)';
+      const pills = document.createElement('div');
+      pills.className = 'item-mods-pills';
+
+      addonProducts.forEach((ap) => {
+        const isSelected = () =>
+          itemModState.adicionais.some(
+            (a) => (a.produtoId && a.produtoId === ap.id) || a.titulo.toLowerCase() === ap.titulo.toLowerCase()
+          );
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'item-mod-pill item-mod-pill--addon' + (isSelected() ? ' active' : '');
+        btn.textContent = `+ ${ap.titulo} (${formatCurrency(ap.valor)})`;
+        btn.addEventListener('click', () => {
+          if (isSelected()) {
+            itemModState.adicionais = itemModState.adicionais.filter(
+              (a) => !(a.produtoId === ap.id || a.titulo.toLowerCase() === ap.titulo.toLowerCase())
+            );
+          } else {
+            itemModState.adicionais.push({
+              produtoId: ap.id,
+              titulo: ap.titulo,
+              valor: Number(ap.valor) || 0,
+            });
+          }
+          btn.classList.toggle('active', isSelected());
+          updateBarSummary();
+          updateItemInfo();
+          recalcTotal();
+        });
+        pills.appendChild(btn);
+      });
+
+      grp.append(lbl, pills);
+      panel.appendChild(grp);
+    }
+
+    // 3. Retirar ingredientes
+    if (caps.itemRemovals && caps.quickRemovalTags.length > 0) {
+      const grp = document.createElement('div');
+      grp.className = 'item-mods-group';
+      const lbl = document.createElement('span');
+      lbl.className = 'item-mods-label';
+      lbl.textContent = 'Retirar ingredientes';
+      const pills = document.createElement('div');
+      pills.className = 'item-mods-pills';
+      caps.quickRemovalTags.forEach((tag) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'item-mod-pill item-mod-pill--removal' + (itemModState.remocoes.includes(tag) ? ' active' : '');
+        btn.textContent = tag;
+        btn.addEventListener('click', () => {
+          if (itemModState.remocoes.includes(tag)) {
+            itemModState.remocoes = itemModState.remocoes.filter((r) => r !== tag);
+          } else {
+            itemModState.remocoes.push(tag);
+          }
+          btn.classList.toggle('active', itemModState.remocoes.includes(tag));
+          updateBarSummary();
+        });
+        pills.appendChild(btn);
+      });
+      grp.append(lbl, pills);
+      panel.appendChild(grp);
+    }
+
+    // 4. Observação curta do item
+    const obsGrp = document.createElement('div');
+    obsGrp.className = 'item-mods-group';
+    const obsInput = document.createElement('input');
+    obsInput.type = 'text';
+    obsInput.className = 'item-mod-obs-input';
+    obsInput.placeholder = 'Obs. deste item (ex.: molho à parte, cortar ao meio)...';
+    obsInput.value = itemModState.observacaoItem;
+    obsInput.addEventListener('input', () => {
+      itemModState.observacaoItem = obsInput.value.trim();
+      updateBarSummary();
+    });
+    obsGrp.appendChild(obsInput);
+    panel.appendChild(obsGrp);
+
+    modsWrap.appendChild(panel);
+    updateBarSummary();
+  }
+
+  row._getModifiers = () => ({
+    pontoCarne: itemModState.pontoCarne,
+    remocoes: [...itemModState.remocoes],
+    adicionais: itemModState.adicionais.map((a) => ({ ...a })),
+    observacaoItem: itemModState.observacaoItem,
+  });
+
   /**
-   * Mostra o preço unitário do produto selecionado, subtotal e o saldo disponível
+   * Mostra o preço unitário do produto selecionado (incluindo adicionais), subtotal e o saldo disponível
    */
   function updateItemInfo() {
     const chosen = product.getProducts().find((p) => p.id === saborSelect.value);
     const qtd = Math.max(1, parseInt(qtdInput.value, 10) || 1);
-    const unitVal = chosen ? Number(chosen.valor) || 0 : 0;
+    const baseVal = chosen ? Number(chosen.valor) || 0 : 0;
+    const addonsVal = order.itemAddonsUnitTotal(itemModState);
+    const unitVal = Math.round((baseVal + addonsVal) * 100) / 100;
     const isCortesia = cortesiaCheckbox.checked;
 
-    priceEl.textContent = chosen ? `${formatCurrency(unitVal)} un` : '';
+    priceEl.textContent = chosen
+      ? (addonsVal > 0 ? `${formatCurrency(unitVal)} un (+${formatCurrency(addonsVal)})` : `${formatCurrency(unitVal)} un`)
+      : '';
     subtotalEl.textContent = chosen ? (isCortesia ? 'Grátis (Cortesia)' : formatCurrency(unitVal * qtd)) : 'R$ 0,00';
 
     if (chosen) {
+      const caps = brandConfig.getBrandCapabilities(storage.getBrandSettings());
       const disp = estoque.disponivel(chosen);
       const produzido = estoque.totalProduzido(chosen.id);
       const reservado = estoque.totalReservado(chosen.id);
       stockEl.hidden = false;
       if (produzido <= 0) {
-        stockEl.textContent = estoque.isSobEncomenda(chosen) ? 'Sob Encomenda' : 'Sem produção';
+        stockEl.textContent = estoque.isSobEncomenda(chosen) ? caps.madeToOrderLabel : 'Sem produção';
       } else if (reservado > 0) {
         stockEl.textContent = `Disp: ${disp} (${reservado} res)`;
       } else {
@@ -334,12 +547,14 @@ function createItemRow(item = {}) {
     saborSelect.value = resolvedId;
   }
 
-  // Exibe o preço e subtotal após restaurar a seleção
+  // Renderiza painel de modificadores (se a vertente/categoria suportar) e atualiza preço
+  renderModifiersUI();
   updateItemInfo();
 
   // Recalculo ao editar a linha
   tipoSelect.addEventListener('change', () => {
     buildSaborOptions();
+    renderModifiersUI();
     updateItemInfo();
     recalcTotal();
   });
@@ -352,7 +567,7 @@ function createItemRow(item = {}) {
     recalcTotal();
   });
 
-  row.append(topRow, bottomRow);
+  row.append(topRow, bottomRow, modsWrap);
   return row;
 }
 
@@ -382,7 +597,8 @@ function readItems() {
       const chosen = produtoId ? byId.get(produtoId) : null;
       if (!chosen) return null;
       const isCake = chosen.tipoProduto === 'Bolo Inteiro' || chosen.tipoProduto === 'Bolo Naked';
-      return {
+      const mods = typeof row._getModifiers === 'function' ? row._getModifiers() : {};
+      const itemObj = {
         produtoId: chosen.id,
         tipoProduto: chosen.tipoProduto,
         tamanho: isCake ? (chosen.tamanho || '') : '',
@@ -391,6 +607,11 @@ function readItems() {
         valorUnitario: chosen.valor,
         cortesia: !!cortesiaCheckbox.checked,
       };
+      if (mods.pontoCarne) itemObj.pontoCarne = mods.pontoCarne;
+      if (Array.isArray(mods.remocoes) && mods.remocoes.length > 0) itemObj.remocoes = mods.remocoes;
+      if (Array.isArray(mods.adicionais) && mods.adicionais.length > 0) itemObj.adicionais = mods.adicionais;
+      if (mods.observacaoItem) itemObj.observacaoItem = mods.observacaoItem;
+      return itemObj;
     })
     .filter(Boolean);
 }

@@ -152,6 +152,7 @@
 
 
 
+
 <!-- CSS_INLINE:START -->
 
 <style>
@@ -7718,6 +7719,135 @@ html.dark .gemini-server-hint {
   color: #34d399;
 }
 
+/* ============================================================
+   MODIFICADORES POR ITEM (VERTENTE HAMBURGUERIA / DELIVERY)
+   ============================================================ */
+.item-mods-wrap {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.item-mods-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-item-mods-toggle {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-item-mods-toggle:hover,
+.btn-item-mods-toggle.has-mods {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.item-mods-summary {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+  flex: 1;
+  min-width: 140px;
+}
+
+.item-mods-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item-mods-panel[hidden] {
+  display: none;
+}
+
+.item-mods-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-mods-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.item-mods-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.item-mod-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.item-mod-pill:hover {
+  border-color: var(--color-primary);
+}
+
+.item-mod-pill.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.item-mod-pill--removal.active {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.item-mod-obs-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.82rem;
+}
+
+.order-item-modifiers {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.print-td-mods {
+  font-size: 0.76rem;
+  color: #444;
+  margin-top: 2px;
+}
+
+
 
 
 
@@ -8469,6 +8599,7 @@ html.dark .gemini-server-hint {
 
 </style>
 <!-- CSS_INLINE:END -->
+
 
 
 
@@ -11629,6 +11760,6 @@ html.dark .gemini-server-hint {
   <script src="js/vendor/chart.umd.min.js?v=12" defer></script>
 
   <!-- Módulos ES6. app.js é o ponto de entrada que integra todos os módulos. -->
-  <script type="module" src="js/app.js?v=89"></script>
+  <script type="module" src="js/app.js?v=90"></script>
 </body>
 </html>

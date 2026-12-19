@@ -14,6 +14,7 @@ import * as estoque from './modules/estoque.js';
 import * as supabase from './modules/supabase.js';
 import * as brandConfig from './modules/brandConfig.js';
 import * as themeEngine from './utils/themeEngine.js';
+import { formatItemModifiers } from './utils/describe.js';
 
 // Estado local da página
 let cart = [];
@@ -1065,6 +1066,7 @@ function repeatOrder(order) {
   updateCartUi();
   renderProducts();
   closeAccountModal();
+  bindItemModifiersModalEvents();
   openCartModal();
 
   if (itemsNaoDisponiveis.length > 0) {
@@ -1244,15 +1246,19 @@ function renderProducts() {
         ${
           !disp.disponivel
             ? `<button type="button" class="btn-add-item" disabled>Esgotado</button>`
-            : inCart
-              ? `<div class="menu-qty-control">
-                  <button type="button" class="btn-qty btn-minus" data-id="${p.id}" aria-label="Diminuir">－</button>
-                  <span class="qty-val">${inCart.quantidade}</span>
-                  <button type="button" class="btn-qty btn-plus" data-id="${p.id}" aria-label="Aumentar" ${inCart.quantidade >= disp.estoqueMax ? 'disabled title="Limite máximo disponível"' : ''}>＋</button>
-                </div>`
-              : `<button type="button" class="btn-add-item btn-add-standard" data-id="${p.id}">
-                  <span>＋</span> Adicionar
+            : brandConfig.categorySupportsModifiers(storage.getBrandSettings(), p.tipoProduto)
+              ? `<button type="button" class="btn-add-item btn-add-standard btn-customize-item" data-id="${p.id}">
+                  <span>＋</span> Personalizar
                 </button>`
+              : inCart
+                ? `<div class="menu-qty-control">
+                    <button type="button" class="btn-qty btn-minus" data-id="${p.id}" aria-label="Diminuir">－</button>
+                    <span class="qty-val">${inCart.quantidade}</span>
+                    <button type="button" class="btn-qty btn-plus" data-id="${p.id}" aria-label="Aumentar" ${inCart.quantidade >= disp.estoqueMax ? 'disabled title="Limite máximo disponível"' : ''}>＋</button>
+                  </div>`
+                : `<button type="button" class="btn-add-item btn-add-standard" data-id="${p.id}">
+                    <span>＋</span> Adicionar
+                  </button>`
         }
       </div>
     `;
@@ -1260,6 +1266,10 @@ function renderProducts() {
     const btnAdd = card.querySelector('.btn-add-standard');
     if (btnAdd) {
       btnAdd.addEventListener('click', () => {
+        if (brandConfig.categorySupportsModifiers(storage.getBrandSettings(), p.tipoProduto)) {
+          openItemModifiersModal(p, disp.estoqueMax);
+          return;
+        }
         cart = menuService.adicionarItemCarrinho(cart, p, 1, disp.estoqueMax);
         updateCartUi();
         renderProducts();
@@ -1936,7 +1946,8 @@ function handleWizardNext() {
     closeCakeWizard();
 
     showCardapioToast('Bolo personalizado adicionado à sua sacola! 🎂', 'success', 3500);
-    openCartModal();
+    bindItemModifiersModalEvents();
+  openCartModal();
   }
 }
 
@@ -2073,6 +2084,7 @@ function renderCartDrawerItems() {
 
     const itemTotal = (Number(item.quantidade) || 1) * (Number(item.valor) || 0);
     let desc = item.tamanho ? `${item.tipoProduto} (${item.tamanho})` : item.tipoProduto;
+    const itemModsText = formatItemModifiers(item);
     if ((item.tipoProduto === 'Bolo Inteiro' || item.tipoProduto === 'Bolo Naked') && (item.estiloDecoracao || item.dataEntrega)) {
       const parts = [];
       if (item.estiloDecoracao) parts.push(item.estiloDecoracao);
@@ -2084,6 +2096,8 @@ function renderCartDrawerItems() {
         parts.push(`📅 ${formattedDate}${item.horarioEntrega ? ` às ${item.horarioEntrega}` : ''}`);
       }
       desc = parts.join(' • ');
+    } else if (itemModsText) {
+      desc = `${desc} • ${itemModsText}`;
     }
 
     row.innerHTML = `
@@ -2114,6 +2128,216 @@ function renderCartDrawerItems() {
     });
 
     container.appendChild(row);
+  });
+}
+
+/* ---------- Modal de Personalização de Item (Hamburgueria / Delivery) ---------- */
+let currentModProduct = null;
+let currentModMaxStock = 99;
+let currentModState = { pontoCarne: '', remocoes: [], adicionais: [], observacaoItem: '', quantidade: 1 };
+
+function closeItemModifiersModal() {
+  const modal = document.getElementById('itemModifiersModal');
+  if (!modal) return;
+  modal.hidden = true;
+  modal.setAttribute('aria-hidden', 'true');
+  modal.classList.remove('open');
+  document.body.style.overflow = '';
+  currentModProduct = null;
+}
+
+function updateItemModifiersModalTotal() {
+  if (!currentModProduct) return;
+  const base = Number(currentModProduct.valor) || 0;
+  const addons = orderModule.itemAddonsUnitTotal(currentModState);
+  const total = (base + addons) * (Number(currentModState.quantidade) || 1);
+  const btn = document.getElementById('btnConfirmItemModifiers');
+  if (btn) {
+    btn.textContent = `Adicionar à Sacola · ${menuService.formatarMoeda(total)}`;
+  }
+  const qtyEl = document.getElementById('itemModQtyVal');
+  if (qtyEl) qtyEl.textContent = String(currentModState.quantidade);
+}
+
+function openItemModifiersModal(prod, maxStock = 99) {
+  const modal = document.getElementById('itemModifiersModal');
+  const body = document.getElementById('itemModifiersBody');
+  const titleEl = document.getElementById('itemModifiersTitle');
+  const subEl = document.getElementById('itemModifiersSub');
+  if (!modal || !body) {
+    cart = menuService.adicionarItemCarrinho(cart, prod, 1, maxStock);
+    updateCartUi();
+    renderProducts();
+    return;
+  }
+
+  const brand = storage.getBrandSettings();
+  bindItemModifiersModalEvents();
+  const caps = brandConfig.getBrandCapabilities(brand);
+  const supportsDoneness = brandConfig.categorySupportsMeatDoneness(brand, prod.tipoProduto);
+
+  currentModProduct = prod;
+  currentModMaxStock = maxStock || 99;
+  currentModState = {
+    pontoCarne: supportsDoneness && caps.donenessOptions.includes('Ao ponto') ? 'Ao ponto' : '',
+    remocoes: [],
+    adicionais: [],
+    observacaoItem: '',
+    quantidade: 1,
+  };
+
+  if (titleEl) titleEl.textContent = prod.titulo;
+  if (subEl) subEl.textContent = `${prod.detalhes || prod.tipoProduto} · Base: ${menuService.formatarMoeda(prod.valor)}`;
+
+  body.innerHTML = '';
+
+  // 1. Ponto da carne
+  if (supportsDoneness && caps.donenessOptions.length > 0) {
+    const sec = document.createElement('div');
+    sec.className = 'menu-mod-section';
+    sec.innerHTML = `<h4 class="menu-mod-heading">Ponto da carne</h4><div class="menu-mod-pills"></div>`;
+    const pills = sec.querySelector('.menu-mod-pills');
+    caps.donenessOptions.forEach((opt) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'menu-mod-pill' + (currentModState.pontoCarne === opt ? ' active' : '');
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        currentModState.pontoCarne = currentModState.pontoCarne === opt ? '' : opt;
+        pills.querySelectorAll('.menu-mod-pill').forEach((el) => {
+          el.classList.toggle('active', el.textContent === currentModState.pontoCarne);
+        });
+      });
+      pills.appendChild(b);
+    });
+    body.appendChild(sec);
+  }
+
+  // 2. Adicionais pagos do catálogo
+  const addons = (storage.getAllProducts() || []).filter(
+    (item) => String(item.tipoProduto || '').toLowerCase() === 'adicional'
+  );
+  if (caps.itemAddons && addons.length > 0) {
+    const sec = document.createElement('div');
+    sec.className = 'menu-mod-section';
+    sec.innerHTML = `<h4 class="menu-mod-heading">Turbinar com adicionais</h4><div class="menu-mod-addons"></div>`;
+    const list = sec.querySelector('.menu-mod-addons');
+    addons.forEach((ap) => {
+      const label = document.createElement('label');
+      label.className = 'menu-mod-addon-row';
+      label.innerHTML = `
+        <input type="checkbox" value="${escapeHtml(ap.id)}">
+        <span class="menu-mod-addon-name">${escapeHtml(ap.titulo)}</span>
+        <span class="menu-mod-addon-price">+ ${menuService.formatarMoeda(ap.valor)}</span>
+      `;
+      const cb = label.querySelector('input');
+      cb.addEventListener('change', () => {
+        if (cb.checked) {
+          currentModState.adicionais.push({ produtoId: ap.id, titulo: ap.titulo, valor: Number(ap.valor) || 0 });
+        } else {
+          currentModState.adicionais = currentModState.adicionais.filter((a) => a.produtoId !== ap.id);
+        }
+        updateItemModifiersModalTotal();
+      });
+      list.appendChild(label);
+    });
+    body.appendChild(sec);
+  }
+
+  // 3. Retirar ingredientes
+  if (caps.itemRemovals && caps.quickRemovalTags.length > 0) {
+    const sec = document.createElement('div');
+    sec.className = 'menu-mod-section';
+    sec.innerHTML = `<h4 class="menu-mod-heading">Retirar ingredientes</h4><div class="menu-mod-pills"></div>`;
+    const pills = sec.querySelector('.menu-mod-pills');
+    caps.quickRemovalTags.forEach((tag) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'menu-mod-pill menu-mod-pill--removal';
+      b.textContent = tag;
+      b.addEventListener('click', () => {
+        if (currentModState.remocoes.includes(tag)) {
+          currentModState.remocoes = currentModState.remocoes.filter((r) => r !== tag);
+        } else {
+          currentModState.remocoes.push(tag);
+        }
+        b.classList.toggle('active', currentModState.remocoes.includes(tag));
+      });
+      pills.appendChild(b);
+    });
+    body.appendChild(sec);
+  }
+
+  // 4. Observação
+  const obsSec = document.createElement('div');
+  obsSec.className = 'menu-mod-section';
+  obsSec.innerHTML = `
+    <h4 class="menu-mod-heading">Alguma observação?</h4>
+    <input type="text" id="itemModObsInput" class="menu-mod-input" placeholder="Ex.: molho à parte, bem quentinho...">
+  `;
+  obsSec.querySelector('#itemModObsInput').addEventListener('input', (e) => {
+    currentModState.observacaoItem = e.target.value.trim();
+  });
+  body.appendChild(obsSec);
+
+  updateItemModifiersModalTotal();
+
+  modal.hidden = false;
+  modal.removeAttribute('hidden');
+  modal.setAttribute('aria-hidden', 'false');
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function bindItemModifiersModalEvents() {
+  const modal = document.getElementById('itemModifiersModal');
+  if (!modal || modal.dataset.bound === '1') return;
+  modal.dataset.bound = '1';
+
+  document.getElementById('itemModifiersBackdrop')?.addEventListener('click', closeItemModifiersModal);
+  document.getElementById('btnCloseItemModifiers')?.addEventListener('click', closeItemModifiersModal);
+  document.getElementById('itemModQtyMinus')?.addEventListener('click', () => {
+    currentModState.quantidade = Math.max(1, currentModState.quantidade - 1);
+    updateItemModifiersModalTotal();
+  });
+  document.getElementById('itemModQtyPlus')?.addEventListener('click', () => {
+    currentModState.quantidade = Math.min(currentModMaxStock, currentModState.quantidade + 1);
+    updateItemModifiersModalTotal();
+  });
+  document.getElementById('btnConfirmItemModifiers')?.addEventListener('click', () => {
+    if (!currentModProduct) return;
+    const base = Number(currentModProduct.valor) || 0;
+    const addonsVal = orderModule.itemAddonsUnitTotal(currentModState);
+    const hasMods = Boolean(
+      currentModState.pontoCarne ||
+      currentModState.remocoes.length > 0 ||
+      currentModState.adicionais.length > 0 ||
+      currentModState.observacaoItem
+    );
+
+    if (!hasMods) {
+      cart = menuService.adicionarItemCarrinho(cart, currentModProduct, currentModState.quantidade, currentModMaxStock);
+    } else {
+      cart.push({
+        id: `mod_${currentModProduct.id}_${Date.now()}`,
+        produtoId: currentModProduct.id,
+        titulo: currentModProduct.titulo,
+        tipoProduto: currentModProduct.tipoProduto,
+        tamanho: currentModProduct.tamanho || '',
+        valorBase: base,
+        valor: Math.round((base + addonsVal) * 100) / 100,
+        quantidade: currentModState.quantidade,
+        pontoCarne: currentModState.pontoCarne,
+        remocoes: [...currentModState.remocoes],
+        adicionais: currentModState.adicionais.map((a) => ({ ...a })),
+        observacaoItem: currentModState.observacaoItem,
+      });
+    }
+
+    closeItemModifiersModal();
+    updateCartUi();
+    renderProducts();
+    showCardapioToast(`${currentModProduct.titulo} adicionado à sacola!`, 'success');
   });
 }
 
@@ -2234,13 +2458,17 @@ async function handleCheckout() {
         cakeNotes.push(detail);
       } else {
         const standardItem = {
-          produtoId: c.id || c.produtoId || '',
+          produtoId: c.produtoId || c.id || '',
           tipoProduto: c.tipoProduto,
           sabor: c.titulo,
           tamanho: c.tamanho || '',
           quantidade: c.quantidade,
-          valorUnitario: c.valor,
+          valorUnitario: c.valorBase != null ? Number(c.valorBase) : Number(c.valor) || 0,
         };
+        if (c.pontoCarne) standardItem.pontoCarne = c.pontoCarne;
+        if (Array.isArray(c.remocoes) && c.remocoes.length > 0) standardItem.remocoes = [...c.remocoes];
+        if (Array.isArray(c.adicionais) && c.adicionais.length > 0) standardItem.adicionais = c.adicionais.map((a) => ({ ...a }));
+        if (c.observacaoItem) standardItem.observacaoItem = c.observacaoItem;
         const ensured = product.ensureProduct(standardItem);
         if (ensured) {
           standardItem.produtoId = ensured.id;
@@ -2255,7 +2483,7 @@ async function handleCheckout() {
     const finalObs = obsArray.join('\n\n');
 
     const totalQty = orderItems.reduce((acc, it) => acc + (Number(it.quantidade) || 0), 0);
-    const totalVal = orderItems.reduce((acc, it) => acc + (Number(it.quantidade) || 0) * (Number(it.valorUnitario) || 0), 0);
+    const totalVal = orderItems.reduce((acc, it) => acc + (Number(it.quantidade) || 0) * orderModule.itemEffectiveUnitPrice(it), 0);
 
     const novoPedido = {
       id: `ped_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,

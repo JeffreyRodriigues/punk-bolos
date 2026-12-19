@@ -17,6 +17,7 @@ values (
   'default',
   '{
     "nome": "Pomeo Burguer",
+    "segmento": "hamburgueria",
     "slogan": "Hamburgueria Artesanal na Brasa",
     "logoUrl": "",
     "faviconUrl": "",

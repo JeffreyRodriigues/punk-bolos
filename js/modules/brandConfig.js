@@ -16,6 +16,61 @@ export const ROLE_LABELS = {
   operador: 'Operador',
 };
 
+/** Vertentes de negócio (Segmentos) e suas capacidades comportamentais. */
+export const BUSINESS_SEGMENTS = {
+  confeitaria: {
+    id: 'confeitaria',
+    label: 'Confeitaria / Padaria',
+    descricao: 'Fluxo de encomendas de bolos (Wizard), pronta entrega por fornada e sabores.',
+    capabilities: {
+      cakeWizard: true,
+      itemModifiers: false,
+      meatDoneness: false,
+      itemAddons: false,
+      itemRemovals: false,
+      productionLabel: 'Fornada (Lote)',
+      itemLabel: 'Sabor',
+      madeToOrderLabel: 'Sob Encomenda',
+    },
+    donenessOptions: [],
+    quickRemovalTags: [],
+  },
+  hamburgueria: {
+    id: 'hamburgueria',
+    label: 'Hamburgueria / Lanchonete',
+    descricao: 'Preparo feito na hora, ponto da carne, adicionais vinculados ao lanche e retirada de ingredientes.',
+    capabilities: {
+      cakeWizard: false,
+      itemModifiers: true,
+      meatDoneness: true,
+      itemAddons: true,
+      itemRemovals: true,
+      productionLabel: 'Reposição (Lote)',
+      itemLabel: 'Item',
+      madeToOrderLabel: 'Feito na hora',
+    },
+    donenessOptions: ['Mal passado', 'Ao ponto', 'Ao ponto p/ bem', 'Bem passado'],
+    quickRemovalTags: ['Sem cebola', 'Sem tomate', 'Sem alface', 'Sem picles', 'Sem maionese', 'Sem queijo'],
+  },
+  generico: {
+    id: 'generico',
+    label: 'Alimentação Geral / Delivery',
+    descricao: 'Operação flexível com adicionais e observações por item.',
+    capabilities: {
+      cakeWizard: false,
+      itemModifiers: true,
+      meatDoneness: false,
+      itemAddons: true,
+      itemRemovals: true,
+      productionLabel: 'Produção (Lote)',
+      itemLabel: 'Item',
+      madeToOrderLabel: 'Feito na hora',
+    },
+    donenessOptions: [],
+    quickRemovalTags: ['Sem cebola', 'Sem molho', 'Sem sal'],
+  },
+};
+
 /** Views operacionais acessíveis pelo perfil Operador. */
 const OPERADOR_ALLOWED_VIEWS = new Set(['orders', 'estoque', 'produtos']);
 
@@ -403,6 +458,7 @@ export function getDefaultBrandSettings() {
     id: 'default',
     identidade: {
       nome: 'Punk Bolos',
+      segmento: '',
       slogan: 'Confeitaria artesanal feita com atitude',
       logoUrl: '',
       faviconUrl: '',
@@ -532,8 +588,12 @@ export function normalizeBrandSettings(raw) {
   }
 
   const rawId = raw.identidade && typeof raw.identidade === 'object' ? raw.identidade : {};
+  const rawSeg = String(rawId.segmento || '').trim().toLowerCase();
+  const segmento = BUSINESS_SEGMENTS[rawSeg] ? rawSeg : '';
+
   const identidade = {
     nome: String(rawId.nome != null && String(rawId.nome).trim() ? rawId.nome : def.identidade.nome).trim(),
+    segmento,
     slogan: String(rawId.slogan != null ? rawId.slogan : def.identidade.slogan).trim(),
     logoUrl: String(rawId.logoUrl || '').trim(),
     faviconUrl: String(rawId.faviconUrl || '').trim(),
@@ -804,12 +864,82 @@ export function getFontOption(fontId) {
 }
 
 /**
+ * Resolve o segmento efetivo da brand ('confeitaria' | 'hamburgueria' | 'generico').
+ * Quando não definido explicitamente em identidade.segmento, infere pelas categorias ativas
+ * para manter 100% de compatibilidade com Punk Bolos e Pomeo Burguer já provisionadas.
+ * @param {Object} settings - Configurações da brand.
+ * @returns {'confeitaria'|'hamburgueria'|'generico'}
+ */
+export function getBrandSegment(settings) {
+  const norm = normalizeBrandSettings(settings);
+  const explicit = norm.identidade && norm.identidade.segmento;
+  if (explicit && BUSINESS_SEGMENTS[explicit]) {
+    return explicit;
+  }
+  const active = getActiveCategories(norm);
+  if (active.some((c) => /burger|hamb/i.test(c.nome))) {
+    return 'hamburgueria';
+  }
+  if (active.some((c) => c.nome === 'Bolo Inteiro' || c.nome === 'Bolo Naked')) {
+    return 'confeitaria';
+  }
+  return 'generico';
+}
+
+/**
+ * Retorna o pacote completo de capacidades comportamentais da vertente ativa.
+ * @param {Object} settings - Configurações da brand.
+ * @returns {Object}
+ */
+export function getBrandCapabilities(settings) {
+  const segId = getBrandSegment(settings);
+  const seg = BUSINESS_SEGMENTS[segId] || BUSINESS_SEGMENTS.generico;
+  return {
+    segmento: seg.id,
+    segmentoLabel: seg.label,
+    ...seg.capabilities,
+    donenessOptions: [...seg.donenessOptions],
+    quickRemovalTags: [...seg.quickRemovalTags],
+  };
+}
+
+/**
+ * Indica se determinada categoria aceita modificadores de item (adicionais, remoções, obs).
+ * Exclui bebidas, adicionais puros e decorações para manter o fluxo enxuto.
+ * @param {Object} settings - Configurações da brand.
+ * @param {string} categoryName - Nome da categoria (ex.: 'Burger', 'Porção', 'Bebida').
+ * @returns {boolean}
+ */
+export function categorySupportsModifiers(settings, categoryName) {
+  const caps = getBrandCapabilities(settings);
+  if (!caps.itemModifiers) return false;
+  const name = String(categoryName || '').trim().toLowerCase();
+  if (!name) return false;
+  if (/bebida|adicional|decora|sobremesa/.test(name)) return false;
+  return true;
+}
+
+/**
+ * Indica se determinada categoria exibe seletor de Ponto da Carne (ex.: Burger / Combo).
+ * @param {Object} settings - Configurações da brand.
+ * @param {string} categoryName - Nome da categoria.
+ * @returns {boolean}
+ */
+export function categorySupportsMeatDoneness(settings, categoryName) {
+  const caps = getBrandCapabilities(settings);
+  if (!caps.meatDoneness) return false;
+  return /burger|hamb|combo|lanche|carne|smash/i.test(String(categoryName || ''));
+}
+
+/**
  * Indica se a brand utiliza o fluxo de bolo personalizado ("Monte seu Bolo").
- * Ativo apenas quando há categoria ativa "Bolo Inteiro" ou "Bolo Naked".
+ * Ativo apenas em confeitarias que possuam categoria ativa "Bolo Inteiro" ou "Bolo Naked".
  * @param {Object} settings - Configurações da brand.
  * @returns {boolean}
  */
 export function brandHasCakeWizard(settings) {
+  const caps = getBrandCapabilities(settings);
+  if (!caps.cakeWizard) return false;
   const active = getActiveCategories(settings);
   return active.some((c) => c.nome === 'Bolo Inteiro' || c.nome === 'Bolo Naked');
 }
