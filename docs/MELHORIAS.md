@@ -597,6 +597,16 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Títulos do Dashboard adaptados por vertente (`Ranking de Produtos` / `Ranking por categoria` na hamburgueria), removidas as 4 colunas iniciais fixas de confeitaria do HTML e neutralizados placeholders de Produtos, Pedidos, Inventário, Bases, Precificação, Clientes, Configurações e Ajuda (`app.js?v=96`, `cardapio.js?v=34`).
   - Adicionados 3 testes de regressão White Label em `test/product.test.js`, `test/customer.test.js` e `test/menu.test.js` (**316/316** testes passando).
 
+### 70. Padronização Global de Modais e Refino do Layout de Itens em Novo Pedido
+- **Arquitetura Única de Modais sem Scroll Duplo (`css/styles.css`, `css/responsive.css`, `index.html`):**
+  - Centralização das 22 modais no desktop (`> 768px`) mantendo o formato bottom-sheet no mobile (`<= 768px`).
+  - `.modal-card` passou a `overflow: hidden` com `.modal-card > form` em flex (`min-height: 0`), mantendo cabeçalho e rodapé fixos e restringindo eventual rolagem vertical apenas ao `.modal-body` (`overflow-x: hidden`), eliminando barras duplas/triplas (ex.: `#fornadaModal`, `#compraModal`, `#modalCostSettings`) e movimento horizontal.
+  - `.form-grid` (`repeat(2, minmax(0, 1fr))`), `.form-field` (`min-width: 0`) e controles (`width: 100%; max-width: 100%`) corrigem estouro horizontal em todas as modais de formulário (especialmente `#producaoModal`).
+  - Todas as 22 modais padronizadas em 3 larguras consistentes via classes CSS (`.modal-card-sm`: `460px`, `.modal-card`: `680px`, `.modal-card-wide`: `860px`), removendo `style="max-width:..."` inline disperso.
+- **Refino dos Itens de Pedido (`css/styles.css`, `css/responsive.css`):**
+  - Linha superior do item em CSS Grid (`minmax(0, 1fr) auto`) com seletores de Tipo e Produto estilizados (`height: 38px`, bordas, fundo adaptado ao tema, `text-overflow: ellipsis`) sem deslocar estoque ou botão de remover.
+  - Stepper de quantidade (`- | 1 | +`) com divisórias nítidas e bloco de preço/subtotal alinhado à direita junto à opção de Cortesia; CSS inline recompilado (`node tools/build-css.js`, **316/316** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

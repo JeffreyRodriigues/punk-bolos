@@ -372,8 +372,21 @@
     min-height: 44px;
   }
 
+  .modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+
   .modal-card {
-    max-width: 560px;
+    max-width: 100% !important;
+    max-height: 94dvh;
+    border-radius: var(--radius) var(--radius) 0 0;
+    transform: translateY(100%);
+    opacity: 1;
+  }
+
+  .modal.open .modal-card {
+    transform: translateY(0);
   }
 
   .cust-hist-stats-grid,
@@ -561,7 +574,7 @@
   }
 
   .modal-card {
-    max-width: 100%;
+    max-width: 100% !important;
     max-height: 94dvh;
     border-radius: var(--radius) var(--radius) 0 0;
   }
@@ -580,16 +593,18 @@
     gap: 8px;
   }
 
+  .item-row-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
   .item-product-pickers {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: 1fr;
     width: 100%;
   }
 
-  .item-product-pickers .item-tipo,
-  .item-product-pickers .item-sabor {
-    width: 100%;
-    flex: 1 1 auto;
+  .item-price-box {
+    margin-left: 0;
   }
 
   .order-modal-footer {
