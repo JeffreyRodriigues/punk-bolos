@@ -116,6 +116,7 @@ test('brandHtmlInjector: injeta identidade, cores e oculta logo da Punk Bolos na
   assert.match(out, /--color-primary: #c2410c;/);
   assert.match(out, /--color-primary: #f59e0b;/);
   assert.match(out, /family=DM\+Sans/);
+  assert.match(out, /media="print" onload="this\.media='all'"/);
   assert.match(out, /window\.__BRAND_BOOTSTRAP__/);
 });
 

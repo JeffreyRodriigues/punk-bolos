@@ -71,12 +71,23 @@ let online = false;
 /** Callback de erros de sincronização (setado por app.js para exibir toast). */
 let onError = null;
 
+/** Callback opcional disparado quando a carga secundária em background conclui. */
+let onSecondaryReady = null;
+
 /**
  * Registra um callback para erros de sincronização com a nuvem.
  * @param {Function} cb - Função chamada com a mensagem de erro.
  */
 export function setErrorHandler(cb) {
   onError = cb;
+}
+
+/**
+ * Registra callback chamado quando dados secundários (insumos, precificações, clientes, compras) terminam de sincronizar.
+ * @param {Function|null} cb
+ */
+export function setSecondarySyncHandler(cb) {
+  onSecondaryReady = typeof cb === 'function' ? cb : null;
 }
 
 /** Reporta um erro de sincronização (não lança). */
@@ -1005,9 +1016,9 @@ export async function removeUserRole(userId) {
 /* ---------- Inicialização / sincronização ---------- */
 
 /**
- * Carrega os dados da nuvem (Supabase). Se não houver configuração,
- * mantém o modo offline (LocalStorage). Na primeira execução online
- * com o banco vazio, envia os dados antigos do LocalStorage (migração).
+ * Carrega os dados da nuvem em 2 estágios para acelerar o primeiro carregamento:
+ * - Estágio 1 (imediato): orders, products, productions, brand_settings, user_role e /api/v1/bootstrap
+ * - Estágio 2 (background): insumos, precificacoes, customers e purchases
  */
 export async function init() {
   if (!supabase.isConfigured()) {
@@ -1017,148 +1028,25 @@ export async function init() {
     return;
   }
 
+  const session = supabase.loadSession();
+
   try {
+    // ESTÁGIO 1 (Crítico): carrega em paralelo tudo que a tela inicial precisa
     const [
       remoteOrders,
       remoteProducts,
       remoteProductions,
-      remoteInsumos,
-      remotePrecificacoes,
-      remoteCustomers,
-      remotePurchases,
       remoteBrandSettings,
       remoteUserRole,
+      bootstrapRes,
     ] = await Promise.all([
       supabase.listOrders().catch(() => []),
       supabase.listProducts().catch(() => []),
       supabase.listProductions().catch(() => []),
-      supabase.listInsumos().catch(() => []),
-      supabase.listPrecificacoes().catch(() => []),
-      supabase.listCustomers().catch(() => []),
-      supabase.listPurchases().catch(() => []),
       supabase.getBrandSettings().catch(() => null),
       supabase.getCurrentUserRole().catch(() => null),
+      session ? apiClient.getBootstrap().catch(() => null) : Promise.resolve(null),
     ]);
-
-    // Migração inicial única: apenas se o banco Supabase estiver 100% vazio, houver usuário logado e este dispositivo ainda não migrou
-    const session = supabase.loadSession();
-    const isInitialEmptyDb =
-      Boolean(session) &&
-      remoteOrders.length === 0 &&
-      remoteProducts.length === 0 &&
-      remoteProductions.length === 0 &&
-      remoteInsumos.length === 0 &&
-      remotePrecificacoes.length === 0 &&
-      remoteCustomers.length === 0 &&
-      remotePurchases.length === 0;
-
-    const hasMigrated = localStorage.getItem('punkbolos.migrated') === 'true';
-
-    if (isInitialEmptyDb && !hasMigrated) {
-      const localOrders = readLocalOrders();
-      const localProducts = readLocalProducts();
-      const localProductions = readLocalProductions();
-      const localInsumos = readLocalInsumos();
-      const localPrecificacoes = readLocalPrecificacoes();
-      const localCustomers = readLocalCustomers();
-      const localPurchases = readLocalPurchases();
-
-      for (const order of localOrders) {
-        try {
-          await supabase.insertOrder(toOrderRow(order));
-        } catch (e) {
-          reportError('Falha ao migrar pedido', e && e.message ? e.message : 'sem conexão');
-        }
-      }
-      for (const product of localProducts) {
-        try {
-          await supabase.insertProduct(toProductRow(product));
-        } catch (e) {
-          reportError('Falha ao migrar produto', e && e.message ? e.message : 'sem conexão');
-        }
-      }
-      for (const production of localProductions) {
-        try {
-          await supabase.insertProduction(toProductionRow(production));
-        } catch (e) {
-          reportError('Falha ao migrar produção', e && e.message ? e.message : 'sem conexão');
-        }
-      }
-      for (const insumo of localInsumos) {
-        try {
-          await supabase.insertInsumo(toInsumoRow(insumo));
-        } catch (e) {
-          reportError('Falha ao migrar insumo', e && e.message ? e.message : 'sem conexão');
-        }
-      }
-      for (const receita of localPrecificacoes) {
-        try {
-          await supabase.insertPrecificacao(toPrecificacaoRow(receita));
-        } catch (e) {
-          reportError('Falha ao migrar precificação', e && e.message ? e.message : 'sem conexão');
-        }
-      }
-      for (const customer of localCustomers) {
-        try {
-          await supabase.insertCustomer(toCustomerRow(customer));
-        } catch (e) {
-          reportError('Falha ao migrar cliente', e && e.message ? e.message : 'sem conexão');
-        }
-      }
-      for (const purchase of localPurchases) {
-        try {
-          await supabase.insertPurchase(toPurchaseRow(purchase));
-        } catch (e) {
-          reportError('Falha ao migrar compra', e && e.message ? e.message : 'sem conexão');
-        }
-      }
-      localStorage.setItem('punkbolos.migrated', 'true');
-
-      // Refetch após migração inicial
-      const [o2, p2, pr2, i2, prc2, c2, pur2] = await Promise.all([
-        supabase.listOrders(),
-        supabase.listProducts(),
-        supabase.listProductions(),
-        supabase.listInsumos(),
-        supabase.listPrecificacoes(),
-        supabase.listCustomers().catch(() => []),
-        supabase.listPurchases().catch(() => []),
-      ]);
-      ordersCache = o2.map(fromOrderRow);
-      productsCache = p2.map(fromProductRow);
-      productionsCache = pr2.map(fromProductionRow);
-      insumosCache = i2.map(fromInsumoRow);
-      precificacoesCache = prc2.map(fromPrecificacaoRow);
-      customersCache = c2.map(fromCustomerRow);
-      purchasesCache = pur2.map(fromPurchaseRow);
-    } else {
-      localStorage.setItem('punkbolos.migrated', 'true');
-      // Fonte de verdade = Nuvem (Supabase)
-      ordersCache = remoteOrders.map(fromOrderRow);
-      productsCache = remoteProducts.map(fromProductRow);
-      productionsCache = remoteProductions.map(fromProductionRow);
-      insumosCache = remoteInsumos.map(fromInsumoRow);
-      precificacoesCache = remotePrecificacoes.map(fromPrecificacaoRow);
-      customersCache = remoteCustomers.map(fromCustomerRow);
-
-      // Migração incremental de compras caso a tabela seja nova e haja dados locais
-      if (remotePurchases.length === 0) {
-        const localPurchases = readLocalPurchases();
-        if (localPurchases.length > 0 && session) {
-          for (const purchase of localPurchases) {
-            try {
-              await supabase.insertPurchase(toPurchaseRow(purchase));
-            } catch (_) {}
-          }
-          const purRefetch = await supabase.listPurchases().catch(() => []);
-          purchasesCache = purRefetch.length > 0 ? purRefetch.map(fromPurchaseRow) : localPurchases;
-        } else {
-          purchasesCache = [];
-        }
-      } else {
-        purchasesCache = remotePurchases.map(fromPurchaseRow);
-      }
-    }
 
     // Sincroniza configurações da brand e papel do usuário ANTES dos samples
     if (remoteBrandSettings && typeof remoteBrandSettings === 'object') {
@@ -1168,17 +1056,58 @@ export async function init() {
       brandSettingsCache = readLocalBrandSettings();
     }
 
-    if (typeof remoteUserRole === 'string' && (brandConfig.USER_ROLES.includes(remoteUserRole) || remoteUserRole === 'inativo')) {
-      currentUserRoleCache = remoteUserRole;
-      localStorage.setItem(USER_ROLE_KEY, remoteUserRole);
+    const effectiveRole = (bootstrapRes && bootstrapRes.me && bootstrapRes.me.role) || remoteUserRole;
+    if (typeof effectiveRole === 'string' && (brandConfig.USER_ROLES.includes(effectiveRole) || effectiveRole === 'inativo')) {
+      currentUserRoleCache = effectiveRole;
+      localStorage.setItem(USER_ROLE_KEY, effectiveRole);
     } else {
       currentUserRoleCache = 'super_admin';
+    }
+
+    if (bootstrapRes && bootstrapRes.me && bootstrapRes.me.email) {
+      currentUserProfileCache = bootstrapRes.me;
+    }
+
+    const hasMigrated = localStorage.getItem('punkbolos.migrated') === 'true';
+    const isCoreEmpty =
+      Boolean(session) &&
+      !hasMigrated &&
+      remoteOrders.length === 0 &&
+      remoteProducts.length === 0 &&
+      remoteProductions.length === 0;
+
+    if (isCoreEmpty) {
+      const localOrders = readLocalOrders();
+      const localProducts = readLocalProducts();
+      const localProductions = readLocalProductions();
+      for (const order of localOrders) {
+        try { await supabase.insertOrder(toOrderRow(order)); } catch (e) { reportError('Falha ao migrar pedido', e?.message || 'sem conexão'); }
+      }
+      for (const product of localProducts) {
+        try { await supabase.insertProduct(toProductRow(product)); } catch (e) { reportError('Falha ao migrar produto', e?.message || 'sem conexão'); }
+      }
+      for (const production of localProductions) {
+        try { await supabase.insertProduction(toProductionRow(production)); } catch (e) { reportError('Falha ao migrar produção', e?.message || 'sem conexão'); }
+      }
+      const [o2, p2, pr2] = await Promise.all([
+        supabase.listOrders().catch(() => []),
+        supabase.listProducts().catch(() => []),
+        supabase.listProductions().catch(() => []),
+      ]);
+      ordersCache = o2.map(fromOrderRow);
+      productsCache = p2.map(fromProductRow);
+      productionsCache = pr2.map(fromProductionRow);
+    } else {
+      localStorage.setItem('punkbolos.migrated', 'true');
+      ordersCache = remoteOrders.map(fromOrderRow);
+      productsCache = remoteProducts.map(fromProductRow);
+      productionsCache = remoteProductions.map(fromProductionRow);
     }
 
     const brandHasNaked = Boolean(brandConfig.getCategoryByName(brandSettingsCache, 'Bolo Naked'));
     const brandHasDocinho = Boolean(brandConfig.getCategoryByName(brandSettingsCache, 'Docinho'));
     if (brandHasNaked && productsCache && !productsCache.some((p) => p.tipoProduto === 'Bolo Naked')) {
-      const sampleNaked = {
+      productsCache.push({
         id: 'prod_naked_pink_lemonade',
         titulo: 'Pink Lemonade',
         tipoProduto: 'Bolo Naked',
@@ -1186,11 +1115,10 @@ export async function init() {
         valor: 120,
         detalhes: 'Massa leve com toque de limão siciliano e recheio refrescante de frutas vermelhas.',
         controlaEstoque: false,
-      };
-      productsCache.push(sampleNaked);
+      });
     }
     if (brandHasDocinho && productsCache && !productsCache.some((p) => p.tipoProduto === 'Docinho')) {
-      const sampleDocinho = {
+      productsCache.push({
         id: 'prod_docinho_brigadeiro',
         titulo: 'Brigadeiro',
         tipoProduto: 'Docinho',
@@ -1198,74 +1126,133 @@ export async function init() {
         valor: 4.0,
         detalhes: 'Brigadeiro tradicional artesanal 100% cacau',
         controlaEstoque: true,
-      };
-      productsCache.push(sampleDocinho);
+      });
     }
 
-    // Atualiza o LocalStorage local com os dados da nuvem para manter o cache sincronizado
     localStorage.setItem(PEDIDOS_KEY, JSON.stringify(ordersCache));
     localStorage.setItem(PRODUTOS_KEY, JSON.stringify(productsCache));
     localStorage.setItem(PRODUCOES_KEY, JSON.stringify(productionsCache));
-    localStorage.setItem(INSUMOS_KEY, JSON.stringify(insumosCache));
-    localStorage.setItem(PRECIFICACOES_KEY, JSON.stringify(precificacoesCache));
-    localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customersCache));
-    localStorage.setItem(COMPRAS_KEY, JSON.stringify(purchasesCache));
 
     ordersSynced = JSON.parse(JSON.stringify(ordersCache));
     productsSynced = JSON.parse(JSON.stringify(productsCache));
     productionsSynced = JSON.parse(JSON.stringify(productionsCache));
-    insumosSynced = JSON.parse(JSON.stringify(insumosCache));
-    precificacoesSynced = JSON.parse(JSON.stringify(precificacoesCache));
-    customersSynced = JSON.parse(JSON.stringify(customersCache));
-    purchasesSynced = JSON.parse(JSON.stringify(purchasesCache));
-    online = true;
 
-    // Fase 1 Backend (/api/v1/*): sincroniza perfil (/me), Bases (PBA) e Parâmetros Financeiros na nuvem
-    if (session) {
-      const [meRes, basesRes, finRes] = await Promise.all([
-        apiClient.getMe().catch(() => null),
-        apiClient.getBases().catch(() => null),
-        apiClient.getFinancialSettings().catch(() => null),
-      ]);
-
-      if (meRes && meRes.email) {
-        currentUserProfileCache = meRes;
-      }
-
-      if (basesRes && basesRes.synced) {
-        const remoteBases = Array.isArray(basesRes.bases) ? basesRes.bases.map(normalizeBase) : [];
-        if (remoteBases.length > 0) {
-          basesCache = remoteBases;
-          localStorage.setItem(BASES_KEY, JSON.stringify(basesCache));
-        } else {
-          const localBases = readLocalBases();
-          if (localBases.length > 0) {
-            basesCache = localBases;
-            apiClient.putBases(localBases).catch(() => {});
-          }
-        }
-      }
-
-      if (finRes && finRes.synced) {
-        if (finRes.settings && typeof finRes.settings === 'object') {
-          costSettings.hydrateCostSettings(finRes.settings);
-        } else if (
-          costSettings.hasSavedLocalCostSettings() &&
-          (currentUserRoleCache === 'super_admin' || currentUserRoleCache === 'brand_admin')
-        ) {
-          apiClient.putFinancialSettings(costSettings.getCostSettings()).catch(() => {});
+    // Aplica Bases e Parâmetros Financeiros recebidos no /api/v1/bootstrap
+    if (bootstrapRes && bootstrapRes.basesSynced) {
+      const remoteBases = Array.isArray(bootstrapRes.bases) ? bootstrapRes.bases.map(normalizeBase) : [];
+      if (remoteBases.length > 0) {
+        basesCache = remoteBases;
+        localStorage.setItem(BASES_KEY, JSON.stringify(basesCache));
+      } else {
+        const localBases = readLocalBases();
+        if (localBases.length > 0) {
+          basesCache = localBases;
+          apiClient.putBases(localBases).catch(() => {});
         }
       }
     }
+
+    if (bootstrapRes && bootstrapRes.financialSynced) {
+      if (bootstrapRes.financial && typeof bootstrapRes.financial === 'object') {
+        costSettings.hydrateCostSettings(bootstrapRes.financial);
+      } else if (
+        costSettings.hasSavedLocalCostSettings() &&
+        (currentUserRoleCache === 'super_admin' || currentUserRoleCache === 'brand_admin')
+      ) {
+        apiClient.putFinancialSettings(costSettings.getCostSettings()).catch(() => {});
+      }
+    }
+
+    online = true;
+
+    // ESTÁGIO 2 (Segundo plano não-bloqueante): insumos, precificações, clientes e compras
+    syncSecondaryData(session, isCoreEmpty).catch(() => {});
   } catch (error) {
     if (error && error.message === 'Sessão expirada') {
       throw error; // o cliente já redirecionou para o login
     }
-    // Falha de rede/API: segue com os dados locais
     reportError('Não foi possível carregar da nuvem', error && error.message ? error.message : 'sem conexão');
     getAll();
     getAllProducts();
     online = false;
+  }
+}
+
+/** Carrega tabelas secundárias em background sem travar a renderização inicial. */
+async function syncSecondaryData(session, allowInitialMigration = false) {
+  const [remoteInsumos, remotePrecificacoes, remoteCustomers, remotePurchases] = await Promise.all([
+    supabase.listInsumos().catch(() => []),
+    supabase.listPrecificacoes().catch(() => []),
+    supabase.listCustomers().catch(() => []),
+    supabase.listPurchases().catch(() => []),
+  ]);
+
+  const isSecEmpty =
+    allowInitialMigration &&
+    remoteInsumos.length === 0 &&
+    remotePrecificacoes.length === 0 &&
+    remoteCustomers.length === 0 &&
+    remotePurchases.length === 0;
+
+  if (isSecEmpty) {
+    for (const insumo of readLocalInsumos()) {
+      try { await supabase.insertInsumo(toInsumoRow(insumo)); } catch (_) {}
+    }
+    for (const receita of readLocalPrecificacoes()) {
+      try { await supabase.insertPrecificacao(toPrecificacaoRow(receita)); } catch (_) {}
+    }
+    for (const customer of readLocalCustomers()) {
+      try { await supabase.insertCustomer(toCustomerRow(customer)); } catch (_) {}
+    }
+    for (const purchase of readLocalPurchases()) {
+      try { await supabase.insertPurchase(toPurchaseRow(purchase)); } catch (_) {}
+    }
+    localStorage.setItem('punkbolos.migrated', 'true');
+    const [i2, prc2, c2, pur2] = await Promise.all([
+      supabase.listInsumos().catch(() => []),
+      supabase.listPrecificacoes().catch(() => []),
+      supabase.listCustomers().catch(() => []),
+      supabase.listPurchases().catch(() => []),
+    ]);
+    insumosCache = i2.map(fromInsumoRow);
+    precificacoesCache = prc2.map(fromPrecificacaoRow);
+    customersCache = c2.map(fromCustomerRow);
+    purchasesCache = pur2.map(fromPurchaseRow);
+  } else {
+    insumosCache = remoteInsumos.map(fromInsumoRow);
+    precificacoesCache = remotePrecificacoes.map(fromPrecificacaoRow);
+    customersCache = remoteCustomers.map(fromCustomerRow);
+
+    if (remotePurchases.length === 0) {
+      const localPurchases = readLocalPurchases();
+      if (localPurchases.length > 0 && session) {
+        for (const purchase of localPurchases) {
+          try { await supabase.insertPurchase(toPurchaseRow(purchase)); } catch (_) {}
+        }
+        const purRefetch = await supabase.listPurchases().catch(() => []);
+        purchasesCache = purRefetch.length > 0 ? purRefetch.map(fromPurchaseRow) : localPurchases;
+      } else {
+        purchasesCache = [];
+      }
+    } else {
+      purchasesCache = remotePurchases.map(fromPurchaseRow);
+    }
+  }
+
+  localStorage.setItem(INSUMOS_KEY, JSON.stringify(insumosCache));
+  localStorage.setItem(PRECIFICACOES_KEY, JSON.stringify(precificacoesCache));
+  localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customersCache));
+  localStorage.setItem(COMPRAS_KEY, JSON.stringify(purchasesCache));
+
+  insumosSynced = JSON.parse(JSON.stringify(insumosCache));
+  precificacoesSynced = JSON.parse(JSON.stringify(precificacoesCache));
+  customersSynced = JSON.parse(JSON.stringify(customersCache));
+  purchasesSynced = JSON.parse(JSON.stringify(purchasesCache));
+
+  if (onSecondaryReady) {
+    try {
+      onSecondaryReady();
+    } catch (_) {}
   }
 }
 

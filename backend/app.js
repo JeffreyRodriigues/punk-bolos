@@ -110,7 +110,7 @@ function buildApp(options = {}) {
 
   // 1. Rotas da API REST v1
   registerHealthRoutes(app, { getEnv });
-  registerMeRoutes(app, { requireAuth, getEnv });
+  registerMeRoutes(app, { requireAuth, getEnv, supabaseSvc });
   registerBasesRoutes(app, { requireAuth, supabaseSvc });
   registerFinanceRoutes(app, { requireAuth, supabaseSvc });
   registerAccessLogRoutes(app, { requireAuth, supabaseSvc });
@@ -193,7 +193,9 @@ function buildApp(options = {}) {
     const hasVersionQuery = /[?&]v=/.test(rawUrl);
     const cacheControl = isHtml
       ? 'no-store'
-      : (hasVersionQuery && env.isProd ? 'public, max-age=31536000, immutable' : 'no-cache');
+      : (hasVersionQuery && env.isProd
+          ? 'public, max-age=31536000, immutable'
+          : (env.isProd ? 'public, max-age=300, stale-while-revalidate=86400' : 'no-cache'));
 
     reply
       .header('Content-Type', MIME[ext] || 'application/octet-stream')

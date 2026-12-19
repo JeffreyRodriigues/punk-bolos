@@ -202,6 +202,16 @@ test('GET /api/v1/me exige auth (401), bloqueia inativo (403) e retorna perfil v
   assert.equal(ok.statusCode, 200);
   assert.equal(ok.json().email, 'admin@brand.com');
   assert.equal(ok.json().role, 'brand_admin');
+
+  const boot = await app.inject({
+    method: 'GET',
+    url: '/api/v1/bootstrap',
+    headers: { authorization: 'Bearer tok-brand' },
+  });
+  assert.equal(boot.statusCode, 200);
+  assert.equal(boot.json().me.email, 'admin@brand.com');
+  assert.equal(boot.json().basesSynced, true);
+  assert.equal(boot.json().financialSynced, true);
   await app.close();
 });
 

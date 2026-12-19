@@ -26,42 +26,130 @@ import * as dashboard from './modules/dashboard.js';
 import * as dateFilter from './modules/dateFilter.js';
 import * as productForm from './modules/productForm.js';
 import * as productList from './modules/productList.js';
-import * as importExport from './modules/importExport.js';
 import * as estoque from './modules/estoque.js';
 import * as estoqueView from './modules/estoqueView.js';
-import * as inventoryView from './modules/inventoryView.js';
-import * as pricingView from './modules/pricingView.js';
-import * as customerForm from './modules/customerForm.js';
-import * as customerView from './modules/customerView.js';
-import * as purchasesView from './modules/purchasesView.js';
-import * as financialView from './modules/financialView.js';
 import * as systemInfo from './modules/systemInfo.js';
-import * as helpView from './modules/helpView.js';
-import * as shoppingList from './modules/shoppingList.js';
 import * as realtime from './modules/realtime.js';
 import * as brandConfig from './modules/brandConfig.js';
-import * as settingsView from './modules/settingsView.js';
 import * as themeEngine from './utils/themeEngine.js';
-import { initExcelModal } from './modules/excelModal.js';
 import { showToast } from './modules/toast.js';
+
+/* ---------- Carregamento sob demanda (Lazy Modules) ---------- */
+const lazyModules = {};
+
+async function loadInventoryModule() {
+  if (!lazyModules.inventory) {
+    lazyModules.inventory = Promise.all([
+      import('./modules/inventoryView.js'),
+      import('./modules/shoppingList.js'),
+    ]).then(([inv, shop]) => {
+      inv.setChangeListener(() => invalidateViews(['inventario', 'precificacao']));
+      shop.init();
+      return inv;
+    });
+  }
+  return lazyModules.inventory;
+}
+
+async function loadPricingModule() {
+  if (!lazyModules.pricing) {
+    lazyModules.pricing = Promise.all([
+      import('./modules/pricingView.js'),
+      import('./modules/excelModal.js'),
+    ]).then(([pr, excel]) => {
+      pr.setOpenFinancialHandler(() => navigate('financeiro'));
+      pr.setChangeListener(() => invalidateViews(['precificacao', 'produtos', 'orders', 'dashboard']));
+      excel.initExcelModal();
+      return pr;
+    });
+  }
+  return lazyModules.pricing;
+}
+
+async function loadPurchasesModule() {
+  if (!lazyModules.purchases) {
+    lazyModules.purchases = import('./modules/purchasesView.js').then((mod) => {
+      mod.initPurchasesEvents();
+      mod.setChangeListener(() => invalidateViews(['compras', 'inventario', 'precificacao']));
+      return mod;
+    });
+  }
+  return lazyModules.purchases;
+}
+
+async function loadFinancialModule() {
+  if (!lazyModules.financial) {
+    lazyModules.financial = import('./modules/financialView.js').then((mod) => {
+      mod.init();
+      mod.setChangeListener(() => invalidateViews(['precificacao', 'produtos', 'dashboard']));
+      return mod;
+    });
+  }
+  return lazyModules.financial;
+}
+
+async function loadCustomersModule() {
+  if (!lazyModules.customers) {
+    lazyModules.customers = Promise.all([
+      import('./modules/customerForm.js'),
+      import('./modules/customerView.js'),
+    ]).then(([cForm, cView]) => {
+      cForm.init();
+      cView.init();
+      cView.setChangeListener(() => {
+        invalidateViews(['clientes']);
+        orderForm.updateCustomersDatalist();
+      });
+      return cView;
+    });
+  }
+  return lazyModules.customers;
+}
+
+async function loadSettingsModule() {
+  if (!lazyModules.settings) {
+    lazyModules.settings = import('./modules/settingsView.js').then((mod) => {
+      mod.setChangeListener(() => {
+        const s = storage.getBrandSettings();
+        const r = storage.getCurrentUserRole();
+        themeEngine.applyAllBrandSettings(s, r);
+        renderStoreStatusToggle();
+        const current = getActiveTarget();
+        if (!brandConfig.canAccessView(r, s, current)) {
+          navigate(brandConfig.getFirstAccessibleView(r, s));
+        }
+        invalidateViews(ALL_VIEW_KEYS);
+      });
+      return mod;
+    });
+  }
+  return lazyModules.settings;
+}
+
+async function loadImportExportModule() {
+  if (!lazyModules.importExport) {
+    lazyModules.importExport = import('./modules/importExport.js');
+  }
+  return lazyModules.importExport;
+}
 
 /* ---------- Renderização Lazy & Controle de Views Sujas (Dirty Flags) ---------- */
 
 /** Telas Inventário/Precificação/Financeiro/Compras ficam ocultas no mobile (abaixo de 768px). */
 const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
 
-/** Mapa central de renderizadores por view. */
+/** Mapa central de renderizadores por view (abas secundárias carregadas sob demanda). */
 const VIEW_RENDERERS = {
   dashboard: () => dashboard.render(),
   orders: () => orderList.render(),
   produtos: () => productList.render(),
   estoque: () => estoqueView.render(),
-  clientes: () => customerView.render(),
-  inventario: () => { if (!isMobile()) inventoryView.render(); },
-  precificacao: () => { if (!isMobile()) pricingView.render(); },
-  compras: () => { if (!isMobile()) purchasesView.render(); },
-  financeiro: () => { if (!isMobile()) financialView.render(); },
-  configuracoes: () => settingsView.render(),
+  clientes: () => loadCustomersModule().then((m) => m.render()),
+  inventario: () => { if (!isMobile()) loadInventoryModule().then((m) => m.render()); },
+  precificacao: () => { if (!isMobile()) loadPricingModule().then((m) => m.render()); },
+  compras: () => { if (!isMobile()) loadPurchasesModule().then((m) => m.render()); },
+  financeiro: () => { if (!isMobile()) loadFinancialModule().then((m) => m.render()); },
+  configuracoes: () => loadSettingsModule().then((m) => m.render()),
 };
 
 const ALL_VIEW_KEYS = Object.keys(VIEW_RENDERERS);
@@ -285,7 +373,7 @@ function initHeaderUserMenu() {
     btnLogs.addEventListener('click', () => {
       setOpen(false);
       navigate('configuracoes');
-      settingsView.openSubtab('usuarios');
+      loadSettingsModule().then((m) => m.openSubtab('usuarios'));
     });
   }
 }
@@ -358,6 +446,10 @@ function init() {
 
   // Erros de sincronização com a nuvem ficam visíveis ao usuário
   storage.setErrorHandler((message) => showToast(message, 'error'));
+  storage.setSecondarySyncHandler(() => {
+    orderForm.updateCustomersDatalist();
+    invalidateViews(['clientes', 'inventario', 'precificacao', 'compras', 'dashboard', 'produtos']);
+  });
 
   // Filtro por período (Dashboard + Pedidos + Produção)
   dateFilter.init();
@@ -442,10 +534,10 @@ function init() {
     cancel: (o) => updateStatus(o, 'Cancelado', `Pedido #${o.numero} cancelado`),
   });
 
-  // Atalho direto de precificação no card de produtos
+  // Atalho direto de precificação no card de produtos (carrega precificação sob demanda)
   productList.setPricingHandler((p) => {
     navigate('precificacao');
-    pricingView.selectProduto(p.id);
+    loadPricingModule().then((m) => m.selectProduto(p.id));
   });
 
   // Ao duplicar ou excluir pedidos na lista, atualiza as telas dependentes
@@ -484,37 +576,14 @@ function init() {
     invalidateViews(['estoque', 'produtos', 'orders']);
   });
 
-  // Inventário: após criar/editar/excluir insumo ou base, re-renderiza as telas
-  inventoryView.setChangeListener(() => {
-    invalidateViews(['inventario', 'precificacao']);
+  // Importar / exportar planilha (CSV) — módulo carregado sob demanda
+  document.getElementById('btnModeloCsv').addEventListener('click', async () => {
+    const mod = await loadImportExportModule();
+    mod.downloadTemplate();
   });
-
-  // Precificação: após salvar/usar preço, re-renderiza e reflete no catálogo
-  pricingView.setOpenFinancialHandler(() => navigate('financeiro'));
-  pricingView.setChangeListener(() => {
-    invalidateViews(['precificacao', 'produtos', 'orders', 'dashboard']);
-  });
-
-  // Compras: inicializa modais, eventos e listener de mudanças
-  purchasesView.initPurchasesEvents();
-  purchasesView.setChangeListener(() => {
-    invalidateViews(['compras', 'inventario', 'precificacao']);
-  });
-
-  // Clientes: inicializa modais e ações
-  customerForm.init();
-  customerView.init();
-  customerView.setChangeListener(() => {
-    invalidateViews(['clientes']);
-    orderForm.updateCustomersDatalist();
-  });
-
-  // Importar / exportar planilha (CSV)
-  document.getElementById('btnModeloCsv').addEventListener('click', () => {
-    importExport.downloadTemplate();
-  });
-  document.getElementById('btnExportOrders').addEventListener('click', () => {
-    importExport.exportOrders();
+  document.getElementById('btnExportOrders').addEventListener('click', async () => {
+    const mod = await loadImportExportModule();
+    mod.exportOrders();
   });
   const fileInput = document.getElementById('orderImportFile');
   document.getElementById('btnImportOrders').addEventListener('click', () => fileInput.click());
@@ -522,8 +591,8 @@ function init() {
     const file = fileInput.files && fileInput.files[0];
     if (!file) return;
     try {
-      const text = await file.text();
-      const result = importExport.importCsv(text);
+      const [text, mod] = await Promise.all([file.text(), loadImportExportModule()]);
+      const result = mod.importCsv(text);
       if (result.ok) {
         invalidateViews(['orders', 'dashboard', 'clientes']);
         const aviso = result.erros.length > 0 ? ` (${result.erros.length} linha(s) ignorada(s))` : '';
@@ -544,40 +613,26 @@ function init() {
     }
   });
 
-  // Inicializa modal de importação do Excel
-  initExcelModal();
-
-  // Inicializa modal e indicador de versão e novidades do sistema + Central de Ajuda
+  // Inicializa indicador de versão/novidades e carrega Central de Ajuda sob demanda no 1º clique
   systemInfo.init();
-  helpView.init();
-
-  // Inicializa tela de Gestão Financeira e Metas
-  financialView.init();
-  financialView.setChangeListener(() => {
-    invalidateViews(['precificacao', 'produtos', 'dashboard']);
-  });
-
-  // Inicializa modal de Lista de Compras Automática (Atacadista)
-  shoppingList.init();
+  const btnHelp = document.getElementById('btnHelpGuide');
+  if (btnHelp) {
+    btnHelp.addEventListener(
+      'click',
+      async () => {
+        const mod = await import('./modules/helpView.js');
+        mod.init();
+        mod.openHelpGuide();
+      },
+      { once: true }
+    );
+  }
 
   // Atalho do Inventário: Registrar Compras
   const btnInvRegistrarCompra = document.getElementById('btnInvRegistrarCompra');
   if (btnInvRegistrarCompra) {
     btnInvRegistrarCompra.addEventListener('click', () => navigate('compras'));
   }
-
-  // Configurações Gerais: ao salvar identidade, tema, categorias ou serviços
-  settingsView.setChangeListener(() => {
-    const s = storage.getBrandSettings();
-    const r = storage.getCurrentUserRole();
-    themeEngine.applyAllBrandSettings(s, r);
-    renderStoreStatusToggle();
-    const current = getActiveTarget();
-    if (!brandConfig.canAccessView(r, s, current)) {
-      navigate(brandConfig.getFirstAccessibleView(r, s));
-    }
-    invalidateViews(ALL_VIEW_KEYS);
-  });
 
   // Inicializa sincronização em tempo real (Supabase WebSockets) e alerta sonoro se habilitado
   if (brandConfig.isServiceEnabled(storage.getBrandSettings(), 'realtime')) {

@@ -74,6 +74,10 @@ export async function getMe() {
   return apiRequest('/api/v1/me', { timeoutMs: 6000 });
 }
 
+export async function getBootstrap() {
+  return apiRequest('/api/v1/bootstrap', { timeoutMs: 8000 });
+}
+
 export async function getBases() {
   return apiRequest('/api/v1/bases', { timeoutMs: 8000 });
 }

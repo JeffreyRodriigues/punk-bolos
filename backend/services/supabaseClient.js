@@ -13,7 +13,7 @@ const crypto = require('crypto');
 const { getSupabaseCredentials } = require('../config/env.js');
 
 const BRAND_CACHE_TTL_MS = 60 * 1000;
-const BRAND_FETCH_TIMEOUT_MS = 2000;
+const BRAND_FETCH_TIMEOUT_MS = 1200;
 const TOKEN_CACHE_TTL_MS = 45 * 1000;
 const DEFAULT_TIMEOUT_MS = 8000;
 
@@ -27,6 +27,7 @@ const ROLE_LABELS = {
 function createSupabaseService() {
   const brandCache = { data: null, fetchedAt: 0, inflight: null };
   const tokenCache = new Map();
+  const tokenInflight = new Map();
 
   function hashToken(token) {
     return crypto.createHash('sha256').update(String(token || '')).digest('hex');
@@ -106,7 +107,7 @@ function createSupabaseService() {
     );
   }
 
-  /** Valida o JWT do usuário no Supabase Auth e resolve perfil + nome em user_roles. */
+  /** Valida o JWT do usuário no Supabase Auth com deduplicação de chamadas simultâneas (inflight). */
   async function verifyUserToken(token) {
     if (!token || typeof token !== 'string') return null;
 
@@ -116,65 +117,68 @@ function createSupabaseService() {
       return cached.user;
     }
 
-    try {
-      const authUser = await request('/auth/v1/user', {
-        method: 'GET',
-        token,
-        timeoutMs: 5000,
-      });
-      if (!authUser || !authUser.id) return null;
+    if (tokenInflight.has(key)) {
+      return tokenInflight.get(key);
+    }
 
-      let role = 'super_admin';
-      let nome = (authUser.user_metadata && (authUser.user_metadata.nome || authUser.user_metadata.name)) || '';
-
-      // Resolve papel real pela função SQL current_user_role()
+    const promise = (async () => {
       try {
-        const rpcRole = await request('/rest/v1/rpc/current_user_role', {
-          method: 'POST',
+        const authUser = await request('/auth/v1/user', {
+          method: 'GET',
           token,
-          body: {},
-          timeoutMs: 4000,
+          timeoutMs: 5000,
         });
+        if (!authUser || !authUser.id) return null;
+
+        let role = 'super_admin';
+        let nome = (authUser.user_metadata && (authUser.user_metadata.nome || authUser.user_metadata.name)) || '';
+
+        // Busca papel real e nome em paralelo (corta latência de auth pela metade)
+        const [rpcRole, roleRows] = await Promise.all([
+          request('/rest/v1/rpc/current_user_role', {
+            method: 'POST',
+            token,
+            body: {},
+            timeoutMs: 4000,
+          }).catch(() => null),
+          request(
+            `/rest/v1/user_roles?user_id=eq.${encodeURIComponent(authUser.id)}&select=nome,role,ativo&limit=1`,
+            { method: 'GET', token, timeoutMs: 4000 }
+          ).catch(() => null),
+        ]);
+
         if (typeof rpcRole === 'string' && rpcRole) {
           role = rpcRole;
         }
-      } catch {
-        // fallback de compatibilidade se migração de RBAC ainda não existir
-      }
-
-      // Busca nome de exibição cadastrado em user_roles (se existir)
-      try {
-        const rows = await request(
-          `/rest/v1/user_roles?user_id=eq.${encodeURIComponent(authUser.id)}&select=nome,role,ativo&limit=1`,
-          { method: 'GET', token, timeoutMs: 4000 }
-        );
-        if (Array.isArray(rows) && rows[0]) {
-          if (rows[0].nome) nome = rows[0].nome;
-          if (rows[0].ativo === false) role = 'inativo';
+        if (Array.isArray(roleRows) && roleRows[0]) {
+          if (roleRows[0].nome) nome = roleRows[0].nome;
+          if (roleRows[0].ativo === false) role = 'inativo';
         }
+
+        const email = String(authUser.email || '').trim();
+        const displayName = String(nome || '').trim() || (email.includes('@') ? email.split('@')[0] : 'Usuário');
+        const user = {
+          id: authUser.id,
+          email,
+          nome: displayName,
+          role,
+          roleLabel: ROLE_LABELS[role] || role,
+        };
+
+        if (tokenCache.size > 200) {
+          tokenCache.clear();
+        }
+        tokenCache.set(key, { user, cachedAt: Date.now() });
+        return user;
       } catch {
-        // ignora se tabela ainda não existir
+        return null;
+      } finally {
+        tokenInflight.delete(key);
       }
+    })();
 
-      const email = String(authUser.email || '').trim();
-      const displayName = String(nome || '').trim() || (email.includes('@') ? email.split('@')[0] : 'Usuário');
-      const user = {
-        id: authUser.id,
-        email,
-        nome: displayName,
-        role,
-        roleLabel: ROLE_LABELS[role] || role,
-      };
-
-      // Limita tamanho do cache em memória
-      if (tokenCache.size > 200) {
-        tokenCache.clear();
-      }
-      tokenCache.set(key, { user, cachedAt: Date.now() });
-      return user;
-    } catch {
-      return null;
-    }
+    tokenInflight.set(key, promise);
+    return promise;
   }
 
   /** Consulta vw_brand_public para SSR sem travar o startup. */

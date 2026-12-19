@@ -551,6 +551,17 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
 - **Integração Frontend (`apiClient.js`, `storage.js`, `cardapio.js`, `index.html`, `cardapio.html`):**
   - Escritas de pedidos no painel e checkout do Cardápio Digital roteados para o backend Fastify (com fallback seguro offline), cache-busters atualizados (`app.js?v=92`, `cardapio.js?v=33`) e **312/312** testes passando.
 
+### 66. Otimização de Performance do Primeiro Carregamento (Lazy Loading, 2 Estágios e `/api/v1/bootstrap`)
+- **SSR e Cache HTTP (`lib/brandHtmlInjector.js`, `backend/app.js`, `backend/services/supabaseClient.js`):**
+  - Google Fonts dinâmicas no SSR convertidas para carregamento assíncrono (`preconnect` + `media="print" onload="this.media='all'"`), eliminando bloqueio de pintura na Pomeo.
+  - Timeout SSR reduzido para `1200ms` e cache HTTP em produção configurado com `max-age=300, stale-while-revalidate=86400` para módulos ES6.
+  - Deduplicação `inflight` + consultas paralelas em `verifyUserToken()`, eliminando chamadas redundantes de autenticação no startup.
+- **Bootstrap Consolidado e Carga em 2 Estágios (`backend/modules/me.js`, `apiClient.js`, `storage.js`, `docs/api-phase1.postman_collection.json`):**
+  - Novo endpoint `GET /api/v1/bootstrap` retornando `me + bases + financial_settings` em 1 única requisição.
+  - `storage.init()` dividido em Estágio 1 (crítico imediato: pedidos, produtos, produções, brand, role, bootstrap) e Estágio 2 (background não-bloqueante: insumos, precificações, clientes e compras).
+- **Lazy Loading no Frontend (`js/app.js`, `index.html`):**
+  - 11 módulos secundários (`inventoryView`, `shoppingList`, `pricingView`, `excelModal`, `purchasesView`, `financialView`, `customerView`, `customerForm`, `settingsView`, `helpView` e `importExport`) convertidos para `import()` dinâmico sob demanda, cortando mais da metade dos arquivos JS baixados no carregamento inicial (`app.js?v=93`, **312/312** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

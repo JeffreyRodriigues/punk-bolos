@@ -83,6 +83,20 @@
               "path": ["api", "v1", "me"]
             }
           }
+        },
+        {
+          "name": "GET Bootstrap Consolidado (me + bases + finance)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bootstrap",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bootstrap"]
+            }
+          }
         }
       ]
     },
