@@ -18,6 +18,10 @@ function createMockSupabase(initial = {}) {
     bases: initial.bases ? [...initial.bases] : [],
     financial: initial.financial || null,
     logs: initial.logs ? [...initial.logs] : [],
+    orders: initial.orders ? [...initial.orders] : [],
+    products: initial.products ? [...initial.products] : [],
+    productions: initial.productions ? [...initial.productions] : [],
+    publicMenu: initial.publicMenu ? [...initial.publicMenu] : [],
     brand: initial.brand || null,
     invalidations: 0,
   };
@@ -86,6 +90,61 @@ function createMockSupabase(initial = {}) {
         }
         if (method === 'GET') {
           return state.logs;
+        }
+      }
+      if (path.startsWith('/rest/v1/products')) {
+        return state.products;
+      }
+      if (path.startsWith('/rest/v1/productions')) {
+        return state.productions;
+      }
+      if (path.startsWith('/rest/v1/vw_cardapio_produtos')) {
+        return state.publicMenu;
+      }
+      if (path.startsWith('/rest/v1/rpc/create_public_order')) {
+        const b = opts.body || {};
+        const maxNum = state.orders.reduce((m, o) => Math.max(m, Number(o.numero) || 1000), 1000);
+        const row = {
+          id: b.p_id || `ped_${state.orders.length + 1}`,
+          numero: maxNum + 1,
+          data: b.p_data,
+          cliente: b.p_cliente,
+          contato: b.p_contato,
+          itens: b.p_itens,
+          quantidade: b.p_quantidade,
+          desconto: 0,
+          valor_total: b.p_valor_total,
+          status: 'Pendente',
+          pagamento: b.p_pagamento,
+          entrega: b.p_entrega,
+          observacoes: b.p_observacoes,
+          consome_estoque: true,
+        };
+        state.orders.unshift(row);
+        return row;
+      }
+      if (path.startsWith('/rest/v1/orders')) {
+        const idMatch = path.match(/id=eq\.([^&]+)/);
+        const targetId = idMatch ? decodeURIComponent(idMatch[1]) : null;
+        if (method === 'GET') {
+          if (targetId) return state.orders.filter((o) => o.id === targetId);
+          return state.orders;
+        }
+        if (method === 'POST') {
+          state.orders.unshift(opts.body);
+          return [opts.body];
+        }
+        if (method === 'PATCH' && targetId) {
+          const idx = state.orders.findIndex((o) => o.id === targetId);
+          if (idx >= 0) {
+            state.orders[idx] = { ...state.orders[idx], ...opts.body };
+            return [state.orders[idx]];
+          }
+          return [];
+        }
+        if (method === 'DELETE' && targetId) {
+          state.orders = state.orders.filter((o) => o.id !== targetId);
+          return null;
         }
       }
       return [];
@@ -349,4 +408,145 @@ test('Segurança estática: bloqueia .env, backend/ e package.json, mas serve lo
   assert.equal(mockSb.state.invalidations, 1);
 
   await app.close();
+});
+
+test('/api/v1/orders: calcula total com modificadores/desconto, valida estoque no servidor e protege DELETE por RBAC', async () => {
+  const mockSb = createMockSupabase({
+    products: [
+      { id: 'p_fatia', titulo: 'Fatia Chocolate', tipo_produto: 'Fatia', controla_estoque: true },
+      { id: 'p_burger', titulo: 'Pomeo Clássico', tipo_produto: 'Burger', controla_estoque: false },
+    ],
+    productions: [
+      { produto_id: 'p_fatia', quantidade: 2 },
+    ],
+  });
+  const app = makeTestApp({ supabaseSvc: mockSb });
+
+  // 1. Bloqueia venda acima do estoque disponível (409)
+  const overStock = await app.inject({
+    method: 'POST',
+    url: '/api/v1/orders',
+    headers: { authorization: 'Bearer tok-super' },
+    payload: {
+      cliente: 'Maria',
+      consomeEstoque: true,
+      itens: [{ produtoId: 'p_fatia', tipoProduto: 'Fatia', sabor: 'Fatia Chocolate', quantidade: 5, valorUnitario: 12 }],
+    },
+  });
+  assert.equal(overStock.statusCode, 409);
+  assert.equal(overStock.json().error, 'insufficient_stock');
+
+  // 2. Cria pedido com modificadores + desconto e recalcula total no servidor
+  const created = await app.inject({
+    method: 'POST',
+    url: '/api/v1/orders',
+    headers: { authorization: 'Bearer tok-op' },
+    payload: {
+      cliente: 'João',
+      desconto: 4,
+      itens: [
+        {
+          produtoId: 'p_burger',
+          tipoProduto: 'Burger',
+          sabor: 'Pomeo Clássico',
+          quantidade: 2,
+          valorUnitario: 30,
+          pontoCarne: 'Ao ponto',
+          adicionais: [{ produtoId: 'add1', titulo: 'Extra Bacon', valor: 5 }],
+        },
+      ],
+    },
+  });
+  assert.equal(created.statusCode, 201);
+  const ord = created.json().order;
+  // (30 + 5) * 2 = 70 - 4 desconto = 66
+  assert.equal(ord.valorTotal, 66);
+  assert.equal(ord.desconto, 4);
+  assert.equal(ord.numero, 1001);
+
+  // 3. PATCH para Cortesia zera valorTotal automaticamente
+  const patched = await app.inject({
+    method: 'PATCH',
+    url: `/api/v1/orders/${ord.id}`,
+    headers: { authorization: 'Bearer tok-brand' },
+    payload: { pagamento: 'Cortesia', status: 'Concluído' },
+  });
+  assert.equal(patched.statusCode, 200);
+  assert.equal(patched.json().order.valorTotal, 0);
+  assert.equal(patched.json().order.status, 'Concluído');
+
+  // 4. DELETE bloqueado para operador (403) e permitido para brand_admin (204)
+  const delDenied = await app.inject({
+    method: 'DELETE',
+    url: `/api/v1/orders/${ord.id}`,
+    headers: { authorization: 'Bearer tok-op' },
+  });
+  assert.equal(delDenied.statusCode, 403);
+
+  const delOk = await app.inject({
+    method: 'DELETE',
+    url: `/api/v1/orders/${ord.id}`,
+    headers: { authorization: 'Bearer tok-brand' },
+  });
+  assert.equal(delOk.statusCode, 204);
+
+  await app.close();
+});
+
+test('POST /api/v1/public/orders: bloqueia loja pausada (423) e re-precifica pelo catálogo (anti-fraude)', async () => {
+  const pausedSb = createMockSupabase({
+    brand: {
+      identidade: { nome: 'Pomeo Burguer', lojaPausada: true, mensagemPausa: 'Voltamos às 18h!' },
+      servicos_publicos: { cardapio: true },
+    },
+  });
+  const pausedApp = makeTestApp({ supabaseSvc: pausedSb });
+  const pausedRes = await pausedApp.inject({
+    method: 'POST',
+    url: '/api/v1/public/orders',
+    payload: {
+      cliente: 'Lucas',
+      itens: [{ produtoId: 'b1', tipoProduto: 'Burger', sabor: 'Tradicional', quantidade: 1, valorUnitario: 30 }],
+    },
+  });
+  assert.equal(pausedRes.statusCode, 423);
+  assert.match(pausedRes.json().message, /Voltamos às 18h/);
+  await pausedApp.close();
+
+  // Loja aberta: cliente tenta adulterar valorUnitario para R$ 0,01 -> servidor cobra preço real do catálogo
+  const openSb = createMockSupabase({
+    brand: {
+      identidade: { nome: 'Pomeo Burguer', lojaPausada: false },
+      servicos_publicos: { cardapio: true },
+      categorias: [{ nome: 'Burger', sobEncomenda: true, ativo: true }],
+    },
+    publicMenu: [
+      { id: 'b1', titulo: 'Pomeo Duplo', tipo_produto: 'Burger', valor: 32, controla_estoque: false, estoque_disponivel: 99 },
+      { id: 'a1', titulo: 'Extra Bacon', tipo_produto: 'Adicional', valor: 5, controla_estoque: false, estoque_disponivel: 99 },
+    ],
+  });
+  const openApp = makeTestApp({ supabaseSvc: openSb });
+  const okRes = await openApp.inject({
+    method: 'POST',
+    url: '/api/v1/public/orders',
+    payload: {
+      cliente: 'Lucas',
+      contato: '11999990000',
+      itens: [
+        {
+          produtoId: 'b1',
+          tipoProduto: 'Burger',
+          sabor: 'Pomeo Duplo',
+          quantidade: 1,
+          valorUnitario: 0.01, // tentativa de fraude!
+          adicionais: [{ produtoId: 'a1', titulo: 'Extra Bacon', valor: 0.01 }],
+        },
+      ],
+    },
+  });
+  assert.equal(okRes.statusCode, 201);
+  // Preço real: 32 + 5 = 37 (ignora 0.01 enviado pelo cliente!)
+  assert.equal(okRes.json().valorTotal, 37);
+  assert.equal(okRes.json().numero, 1001);
+  await openApp.close();
 });

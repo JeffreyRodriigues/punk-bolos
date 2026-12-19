@@ -12,6 +12,7 @@ import * as orderModule from './modules/order.js';
 import * as product from './modules/product.js';
 import * as estoque from './modules/estoque.js';
 import * as supabase from './modules/supabase.js';
+import * as apiClient from './modules/apiClient.js';
 import * as brandConfig from './modules/brandConfig.js';
 import * as themeEngine from './utils/themeEngine.js';
 import { formatItemModifiers } from './utils/describe.js';
@@ -2564,16 +2565,30 @@ async function handleCheckout() {
       consomeEstoque: true,
     };
 
-    // Grava o pedido diretamente no Supabase (com numeração sequencial atômica)
+    // Envia o pedido via backend Fastify (/api/v1/public/orders) para validar loja aberta,
+    // preços autoritativos do catálogo e estoque no servidor (com fallback direto ao Supabase)
     if (supabase.isConfigured()) {
       try {
-        const dbResult = await supabase.createPublicOrder(novoPedido);
-        if (dbResult && dbResult.numero) {
-          novoPedido.numero = Number(dbResult.numero);
-          novoPedido.id = dbResult.id || novoPedido.id;
+        const apiRes = await apiClient.createPublicOrder(novoPedido);
+        if (apiRes && (apiRes.numero || (apiRes.order && apiRes.order.numero))) {
+          novoPedido.numero = Number(apiRes.numero || apiRes.order.numero);
+          novoPedido.id = (apiRes.order && apiRes.order.id) || novoPedido.id;
+          if (apiRes.valorTotal != null) novoPedido.valorTotal = Number(apiRes.valorTotal);
         }
-      } catch (err) {
-        console.warn('[cardapio] Falha ao enviar pedido para o Supabase:', err);
+      } catch (apiErr) {
+        if (apiErr && [400, 403, 409, 423].includes(apiErr.status)) {
+          showCardapioToast(apiErr.message || 'Não foi possível concluir o pedido agora.', 'warn', 5000);
+          return;
+        }
+        try {
+          const dbResult = await supabase.createPublicOrder(novoPedido);
+          if (dbResult && dbResult.numero) {
+            novoPedido.numero = Number(dbResult.numero);
+            novoPedido.id = dbResult.id || novoPedido.id;
+          }
+        } catch (err) {
+          console.warn('[cardapio] Falha ao enviar pedido para o Supabase:', err);
+        }
       }
     }
 

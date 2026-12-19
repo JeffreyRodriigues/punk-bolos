@@ -20,6 +20,7 @@ create table if not exists public.orders (
   contato         text not null default '',
   itens           jsonb not null default '[]'::jsonb,
   quantidade      bigint not null default 0,
+  desconto        numeric not null default 0,
   valor_total     numeric not null default 0,
   status          text not null default 'Pendente',
   pagamento       text not null default 'PIX',
@@ -31,6 +32,7 @@ create table if not exists public.orders (
 );
 
 alter table public.orders add column if not exists consome_estoque boolean not null default false;
+alter table public.orders add column if not exists desconto numeric not null default 0;
 create index if not exists orders_numero_idx on public.orders (numero desc);
 
 -- ---------- 2. Tabela: products ----------
@@ -82,9 +84,12 @@ create table if not exists public.precificacoes (
   id                   text primary key,
   produto_id           text not null unique,
   itens                jsonb not null default '[]'::jsonb,
-  margem               numeric not null default 25,
-  multiplicador        numeric not null default 3,
-  rendimento           numeric not null default 10,
+  margem                 numeric not null default 25,
+  multiplicador          numeric not null default 3,
+  tempo_preparo_minutos  numeric,
+  lucro_liquido_desejado numeric,
+  preco_alvo             numeric,
+  rendimento             numeric not null default 10,
   embalagem            numeric not null default 1,
   custo_adicional      numeric not null default 0,
   custo_adicional_obs  text not null default '',

@@ -541,6 +541,16 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Cardápio Digital (incluindo SSR) exibe selo **Fechado / Pausado no momento**, banner com mensagem/horário e trava adição/envio de pedidos enquanto pausado.
   - CSS inline compilado via `node tools/build-css.js`, cache-busters atualizados (`app.js?v=91`, `cardapio.js?v=32`) e **310/310** testes passando.
 
+### 65. Pedidos Server-Side, Anti-Fraude no Cardápio e Colunas Reais no Banco (Entrega 2C)
+- **Schema Limpo (`supabase/migration_phase2_orders_schema.sql`, `supabase/bootstrap_full.sql`):**
+  - Coluna real `desconto` em `public.orders` e colunas reais `tempo_preparo_minutos`, `lucro_liquido_desejado` e `preco_alvo` em `public.precificacoes`, com backfill automático de registros `_meta` antigos e fallback retrocompatível no backend.
+- **Endpoints Server-Side (`backend/modules/orders.js`, `backend/app.js`, `docs/api-phase1.postman_collection.json`, `test/backendApi.test.js`):**
+  - `GET/POST /api/v1/orders`, `PATCH/DELETE /api/v1/orders/:id` (exclusão restrita a `super_admin` e `brand_admin`) com recálculo de subtotal/modificadores/desconto e validação de estoque derivado no servidor (`409 insufficient_stock`).
+  - `POST /api/v1/public/orders` bloqueando cardápio desativado (`403`), loja pausada (`423`), falta de estoque (`409`) e re-precificando itens e adicionais contra os valores autoritativos do catálogo (`vw_cardapio_produtos`).
+  - Pasta **7. Pedidos (CRUD & Cardápio Público)** adicionada à collection Postman.
+- **Integração Frontend (`apiClient.js`, `storage.js`, `cardapio.js`, `index.html`, `cardapio.html`):**
+  - Escritas de pedidos no painel e checkout do Cardápio Digital roteados para o backend Fastify (com fallback seguro offline), cache-busters atualizados (`app.js?v=92`, `cardapio.js?v=33`) e **312/312** testes passando.
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

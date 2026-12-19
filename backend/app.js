@@ -22,6 +22,7 @@ const { registerBasesRoutes } = require('./modules/bases.js');
 const { registerFinanceRoutes } = require('./modules/finance.js');
 const { registerAccessLogRoutes } = require('./modules/accessLogs.js');
 const { registerAiRoutes } = require('./modules/ai.js');
+const { registerOrderRoutes } = require('./modules/orders.js');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -118,6 +119,7 @@ function buildApp(options = {}) {
     getEnv,
     geminiCaller: options.geminiCaller,
   });
+  registerOrderRoutes(app, { requireAuth, supabaseSvc });
 
   // 2. Invalidação imediata do cache SSR da brand após salvar Configurações
   app.post('/api/brand-cache/invalidate', async (_request, reply) => {

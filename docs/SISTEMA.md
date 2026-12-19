@@ -5,7 +5,7 @@ Documento-resumo do sistema de gestão da confeitaria **Punk Bolos**: pedidos, c
 > **Stack:** Backend **Node.js + Fastify** (`/api/v1/*` + estático SSR) + Frontend HTML5/CSS3/ES6 modular.
 > **Persistência:** LocalStorage (cache offline) → Backend Fastify / Supabase PostgreSQL (nuvem em tempo real).
 > **Deploy:** Render / Docker (`node server.js`).
-> **Cobertura de Testes:** 310 testes automatizados unitários e de API (`npm test`).
+> **Cobertura de Testes:** 312 testes automatizados unitários e de API (`npm test`).
 
 ---
 
@@ -93,10 +93,10 @@ Punk Bolos/
 │   ├── config/env.js            # Variáveis de ambiente (.env / Render) e /js/config.js
 │   ├── middlewares/auth.js      # Validação JWT Supabase Auth + guarda RBAC
 │   ├── services/supabaseClient.js # Cliente REST Supabase + cache SSR e de token
-│   └── modules/                 # health, me, bases, finance, accessLogs, ai (Gemini proxy)
+│   └── modules/                 # health, me, bases, finance, accessLogs, ai (Gemini proxy), orders (CRUD + público)
 ├── lib/
 │   └── brandHtmlInjector.js     # Injeção SSR de identidade, tema e metatags White Label no HTML
-├── test/                        # 310 Testes automatizados (node:test + Fastify inject)
+├── test/                        # 312 Testes automatizados (node:test + Fastify inject)
 ├── supabase/                    # Scripts SQL (schema, bootstrap_full, migrations e RLS)
 ├── tools/build-css.js           # Compila CSS inline nas páginas HTML
 └── server.js                    # Servidor estático Node.js para dev e produção
@@ -168,5 +168,5 @@ Punk Bolos/
 
 - `node server.js` — Servidor local na porta `3000`.
 - `node tools/build-css.js` — Compila o CSS inline dentro de `index.html`, `cardapio.html` e `login.html`. **Obrigatório após qualquer alteração em arquivos `.css`**.
-- `npm test` — Executa toda a suíte de 310 testes automatizados (unitários + API Fastify).
+- `npm test` — Executa toda a suíte de 312 testes automatizados (unitários + API Fastify).
 - `docs/api-phase1.postman_collection.json` — Collection pronta para importar no Postman/Insomnia com todos os endpoints `/api/v1/*`.

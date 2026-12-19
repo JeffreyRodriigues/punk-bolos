@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "a1b2c3d4-phase1-backend-whitelabel",
-    "name": "White Label Backend API (Fase 1 - Fastify)",
+    "name": "White Label Backend API (Fase 1 & 2 - Fastify)",
     "description": "Collection pronta para importar no Postman, Insomnia, Bruno ou Thunder Client.\n\nComo usar:\n1. Preencha as variaveis da collection (baseUrl, supabaseUrl, supabaseAnonKey, email, password).\n2. Execute '0. Autenticacao -> Login (Obter Token)' — o script salva automaticamente {{accessToken}}.\n3. Execute qualquer endpoint de /api/v1/*.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -308,6 +308,101 @@
               "raw": "{{baseUrl}}/api/brand-cache/invalidate",
               "host": ["{{baseUrl}}"],
               "path": ["api", "brand-cache", "invalidate"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Pedidos (CRUD & Cardápio Público)",
+      "item": [
+        {
+          "name": "GET Listar Pedidos",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders?limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orders"],
+              "query": [
+                { "key": "limit", "value": "50" },
+                { "key": "status", "value": "Pendente", "disabled": true },
+                { "key": "from", "value": "2026-12-01", "disabled": true },
+                { "key": "to", "value": "2026-12-31", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST Criar Pedido (Cálculo + Estoque Server-Side)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente\": \"Cliente Teste API\",\n  \"contato\": \"11999998888\",\n  \"data\": \"2026-12-19\",\n  \"pagamento\": \"PIX\",\n  \"entrega\": \"Retirada\",\n  \"desconto\": 5,\n  \"consomeEstoque\": false,\n  \"observacoes\": \"Pedido criado via API Fastify\",\n  \"itens\": [\n    {\n      \"tipoProduto\": \"Burger\",\n      \"sabor\": \"Hambúrguer Tradicional\",\n      \"quantidade\": 1,\n      \"valorUnitario\": 28.00,\n      \"pontoCarne\": \"Ao ponto\",\n      \"remocoes\": [\"Sem tomate\"],\n      \"adicionais\": [\n        { \"titulo\": \"Extra Bacon\", \"valor\": 5.00 }\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orders"]
+            }
+          }
+        },
+        {
+          "name": "PATCH Atualizar Pedido / Status por ID",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Em Produção\",\n  \"desconto\": 3\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/COLE_O_ID_DO_PEDIDO_AQUI",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orders", "COLE_O_ID_DO_PEDIDO_AQUI"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Excluir Pedido por ID (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/COLE_O_ID_DO_PEDIDO_AQUI",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orders", "COLE_O_ID_DO_PEDIDO_AQUI"]
+            }
+          }
+        },
+        {
+          "name": "POST Pedido Público (Cardápio Digital - Sem Token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente\": \"Cliente Online\",\n  \"contato\": \"11988887777\",\n  \"pagamento\": \"PIX\",\n  \"entrega\": \"Retirada\",\n  \"observacoes\": \"Teste público\",\n  \"itens\": [\n    {\n      \"produtoId\": \"COLE_ID_PRODUTO_OU_DEIXE_VAZIO\",\n      \"tipoProduto\": \"Burger\",\n      \"sabor\": \"Hambúrguer Tradicional\",\n      \"quantidade\": 1,\n      \"valorUnitario\": 28.00,\n      \"pontoCarne\": \"Ao ponto\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "public", "orders"]
             }
           }
         }

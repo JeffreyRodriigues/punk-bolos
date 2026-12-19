@@ -149,3 +149,45 @@ export async function parseReceiptViaServer(imageBase64, apiKey = '') {
     timeoutMs: 45000,
   });
 }
+
+export async function getOrders(filters = {}) {
+  const params = new URLSearchParams();
+  if (filters.status) params.set('status', String(filters.status));
+  if (filters.from) params.set('from', String(filters.from));
+  if (filters.to) params.set('to', String(filters.to));
+  if (filters.limit) params.set('limit', String(filters.limit));
+  const qs = params.toString();
+  return apiRequest(`/api/v1/orders${qs ? `?${qs}` : ''}`, { timeoutMs: 10000 });
+}
+
+export async function createOrder(orderPayload) {
+  return apiRequest('/api/v1/orders', {
+    method: 'POST',
+    body: orderPayload,
+    timeoutMs: 10000,
+  });
+}
+
+export async function updateOrder(id, orderPayload) {
+  return apiRequest(`/api/v1/orders/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: orderPayload,
+    timeoutMs: 10000,
+  });
+}
+
+export async function deleteOrder(id) {
+  return apiRequest(`/api/v1/orders/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    timeoutMs: 8000,
+  });
+}
+
+export async function createPublicOrder(orderPayload) {
+  return apiRequest('/api/v1/public/orders', {
+    method: 'POST',
+    body: orderPayload,
+    requireToken: false,
+    timeoutMs: 12000,
+  });
+}

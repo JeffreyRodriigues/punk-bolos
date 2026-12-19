@@ -1316,8 +1316,17 @@ export async function deleteOrder(id) {
 
   if (online && supabase.isConfigured()) {
     try {
-      await supabase.deleteOrder(id);
+      await apiClient.deleteOrder(id);
     } catch (e) {
+      if (!e.status || e.status === 404) {
+        try {
+          await supabase.deleteOrder(id);
+          return;
+        } catch (fallbackErr) {
+          reportError('Falha ao excluir pedido no servidor', fallbackErr && fallbackErr.message ? fallbackErr.message : 'erro');
+          throw fallbackErr;
+        }
+      }
       reportError('Falha ao excluir pedido no servidor', e && e.message ? e.message : 'erro');
       throw e;
     }
@@ -1454,21 +1463,38 @@ export function saveProductions(productions) {
   productionsSynced = JSON.parse(JSON.stringify(productions));
 }
 
-/** Envia ao banco os pedidos criados/alterados/removidos. */
+/** Envia ao banco os pedidos criados/alterados/removidos (priorizando o backend Fastify /api/v1/orders). */
 function diffOrders(previous, next) {
   const byId = new Map(previous.map((order) => [order.id, order]));
 
   next.forEach((order) => {
     const old = byId.get(order.id);
     if (!old) {
-      supabase.insertOrder(toOrderRow(order)).catch((e) => reportError('Falha ao criar pedido', e.message));
+      apiClient.createOrder(order).catch((e) => {
+        if (!e.status || e.status === 404) {
+          return supabase.insertOrder(toOrderRow(order)).catch((err2) => reportError('Falha ao criar pedido', err2.message));
+        }
+        reportError('Falha ao criar pedido', e.message);
+      });
     } else if (JSON.stringify(old) !== JSON.stringify(order)) {
-      supabase.updateOrder(order.id, toOrderRow(order)).catch((e) => reportError('Falha ao atualizar pedido', e.message));
+      apiClient.updateOrder(order.id, order).catch((e) => {
+        if (!e.status || e.status === 404) {
+          return supabase.updateOrder(order.id, toOrderRow(order)).catch((err2) => reportError('Falha ao atualizar pedido', err2.message));
+        }
+        reportError('Falha ao atualizar pedido', e.message);
+      });
     }
     byId.delete(order.id);
   });
 
-  byId.forEach((_, id) => supabase.deleteOrder(id).catch((e) => reportError('Falha ao excluir pedido', e.message)));
+  byId.forEach((_, id) => {
+    apiClient.deleteOrder(id).catch((e) => {
+      if (!e.status || e.status === 404) {
+        return supabase.deleteOrder(id).catch((err2) => reportError('Falha ao excluir pedido', err2.message));
+      }
+      reportError('Falha ao excluir pedido', e.message);
+    });
+  });
 }
 
 /**
