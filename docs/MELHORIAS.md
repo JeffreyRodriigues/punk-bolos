@@ -634,6 +634,11 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - `CURRENT_VERSION` atualizada de `2.6.0` para `3.0.0`, reativando o indicador de novidades na sidebar até a leitura.
   - Adicionada aba `v3.0.0 (Atual)` no modal de Novidades com 4 cards neutros (White Label & Gestão, Backend & Segurança, Cardápio & Operação e Performance & UX), mantendo `v2.6.0`, `v2.5.0` e `v2.4.0` no histórico (`app.js?v=99`, **317/317** testes passando).
 
+### 75. Botão "Duplicar" no Catálogo de Produtos
+- **Duplicação Rápida de Variações (`js/modules/product.js`, `js/modules/productForm.js`, `js/modules/productList.js`, `js/app.js`, `index.html`, `test/product.test.js`):**
+  - Adicionado botão **Duplicar** nos modos **Grade (Cards)** e **Tabela** da aba **Produtos**.
+  - `buildDuplicatedProductDraft()` + `productForm.openDuplicate()` pré-preenchem Categoria, Tamanho, Detalhes e Foto com sufixo **`(Cópia)`** no título (sem duplicar o sufixo), limpam `id` e **Valor / Preço (R$)** e colocam foco automático no campo **Título** selecionado (`app.js?v=100`, **318/318** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

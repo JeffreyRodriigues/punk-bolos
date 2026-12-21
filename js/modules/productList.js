@@ -119,8 +119,9 @@ function closeDeleteModal() {
   }
 }
 
-/** Handlers definidos por app.js (edição abre o form). */
+/** Handlers definidos por app.js (edição e duplicação abrem o form). */
 let onEdit = () => {};
+let onDuplicate = () => {};
 let onPricing = () => {};
 
 /** Callback disparado após excluir (setado por app.js). */
@@ -132,6 +133,14 @@ let onChange = () => {};
  */
 export function setEditHandler(cb) {
   onEdit = cb;
+}
+
+/**
+ * Registra o callback de duplicação (abre o form pré-preenchido sem preço).
+ * @param {Function} cb - Função chamada ao clicar em "Duplicar".
+ */
+export function setDuplicateHandler(cb) {
+  onDuplicate = cb;
 }
 
 /**
@@ -562,6 +571,7 @@ function createCard(p, fin) {
   actions.className = 'product-actions';
   actions.append(
     createTextActionBtn('Editar', () => onEdit(p)),
+    createTextActionBtn('Duplicar', () => onDuplicate(p)),
     createTextActionBtn('Precificar', () => onPricing(p), 'action-info'),
     createTextActionBtn('Excluir', () => openDeleteModal(p), 'action-danger')
   );
@@ -594,7 +604,7 @@ function createTable(pageItems, getFin) {
       <th scope="col" class="num" style="width: 110px;">Preço Venda</th>
       <th scope="col" class="num" style="width: 110px;">Custo Unit.</th>
       <th scope="col" style="width: 100px; text-align: center;">Margem</th>
-      <th scope="col" style="width: 200px; text-align: right;">Ações</th>
+      <th scope="col" style="width: 265px; text-align: right;">Ações</th>
     </tr>
   `;
   table.appendChild(thead);
@@ -667,6 +677,7 @@ function createTable(pageItems, getFin) {
     actionsWrap.className = 'product-table-actions';
     actionsWrap.append(
       createTextActionBtn('Editar', () => onEdit(p)),
+      createTextActionBtn('Duplicar', () => onDuplicate(p)),
       createTextActionBtn('Precificar', () => onPricing(p), 'action-info'),
       createTextActionBtn('Excluir', () => openDeleteModal(p), 'action-danger')
     );

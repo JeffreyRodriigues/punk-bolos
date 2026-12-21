@@ -334,4 +334,26 @@ test('storage.getAllProducts (LocalStorage): preserva categorias e tamanhos de h
   assert.equal(loaded[1].tamanho, '350ml');
   assert.equal(loaded[2].tipoProduto, 'Combo');
   assert.equal(loaded[2].tamanho, 'Individual');
+});
+
+test('buildDuplicatedProductDraft: copia dados com sufixo (Cópia), limpa id/valor e evita duplicar sufixo', () => {
+  const original = {
+    id: 'prod_1',
+    titulo: 'Pomeo Duplo',
+    tipoProduto: 'Burger',
+    tamanho: '',
+    valor: 34.9,
+    detalhes: 'Dois blends 150g com cheddar e bacon',
+    imagemUrl: 'https://cdn.exemplo.com/duplo.webp',
+  };
+  const draft = product.buildDuplicatedProductDraft(original);
+  assert.equal(draft.id, '');
+  assert.equal(draft.titulo, 'Pomeo Duplo (Cópia)');
+  assert.equal(draft.tipoProduto, 'Burger');
+  assert.equal(draft.valor, '');
+  assert.equal(draft.detalhes, original.detalhes);
+  assert.equal(draft.imagemUrl, original.imagemUrl);
+
+  const draftAgain = product.buildDuplicatedProductDraft(draft);
+  assert.equal(draftAgain.titulo, 'Pomeo Duplo (Cópia)');
 });

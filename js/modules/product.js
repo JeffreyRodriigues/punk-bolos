@@ -356,3 +356,25 @@ export function paginateItems(items = [], page = 1, pageSize = 12) {
   };
 }
 
+/**
+ * Monta um rascunho de produto duplicado preservando tipo, tamanho, detalhes e foto,
+ * com sufixo "(Cópia)" no título e sem id/preço para cadastro rápido de variações.
+ * @param {Object} source - Produto de origem.
+ * @returns {Object} Rascunho pronto para preencher o formulário.
+ */
+export function buildDuplicatedProductDraft(source = {}) {
+  const baseTitle = String(source && source.titulo ? source.titulo : '')
+    .trim()
+    .replace(/\s*\(Cópia\)$/i, '')
+    .trim();
+  return {
+    id: '',
+    titulo: baseTitle ? `${baseTitle} (Cópia)` : '(Cópia)',
+    tipoProduto: String(source && source.tipoProduto ? source.tipoProduto : '').trim(),
+    tamanho: String(source && source.tamanho ? source.tamanho : '').trim(),
+    valor: '',
+    detalhes: String(source && source.detalhes ? source.detalhes : '').trim(),
+    imagemUrl: String(source && source.imagemUrl ? source.imagemUrl : '').trim(),
+  };
+}
+

@@ -565,8 +565,9 @@ function init() {
     productForm.openNew();
   });
 
-  // Catálogo de produtos: edição abre o modal e qualquer mudança re-renderiza
+  // Catálogo de produtos: edição/duplicação abre o modal e qualquer mudança re-renderiza
   productList.setEditHandler((p) => productForm.openEdit(p));
+  productList.setDuplicateHandler((p) => productForm.openDuplicate(p));
   productList.setChangeListener(() => {
     invalidateViews(['produtos', 'orders', 'dashboard', 'estoque']);
   });

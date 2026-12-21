@@ -179,6 +179,44 @@ export function openEdit(productToEdit) {
 }
 
 /**
+ * Abre o modal pré-preenchido com uma cópia do produto (título com sufixo "(Cópia)" e preço vazio).
+ * @param {Object} productToDuplicate - Produto de origem.
+ */
+export function openDuplicate(productToDuplicate) {
+  const draft = product.buildDuplicatedProductDraft(productToDuplicate);
+  form.reset();
+  clearErrors();
+
+  const idEl = getFieldIdEl();
+  if (idEl) idEl.value = '';
+  const tituloEl = document.getElementById('field-titulo');
+  if (tituloEl) tituloEl.value = draft.titulo;
+  populateTipoOptions(draft.tipoProduto);
+  updateTamanhoVisibility();
+  const tamEl = document.getElementById('field-tamanho-produto');
+  if (tamEl && draft.tamanho) {
+    tamEl.value = draft.tamanho;
+  }
+  const valorEl = document.getElementById('field-valor');
+  if (valorEl) valorEl.value = '';
+  const detalhesEl = document.getElementById('field-detalhes');
+  if (detalhesEl) detalhesEl.value = draft.detalhes;
+  const imgUrlInput = document.getElementById('field-imagem-url');
+  if (imgUrlInput) imgUrlInput.value = draft.imagemUrl;
+  updatePhotoPreview(draft.imagemUrl);
+
+  titleEl.textContent = 'Duplicar Produto';
+  modal.classList.add('open');
+  document.body.classList.add('modal-open');
+  setTimeout(() => {
+    if (tituloEl) {
+      tituloEl.focus();
+      tituloEl.select();
+    }
+  }, 250);
+}
+
+/**
  * Fecha o modal (via botão, backdrop ou tecla Esc).
  */
 export function closeModal() {
