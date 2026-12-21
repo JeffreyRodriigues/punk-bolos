@@ -2,11 +2,11 @@
    SYSTEMINFO.JS — Modal de Novidades e Versão do Sistema
    ------------------------------------------------------------
    Gerencia a abertura e fechamento do modal com o resumo de
-   funcionalidades e melhorias do sistema (v2.6.0), navegação
+   funcionalidades e melhorias do sistema (v3.0.0), navegação
    no histórico de versões e o badge/indicador de novidades.
    ============================================================ */
 
-export const CURRENT_VERSION = '2.6.0';
+export const CURRENT_VERSION = '3.0.0';
 const STORAGE_KEY = 'punk_seen_version';
 
 let modalEl = null;
@@ -15,9 +15,9 @@ let dotEl = null;
 
 /**
  * Seleciona e exibe uma aba de versão específica no modal.
- * @param {string} targetVersion - Código da versão (ex.: 'v260', 'v250', 'v240').
+ * @param {string} targetVersion - Código da versão (ex.: 'v300', 'v260', 'v250', 'v240').
  */
-export function selectTab(targetVersion = 'v260') {
+export function selectTab(targetVersion = 'v300') {
   if (!modalEl) return;
   const tabButtons = modalEl.querySelectorAll('[data-system-info-tab]');
   const panels = modalEl.querySelectorAll('.system-info-version-panel');
@@ -75,7 +75,7 @@ export function init() {
 
 export function openModal() {
   if (!modalEl) return;
-  selectTab('v260');
+  selectTab('v300');
   modalEl.classList.add('open');
 
   // Marca a versão como visualizada

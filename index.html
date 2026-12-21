@@ -562,7 +562,7 @@
         </button>
         <button id="btnSystemInfo" class="nav-version-btn" type="button" title="Ver versão e novidades do sistema" aria-label="Ver versão e novidades do sistema">
           <div class="nav-version-info">
-            <span class="version-tag">v2.6.0</span>
+            <span class="version-tag">v3.0.0</span>
             <span class="version-label">Novidades</span>
           </div>
           <span class="version-dot" id="versionDot"></span>
@@ -3087,13 +3087,14 @@
       <div class="modal-header system-info-header">
         <div class="system-info-header-content">
           <div class="system-info-badge-row">
-            <span class="badge badge-version">v2.6.0</span>
+            <span class="badge badge-version">v3.0.0</span>
             <span class="badge badge-status-prod">Ambiente Atual</span>
           </div>
           <h2 id="systemInfoTitle" class="system-info-title">Novidades do Sistema</h2>
           <p class="system-info-subtitle">Confira as últimas melhorias, ferramentas e o histórico de evolução do sistema.</p>
           <div class="system-info-tabs" id="systemInfoTabs" role="tablist" aria-label="Histórico de versões">
-            <button type="button" class="system-info-tab is-active" data-system-info-tab="v260" role="tab" aria-selected="true">v2.6.0 (Atual)</button>
+            <button type="button" class="system-info-tab is-active" data-system-info-tab="v300" role="tab" aria-selected="true">v3.0.0 (Atual)</button>
+            <button type="button" class="system-info-tab" data-system-info-tab="v260" role="tab" aria-selected="false">v2.6.0</button>
             <button type="button" class="system-info-tab" data-system-info-tab="v250" role="tab" aria-selected="false">v2.5.0</button>
             <button type="button" class="system-info-tab" data-system-info-tab="v240" role="tab" aria-selected="false">v2.4.0</button>
           </div>
@@ -3102,8 +3103,65 @@
       </div>
 
       <div class="modal-body system-info-body">
-        <!-- Painel v2.6.0 (Atual) -->
-        <div class="system-info-version-panel is-active" id="panelVersion-v260" role="tabpanel">
+        <!-- Painel v3.0.0 (Atual) -->
+        <div class="system-info-version-panel is-active" id="panelVersion-v300" role="tabpanel">
+          <div class="release-grid">
+            <!-- Card 1: White Label & Vertentes -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-clientes">White Label &amp; Gestão</span>
+                <h3 class="release-card-title">Multi-Marca, Vertentes &amp; Permissões</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Identidade Visual sem Flash (SSR):</strong> Tela de Configurações Gerais com logo, paleta clara/escura, fontes e categorias dinâmicas aplicadas já no carregamento do servidor.</li>
+                <li><strong>Vertentes de Negócio:</strong> Operação adaptada para <em>Confeitaria</em> ou <em>Hamburgueria / Delivery</em>, incluindo modificadores por item (ponto da carne, adicionais pagos, remoções e observações).</li>
+                <li><strong>Perfis e Auditoria de Acessos:</strong> Controle de serviços por marca, 3 perfis (Super Admin, Admin e Operador) e histórico de acessos na nuvem.</li>
+              </ul>
+            </div>
+
+            <!-- Card 2: Backend Node.js & Segurança -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-compras">Backend &amp; Segurança</span>
+                <h3 class="release-card-title">API Fastify, Pedidos Server-Side &amp; IA</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Camada Backend (/api/v1):</strong> Servidor Node.js + Fastify com validação JWT e RBAC mantendo RLS ativo no banco de dados.</li>
+                <li><strong>Pedidos Validados no Servidor:</strong> Cálculo oficial de subtotais, modificadores, descontos em reais (R$), checagem de estoque e proteção anti-fraude de preços no Cardápio Digital.</li>
+                <li><strong>Nuvem e IA Protegida:</strong> Bases (PBA) e Parâmetros Financeiros sincronizados na nuvem, e proxy seguro de leitura de notas fiscais por IA.</li>
+              </ul>
+            </div>
+
+            <!-- Card 3: Cardápio Digital & Operação -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-pedidos">Cardápio &amp; Operação</span>
+                <h3 class="release-card-title">Fotos, Loja Aberta/Pausada &amp; Manual</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Fotos Reais de Produtos:</strong> Upload com compressão automática exibido no catálogo interno e na vitrine do Cardápio Digital.</li>
+                <li><strong>Status Aberto / Pausado em 1 Clique:</strong> Pílula unificada no cabeçalho para pausar ou reabrir pedidos no cardápio com mensagem personalizada.</li>
+                <li><strong>Novo Cabeçalho &amp; Central de Ajuda:</strong> Menu da Conta consolidado (Tema, Atualizar, Acessos e Sair) e guia interativo com exportação em PDF.</li>
+              </ul>
+            </div>
+
+            <!-- Card 4: Performance & UX -->
+            <div class="release-card">
+              <div class="release-card-header">
+                <span class="release-category-tag tag-producao">Performance &amp; UX</span>
+                <h3 class="release-card-title">Carregamento Rápido, Modais &amp; Mobile</h3>
+              </div>
+              <ul class="release-list">
+                <li><strong>Primeiro Carregamento Acelerado:</strong> Bootstrap consolidado em 2 estágios, carregamento sob demanda de módulos e gráficos, CSS inline minificado, cache SSR comprimido e paginação completa de pedidos.</li>
+                <li><strong>Modais Padronizadas:</strong> Todas as modais unificadas em 3 tamanhos sem scroll duplo, além de novo layout em grade nos itens de Novo Pedido.</li>
+                <li><strong>Mobile Aprimorado:</strong> Barra de abas limpa sem rolagem lateral, cabeçalho enxuto e proteção anti-zoom nos campos em iOS.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel v2.6.0 (Histórico) -->
+        <div class="system-info-version-panel" id="panelVersion-v260" role="tabpanel" hidden>
           <div class="release-grid">
             <!-- Card 1: Produção em Lote & Fornada Rápida -->
             <div class="release-card">
@@ -3352,6 +3410,6 @@
   <!-- Chart.js carregado sob demanda pelo dashboard.js apenas quando o Dashboard renderizar -->
 
   <!-- Módulos ES6. app.js é o ponto de entrada que integra todos os módulos. -->
-  <script type="module" src="js/app.js?v=98"></script>
+  <script type="module" src="js/app.js?v=99"></script>
 </body>
 </html>

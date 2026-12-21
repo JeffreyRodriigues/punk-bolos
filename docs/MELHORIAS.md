@@ -629,6 +629,11 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
 - **Menu da Conta Consolidado (`index.html`, `css/styles.css`, `js/utils/theme.js`, `js/app.js`):**
   - Os controles secundários (**Alternar Tema** com badge `Claro`/`Escuro` sem emojis, **Atualizar dados**, **Histórico de acessos** e **Sair do sistema**) foram consolidados dentro do popover do avatar do usuário (`#headerUserPopover`), reduzindo o cabeçalho de 6 botões soltos para apenas 2 blocos limpos no desktop e no mobile (`app.js?v=98`, CSS inline recompilado, **317/317** testes passando).
 
+### 74. Consolidação da Versão `v3.0.0` (Badge e Modal de Novidades)
+- **Badge e Histórico de Versões (`js/modules/systemInfo.js`, `index.html`):**
+  - `CURRENT_VERSION` atualizada de `2.6.0` para `3.0.0`, reativando o indicador de novidades na sidebar até a leitura.
+  - Adicionada aba `v3.0.0 (Atual)` no modal de Novidades com 4 cards neutros (White Label & Gestão, Backend & Segurança, Cardápio & Operação e Performance & UX), mantendo `v2.6.0`, `v2.5.0` e `v2.4.0` no histórico (`app.js?v=99`, **317/317** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).
