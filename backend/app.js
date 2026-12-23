@@ -212,12 +212,15 @@ function buildApp(options = {}) {
     const env = getEnv();
     const ext = path.extname(filePath).toLowerCase();
     const isHtml = ext === '.html';
+    const isJs = ext === '.js' || ext === '.mjs';
     const hasVersionQuery = /[?&]v=/.test(rawUrl);
     const cacheControl = isHtml
       ? 'no-store'
       : (hasVersionQuery && env.isProd
           ? 'public, max-age=31536000, immutable'
-          : (env.isProd ? 'public, max-age=300, stale-while-revalidate=86400' : 'no-cache'));
+          : (isJs
+              ? 'no-cache'
+              : (env.isProd ? 'public, max-age=300, stale-while-revalidate=86400' : 'no-cache')));
 
     reply
       .header('Content-Type', MIME[ext] || 'application/octet-stream')

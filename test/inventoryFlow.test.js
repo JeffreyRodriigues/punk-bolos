@@ -15,6 +15,7 @@ import {
   normalizeBrandSettings,
   isAutoInventoryDeductionEnabled,
 } from '../js/modules/brandConfig.js';
+import { toInsumoRow, fromInsumoRow } from '../js/modules/storage.js';
 
 const INSUMOS_BASE = [
   { id: 'ins_acem', nome: 'Acém Bovino', unidade: 'g', estoqueAtual: 1000 },
@@ -176,4 +177,24 @@ test('brandConfig.isAutoInventoryDeductionEnabled: padrão false (preserva compo
     identidade: { nome: 'Pomeo', baixaAutomaticaEstoque: true },
   });
   assert.equal(isAutoInventoryDeductionEnabled(normalized), true);
+});
+
+test('storage.toInsumoRow / fromInsumoRow: persiste estoqueAtual, estoqueMinimo e codigo em JSONB compras', () => {
+  const row = toInsumoRow({
+    id: 'ins_1',
+    codigo: 'PIN0001',
+    nome: 'Acém Bovino',
+    unidade: 'g',
+    descricao: 'Carne moída',
+    estoqueAtual: 1200,
+    estoqueMinimo: 500,
+    compras: [{ id: 'c1', data: '2026-12-22', custoTotal: 42, quantidadeCompra: 1000 }],
+  });
+
+  const restored = fromInsumoRow(row);
+  assert.equal(restored.codigo, 'PIN0001');
+  assert.equal(restored.estoqueAtual, 1200);
+  assert.equal(restored.estoqueMinimo, 500);
+  assert.equal(restored.compras.length, 1);
+  assert.equal(restored.compras[0].id, 'c1');
 });

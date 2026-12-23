@@ -259,10 +259,12 @@ function updateStatus(orderToUpdate, newStatus, successMessage) {
   storage.save(orders);
 
   let shortageNotice = '';
+  let inventoryDeducted = false;
   if (prevStatus !== 'Concluído' && newStatus === 'Concluído') {
-    const { shortages } = inventoryFlow.deductForOrder(orders[index]);
-    if (shortages.length > 0) {
-      shortageNotice = inventoryFlow.formatShortageNotice(shortages);
+    const res = inventoryFlow.deductForOrder(orders[index]);
+    inventoryDeducted = Boolean(res && res.applied);
+    if (res && res.shortages && res.shortages.length > 0) {
+      shortageNotice = inventoryFlow.formatShortageNotice(res.shortages);
     }
   } else if (prevStatus === 'Concluído' && newStatus !== 'Concluído') {
     inventoryFlow.revertForOrder(orders[index]);
@@ -273,6 +275,8 @@ function updateStatus(orderToUpdate, newStatus, successMessage) {
   showToast(successMessage);
   if (shortageNotice) {
     showToast(shortageNotice, 'warning');
+  } else if (inventoryDeducted) {
+    showToast('Inventário atualizado pela Ficha Técnica.');
   }
 }
 

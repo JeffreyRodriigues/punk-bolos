@@ -1043,10 +1043,12 @@ function handleSubmit(event) {
   const wasCompleted = Boolean(prevOrder && prevOrder.status === 'Concluído');
   const isCompleted = Boolean(savedOrder && savedOrder.status === 'Concluído');
   if (!wasCompleted && isCompleted) {
-    const { shortages } = inventoryFlow.deductForOrder(savedOrder);
-    if (shortages.length > 0) {
-      const notice = inventoryFlow.formatShortageNotice(shortages);
+    const res = inventoryFlow.deductForOrder(savedOrder);
+    if (res && res.shortages && res.shortages.length > 0) {
+      const notice = inventoryFlow.formatShortageNotice(res.shortages);
       if (notice) showToast(notice, 'warning');
+    } else if (res && res.applied) {
+      showToast('Inventário atualizado pela Ficha Técnica.');
     }
   } else if (wasCompleted && !isCompleted) {
     inventoryFlow.revertForOrder(prevOrder);

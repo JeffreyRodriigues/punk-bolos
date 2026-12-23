@@ -349,24 +349,37 @@ function readLocalProductions() {
   }
 }
 
-/** Normaliza um insumo carregado (guarda contra formatos antigos). */
+/** Normaliza um insumo carregado (guarda contra formatos antigos e preserva estoque/código). */
 function normalizeInsumo(insumo) {
   if (!insumo || typeof insumo !== 'object') {
     return insumo;
   }
+  const allCompras = Array.isArray(insumo.compras) ? insumo.compras : [];
+  const meta = allCompras.find((c) => c && c._meta) || {};
+  const compras = allCompras
+    .filter((c) => !c || !c._meta)
+    .map((c) => ({
+      id: c.id,
+      data: c.data || '',
+      custoTotal: Number(c.custoTotal) || 0,
+      quantidadeCompra: Number(c.quantidadeCompra) || 0,
+    }));
+
+  const estoqueAtual = insumo.estoqueAtual != null
+    ? Number(insumo.estoqueAtual)
+    : (meta.estoqueAtual != null ? Number(meta.estoqueAtual) : 0);
+  const rawMin = insumo.estoqueMinimo !== undefined ? insumo.estoqueMinimo : meta.estoqueMinimo;
+  const estoqueMinimo = rawMin != null && rawMin !== '' ? Number(rawMin) : null;
+
   return {
     id: insumo.id,
+    codigo: String(insumo.codigo || meta.codigo || '').trim(),
     nome: String(insumo.nome || '').trim(),
     unidade: String(insumo.unidade || 'unidade').trim(),
     descricao: String(insumo.descricao || '').trim(),
-    compras: Array.isArray(insumo.compras)
-      ? insumo.compras.map((c) => ({
-          id: c.id,
-          data: c.data || '',
-          custoTotal: Number(c.custoTotal) || 0,
-          quantidadeCompra: Number(c.quantidadeCompra) || 0,
-        }))
-      : [],
+    estoqueAtual: Number.isFinite(estoqueAtual) ? estoqueAtual : 0,
+    estoqueMinimo: estoqueMinimo != null && Number.isFinite(estoqueMinimo) ? estoqueMinimo : null,
+    compras,
   };
 }
 
@@ -599,25 +612,45 @@ function fromProductionRow(row) {
   };
 }
 
-/** Insumo (app) → linha do banco (compras embutidas em JSONB). */
-function toInsumoRow(insumo) {
+/** Insumo (app) → linha do banco (compras + metadados de estoque embutidos em JSONB). */
+export function toInsumoRow(insumo) {
+  const rawCompras = Array.isArray(insumo.compras) ? insumo.compras.filter((c) => !c || !c._meta) : [];
+  const metaObj = {
+    _meta: true,
+    codigo: String(insumo.codigo || '').trim(),
+    estoqueAtual: Number(insumo.estoqueAtual) || 0,
+    estoqueMinimo: insumo.estoqueMinimo != null && insumo.estoqueMinimo !== '' ? Number(insumo.estoqueMinimo) : null,
+  };
   return {
     id: insumo.id,
     nome: insumo.nome || '',
     unidade: insumo.unidade || 'unidade',
     descricao: insumo.descricao || '',
-    compras: Array.isArray(insumo.compras) ? insumo.compras : [],
+    compras: [...rawCompras, metaObj],
   };
 }
 
 /** Linha do banco → insumo (app). */
-function fromInsumoRow(row) {
+export function fromInsumoRow(row) {
+  const allCompras = Array.isArray(row.compras) ? row.compras : [];
+  const meta = allCompras.find((c) => c && c._meta) || {};
+  const compras = allCompras.filter((c) => !c || !c._meta);
+
+  const estoqueAtual = meta.estoqueAtual != null
+    ? Number(meta.estoqueAtual)
+    : (row.estoque_atual != null ? Number(row.estoque_atual) : 0);
+  const rawMin = meta.estoqueMinimo !== undefined ? meta.estoqueMinimo : row.estoque_minimo;
+  const estoqueMinimo = rawMin != null && rawMin !== '' ? Number(rawMin) : null;
+
   return {
     id: row.id,
+    codigo: String(meta.codigo || row.codigo || '').trim(),
     nome: row.nome || '',
     unidade: row.unidade || 'unidade',
     descricao: row.descricao || '',
-    compras: Array.isArray(row.compras) ? row.compras : [],
+    estoqueAtual: Number.isFinite(estoqueAtual) ? estoqueAtual : 0,
+    estoqueMinimo: estoqueMinimo != null && Number.isFinite(estoqueMinimo) ? estoqueMinimo : null,
+    compras,
   };
 }
 
@@ -1190,9 +1223,28 @@ export async function init() {
     online = true;
 
     const initialOrderIds = new Set((ordersCache || []).map((o) => o.id));
+    let preloadedInventory = false;
 
-    // ESTÁGIO 2 (Segundo plano não-bloqueante): histórico completo de pedidos, insumos, precificações, clientes e compras
-    syncSecondaryData(session, isCoreEmpty, initialOrderIds).catch(() => {});
+    // Se a marca utiliza baixa automática pela Ficha Técnica, garante insumos e precificações
+    // disponíveis antes de liberar o painel (evita concluir pedido antes do Estágio 2).
+    if (brandConfig.isAutoInventoryDeductionEnabled(brandSettingsCache)) {
+      const [remoteInsumos, remotePrecificacoes] = await Promise.all([
+        supabase.listInsumos().catch(() => null),
+        supabase.listPrecificacoes().catch(() => null),
+      ]);
+      if (Array.isArray(remoteInsumos) && Array.isArray(remotePrecificacoes)) {
+        insumosCache = remoteInsumos.map(fromInsumoRow);
+        precificacoesCache = remotePrecificacoes.map(fromPrecificacaoRow);
+        localStorage.setItem(INSUMOS_KEY, JSON.stringify(insumosCache));
+        localStorage.setItem(PRECIFICACOES_KEY, JSON.stringify(precificacoesCache));
+        insumosSynced = cloneData(insumosCache);
+        precificacoesSynced = cloneData(precificacoesCache);
+        preloadedInventory = true;
+      }
+    }
+
+    // ESTÁGIO 2 (Segundo plano não-bloqueante): histórico completo de pedidos, clientes, compras e (se não pré-carregados) insumos/precificações
+    syncSecondaryData(session, isCoreEmpty, initialOrderIds, preloadedInventory).catch(() => {});
   } catch (error) {
     if (error && error.message === 'Sessão expirada') {
       throw error; // o cliente já redirecionou para o login
@@ -1205,10 +1257,10 @@ export async function init() {
 }
 
 /** Carrega tabelas secundárias e histórico completo de pedidos em background sem travar a renderização inicial. */
-async function syncSecondaryData(session, allowInitialMigration = false, initialOrderIds = new Set()) {
+async function syncSecondaryData(session, allowInitialMigration = false, initialOrderIds = new Set(), preloadedInventory = false) {
   const [remoteInsumos, remotePrecificacoes, remoteCustomers, remotePurchases, remoteAllOrders] = await Promise.all([
-    supabase.listInsumos().catch(() => []),
-    supabase.listPrecificacoes().catch(() => []),
+    preloadedInventory ? Promise.resolve(null) : supabase.listInsumos().catch(() => []),
+    preloadedInventory ? Promise.resolve(null) : supabase.listPrecificacoes().catch(() => []),
     supabase.listCustomers().catch(() => []),
     supabase.listPurchases().catch(() => []),
     supabase.listOrdersPaginated().catch(() => []),
@@ -1231,9 +1283,10 @@ async function syncSecondaryData(session, allowInitialMigration = false, initial
   }
 
   const isSecEmpty =
+    !preloadedInventory &&
     allowInitialMigration &&
-    remoteInsumos.length === 0 &&
-    remotePrecificacoes.length === 0 &&
+    Array.isArray(remoteInsumos) && remoteInsumos.length === 0 &&
+    Array.isArray(remotePrecificacoes) && remotePrecificacoes.length === 0 &&
     remoteCustomers.length === 0 &&
     remotePurchases.length === 0;
 
@@ -1262,8 +1315,10 @@ async function syncSecondaryData(session, allowInitialMigration = false, initial
     customersCache = c2.map(fromCustomerRow);
     purchasesCache = pur2.map(fromPurchaseRow);
   } else {
-    insumosCache = remoteInsumos.map(fromInsumoRow);
-    precificacoesCache = remotePrecificacoes.map(fromPrecificacaoRow);
+    if (!preloadedInventory) {
+      insumosCache = (remoteInsumos || []).map(fromInsumoRow);
+      precificacoesCache = (remotePrecificacoes || []).map(fromPrecificacaoRow);
+    }
     customersCache = remoteCustomers.map(fromCustomerRow);
 
     if (remotePurchases.length === 0) {
@@ -1282,13 +1337,15 @@ async function syncSecondaryData(session, allowInitialMigration = false, initial
     }
   }
 
-  localStorage.setItem(INSUMOS_KEY, JSON.stringify(insumosCache));
-  localStorage.setItem(PRECIFICACOES_KEY, JSON.stringify(precificacoesCache));
+  if (!preloadedInventory) {
+    localStorage.setItem(INSUMOS_KEY, JSON.stringify(insumosCache));
+    localStorage.setItem(PRECIFICACOES_KEY, JSON.stringify(precificacoesCache));
+    insumosSynced = cloneData(insumosCache);
+    precificacoesSynced = cloneData(precificacoesCache);
+  }
   localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customersCache));
   localStorage.setItem(COMPRAS_KEY, JSON.stringify(purchasesCache));
 
-  insumosSynced = cloneData(insumosCache);
-  precificacoesSynced = cloneData(precificacoesCache);
   customersSynced = cloneData(customersCache);
   purchasesSynced = cloneData(purchasesCache);
 

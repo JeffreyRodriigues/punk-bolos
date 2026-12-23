@@ -608,5 +608,18 @@ test('Cache de compressão SSR (Brotli/Gzip) e invalidação via /api/brand-cach
   const html2 = zlib.gunzipSync(gz.rawPayload).toString('utf8');
   assert.match(html2, /Marca Beta/);
 
+  // Módulos JS sem ?v= devem responder com no-cache + ETag (revalidação 304 imediata)
+  const jsRes1 = await app.inject({ method: 'GET', url: '/js/modules/inventoryFlow.js' });
+  assert.equal(jsRes1.statusCode, 200);
+  assert.equal(jsRes1.headers['cache-control'], 'no-cache');
+  assert.ok(jsRes1.headers.etag);
+
+  const jsRes2 = await app.inject({
+    method: 'GET',
+    url: '/js/modules/inventoryFlow.js',
+    headers: { 'if-none-match': jsRes1.headers.etag },
+  });
+  assert.equal(jsRes2.statusCode, 304);
+
   await app.close();
 });
