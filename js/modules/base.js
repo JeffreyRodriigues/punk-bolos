@@ -64,6 +64,9 @@ export function createBase(data = {}, existingList = []) {
     codigo = nextBaseCodigo(existingList);
   }
 
+  const rawPeso = data.pesoPorUnidade != null && data.pesoPorUnidade !== '' ? Number(data.pesoPorUnidade) : null;
+  const pesoPorUnidade = rawPeso != null && Number.isFinite(rawPeso) && rawPeso > 0 ? rawPeso : null;
+
   return {
     id: typeof data.id === 'string' && data.id ? data.id : generateId(),
     codigo: codigo || '',
@@ -73,6 +76,7 @@ export function createBase(data = {}, existingList = []) {
     rendimentoUnidade: BASE_REND_UNITS.includes(data.rendimentoUnidade) ? data.rendimentoUnidade : 'un',
     estoqueAtual: Number(data.estoqueAtual) || 0,
     estoqueMinimo: data.estoqueMinimo != null && data.estoqueMinimo !== '' ? Number(data.estoqueMinimo) : null,
+    pesoPorUnidade,
     componentes,
   };
 }
@@ -127,17 +131,61 @@ export function custoBase(base, insumos = []) {
   return round2(total);
 }
 
+/** Retorna a unidade nativa normalizada da base ("g" | "ml" | "un"). */
+export function nativeUnit(base) {
+  const raw = String((base && base.rendimentoUnidade) || 'un').trim();
+  if (raw === 'unidade' || raw === 'un') return 'un';
+  return raw;
+}
+
 /**
- * Custo de uma base usada em certa quantidade (na unidade do rendimento).
+ * Unidades de uso permitidas na ficha técnica para esta base.
+ * Quando pesoPorUnidade está configurado, libera alternância entre g/ml e un.
+ * @param {Object} base
+ * @returns {Array<string>}
+ */
+export function getAllowedBaseUseUnits(base) {
+  const nat = nativeUnit(base);
+  const peso = Number(base && base.pesoPorUnidade) || 0;
+  if (!(peso > 0)) return [nat];
+  if (nat === 'g') return ['g', 'un'];
+  if (nat === 'ml') return ['ml', 'un'];
+  return ['un', 'g'];
+}
+
+/**
+ * Converte uma quantidade informada na ficha técnica (unidadeUso) para a unidade nativa da base.
+ * @param {Object} base
+ * @param {number} quantidade
+ * @param {string} [unidadeUso] - "g" | "ml" | "un" (vazio = unidade nativa da base).
+ * @returns {number}
+ */
+export function toNativeBaseQuantity(base, quantidade, unidadeUso = '') {
+  const q = Number(quantidade) || 0;
+  if (!(q > 0)) return 0;
+  const nat = nativeUnit(base);
+  const rawU = String(unidadeUso || '').trim();
+  const u = (rawU === 'unidade' ? 'un' : rawU) || nat;
+  const peso = Number(base && base.pesoPorUnidade) || 0;
+  if (u === nat || !(peso > 0)) return q;
+  if (nat !== 'un' && u === 'un') return q * peso;
+  if (nat === 'un' && (u === 'g' || u === 'ml')) return q / peso;
+  return q;
+}
+
+/**
+ * Custo de uma base usada em certa quantidade (converte automaticamente se unidadeUso diferir da nativa).
  * @param {Object} base - Base com componentes.
  * @param {Array<Object>} insumos - Lista de insumos (compras).
- * @param {number} quantidade - Quantidade usada (mesma unidade de rendimento).
+ * @param {number} quantidade - Quantidade usada.
+ * @param {string} [unidadeUso] - Unidade usada ("g" | "ml" | "un").
  * @returns {number} Custo proporcional (R$).
  */
-export function custoBaseItem(base, insumos = [], quantidade = 0) {
+export function custoBaseItem(base, insumos = [], quantidade = 0, unidadeUso = '') {
   const total = custoBase(base, insumos);
   const rend = Number(base.rendimento) || 1;
-  return round2((total * (Number(quantidade) || 0)) / rend);
+  const nativeQty = toNativeBaseQuantity(base, quantidade, unidadeUso);
+  return round2((total * nativeQty) / rend);
 }
 
 /**

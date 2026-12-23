@@ -501,6 +501,16 @@ function renderRow(insumo) {
   const estoqueMain = document.createElement('strong');
   estoqueMain.textContent = `${formatTrim(insumo.estoqueAtual || 0)} ${und}`;
   tdEstoque.appendChild(estoqueMain);
+  if (insumo.pesoPorUnidade != null && Number(insumo.pesoPorUnidade) > 0) {
+    const peso = Number(insumo.pesoPorUnidade);
+    const est = Number(insumo.estoqueAtual) || 0;
+    const eqSub = document.createElement('div');
+    eqSub.className = 'inv-cell-sub inv-cell-equiv';
+    eqSub.textContent = und === 'un'
+      ? `${formatTrim(est * peso)} g (${formatTrim(peso)} g/un)`
+      : `${formatTrim(est / peso)} un (${formatTrim(peso)} ${und}/un)`;
+    tdEstoque.appendChild(eqSub);
+  }
   if (insumo.estoqueMinimo != null && Number(insumo.estoqueMinimo) > 0) {
     const minSub = document.createElement('div');
     minSub.className = 'inv-cell-sub';
@@ -628,6 +638,16 @@ function renderBaseRow(b) {
   const estoqueMain = document.createElement('strong');
   estoqueMain.textContent = `${formatTrim(b.estoqueAtual || 0)} ${rendUn}`;
   tdEstoque.appendChild(estoqueMain);
+  if (b.pesoPorUnidade != null && Number(b.pesoPorUnidade) > 0) {
+    const peso = Number(b.pesoPorUnidade);
+    const est = Number(b.estoqueAtual) || 0;
+    const eqSub = document.createElement('div');
+    eqSub.className = 'inv-cell-sub inv-cell-equiv';
+    eqSub.textContent = rendUn === 'un'
+      ? `${formatTrim(est * peso)} g (${formatTrim(peso)} g/un)`
+      : `${formatTrim(est / peso)} un (${formatTrim(peso)} ${rendUn}/un)`;
+    tdEstoque.appendChild(eqSub);
+  }
   if (b.estoqueMinimo != null && Number(b.estoqueMinimo) > 0) {
     const minSub = document.createElement('div');
     minSub.className = 'inv-cell-sub';
@@ -710,12 +730,14 @@ function openModal(insumo) {
   const descEl = document.getElementById('insumoFieldDescricao');
   const estAtualEl = document.getElementById('insumoFieldEstoqueAtual');
   const estMinEl = document.getElementById('insumoFieldEstoqueMinimo');
+  const pesoUnEl = document.getElementById('insumoFieldPesoUnidade');
 
   if (nomeEl) nomeEl.value = insumo ? (insumo.nome || '') : '';
   if (unidadeEl) unidadeEl.value = insumo ? (insumo.unidade || 'unidade') : 'g';
   if (descEl) descEl.value = insumo ? (insumo.descricao || '') : '';
   if (estAtualEl) estAtualEl.value = insumo && insumo.estoqueAtual != null ? insumo.estoqueAtual : '';
   if (estMinEl) estMinEl.value = insumo && insumo.estoqueMinimo != null ? insumo.estoqueMinimo : '';
+  if (pesoUnEl) pesoUnEl.value = insumo && insumo.pesoPorUnidade != null ? insumo.pesoPorUnidade : '';
 
   const dataEl = document.getElementById('insumoCompraData');
   if (dataEl && !dataEl.value) dataEl.value = new Date().toISOString().slice(0, 10);
@@ -917,6 +939,7 @@ function saveInsumo() {
   const descEl = document.getElementById('insumoFieldDescricao');
   const estAtualEl = document.getElementById('insumoFieldEstoqueAtual');
   const estMinEl = document.getElementById('insumoFieldEstoqueMinimo');
+  const pesoUnEl = document.getElementById('insumoFieldPesoUnidade');
 
   // Captura uma compra digitada mas ainda não adicionada à lista
   flushCompraPendente();
@@ -926,6 +949,8 @@ function saveInsumo() {
   const descricao = descEl ? String(descEl.value).trim() : '';
   const estoqueAtual = estAtualEl && estAtualEl.value !== '' ? Number(estAtualEl.value) : 0;
   const estoqueMinimo = estMinEl && estMinEl.value !== '' ? Number(estMinEl.value) : null;
+  const rawPesoUn = pesoUnEl && pesoUnEl.value !== '' ? Number(pesoUnEl.value) : null;
+  const pesoPorUnidade = rawPesoUn != null && Number.isFinite(rawPesoUn) && rawPesoUn > 0 ? rawPesoUn : null;
 
   const baseData = {
     nome,
@@ -934,6 +959,7 @@ function saveInsumo() {
     codigo: editing ? editing.codigo : '',
     estoqueAtual,
     estoqueMinimo,
+    pesoPorUnidade,
     compras: comprasDraft,
   };
   const insumo = editing ? { ...baseData, id: editing.id } : inventory.createInsumo(baseData, storage.getAllInsumos());
@@ -1039,6 +1065,7 @@ function openModalBase(b) {
   const descEl = document.getElementById('baseFieldDescricao');
   const estAtualEl = document.getElementById('baseFieldEstoqueAtual');
   const estMinEl = document.getElementById('baseFieldEstoqueMinimo');
+  const pesoUnEl = document.getElementById('baseFieldPesoUnidade');
 
   if (nomeEl) nomeEl.value = b ? (b.nome || '') : '';
   if (rendEl) rendEl.value = b ? (b.rendimento || '') : '';
@@ -1046,6 +1073,7 @@ function openModalBase(b) {
   if (descEl) descEl.value = b ? (b.descricao || '') : '';
   if (estAtualEl) estAtualEl.value = b && b.estoqueAtual != null ? b.estoqueAtual : '';
   if (estMinEl) estMinEl.value = b && b.estoqueMinimo != null ? b.estoqueMinimo : '';
+  if (pesoUnEl) pesoUnEl.value = b && b.pesoPorUnidade != null ? b.pesoPorUnidade : '';
 
   showAvisoBase('');
   renderComponentes();
@@ -1235,6 +1263,7 @@ function saveBase() {
   const descEl = document.getElementById('baseFieldDescricao');
   const estAtualEl = document.getElementById('baseFieldEstoqueAtual');
   const estMinEl = document.getElementById('baseFieldEstoqueMinimo');
+  const pesoUnEl = document.getElementById('baseFieldPesoUnidade');
 
   const componentes = componentesDraft
     .filter((c) => c.insumoId)
@@ -1242,6 +1271,8 @@ function saveBase() {
 
   const estoqueAtual = estAtualEl && estAtualEl.value !== '' ? Number(estAtualEl.value) : 0;
   const estoqueMinimo = estMinEl && estMinEl.value !== '' ? Number(estMinEl.value) : null;
+  const rawPesoUn = pesoUnEl && pesoUnEl.value !== '' ? Number(pesoUnEl.value) : null;
+  const pesoPorUnidade = rawPesoUn != null && Number.isFinite(rawPesoUn) && rawPesoUn > 0 ? rawPesoUn : null;
 
   const data = {
     nome: nomeEl ? String(nomeEl.value).trim() : '',
@@ -1251,6 +1282,7 @@ function saveBase() {
     codigo: editingBase ? editingBase.codigo : '',
     estoqueAtual,
     estoqueMinimo,
+    pesoPorUnidade,
     componentes,
   };
 

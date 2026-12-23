@@ -8055,6 +8055,36 @@ html.dark .produce-base-short-badge {
   color: #ffffff;
 }
 
+.inv-cell-equiv {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.base-componente-unit-select {
+  height: 36px;
+  min-width: 58px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.base-componente-unit-select:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.base-componente-conv {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
 
 
 

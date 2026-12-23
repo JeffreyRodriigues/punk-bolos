@@ -581,6 +581,7 @@ function loadProduto(produtoId) {
       refId: i.baseId,
       tipo: 'base',
       quantidade: i.quantidade,
+      unidadeUso: i.unidadeUso || '',
     }));
   ingredienteRows = itens
     .filter((i) => !i.baseId && i.insumoId)
@@ -588,9 +589,10 @@ function loadProduto(produtoId) {
       refId: i.insumoId,
       tipo: 'insumo',
       quantidade: i.quantidade,
+      unidadeUso: i.unidadeUso || '',
     }));
   if (ingredienteRows.length === 0) {
-    ingredienteRows.push({ refId: '', tipo: 'insumo', quantidade: '' });
+    ingredienteRows.push({ refId: '', tipo: 'insumo', quantidade: '', unidadeUso: '' });
   }
 
   saveSnapshot();
@@ -692,6 +694,16 @@ function renderBaseRows() {
     const unitEl = document.createElement('span');
     unitEl.className = 'base-componente-unit';
 
+    const unitSel = document.createElement('select');
+    unitSel.className = 'base-componente-unit-select';
+    unitSel.setAttribute('aria-label', 'Unidade utilizada');
+    unitSel.hidden = true;
+    unitSel.disabled = !isEditing;
+
+    const convEl = document.createElement('span');
+    convEl.className = 'base-componente-conv';
+    convEl.hidden = true;
+
     const precoEl = document.createElement('span');
     precoEl.className = 'base-componente-preco';
     precoEl.title = 'Custo total de produção da base e seu rendimento';
@@ -716,16 +728,53 @@ function renderBaseRows() {
     const uso = document.createElement('div');
     uso.className = 'base-componente-uso';
     uso.setAttribute('data-label', 'Quantidade utilizada');
-    uso.append(qtd, unitEl);
+    uso.append(qtd, unitEl, unitSel, convEl);
+
+    function syncBaseUnits(b) {
+      if (!b) {
+        unitEl.textContent = '';
+        unitEl.hidden = false;
+        unitSel.hidden = true;
+        convEl.hidden = true;
+        baseRows[index].unidadeUso = '';
+        return '';
+      }
+      const allowed = base.getAllowedBaseUseUnits(b);
+      const nat = base.nativeUnit(b);
+      let active = baseRows[index].unidadeUso || nat;
+      if (!allowed.includes(active)) active = nat;
+      baseRows[index].unidadeUso = active;
+
+      if (allowed.length > 1) {
+        if (unitSel.dataset.forId !== b.id) {
+          unitSel.innerHTML = '';
+          allowed.forEach((u) => {
+            const opt = document.createElement('option');
+            opt.value = u;
+            opt.textContent = u;
+            unitSel.appendChild(opt);
+          });
+          unitSel.dataset.forId = b.id;
+        }
+        unitSel.value = active;
+        unitSel.hidden = false;
+        unitEl.hidden = true;
+      } else {
+        unitEl.textContent = nat;
+        unitEl.hidden = false;
+        unitSel.hidden = true;
+      }
+      return active;
+    }
 
     function atualizarLinha() {
       baseRows[index].refId = sel.value;
       baseRows[index].tipo = 'base';
 
       const b = baseById.get(sel.value);
+      const activeUnit = syncBaseUnits(b);
       if (b) {
-        const bUnd = b.rendimentoUnidade === 'unidade' ? 'un' : (b.rendimentoUnidade || 'un');
-        unitEl.textContent = bUnd;
+        const bUnd = base.nativeUnit(b);
         const custoTotal = base.custoBase(b, insumos);
         const rend = Number(b.rendimento) || 0;
         if (custoTotal > 0 && rend > 0) {
@@ -738,16 +787,26 @@ function renderBaseRows() {
           precoEl.textContent = formatCurrency(custoTotal);
           precoEl.style.color = '';
         }
+
+        const qNum = Number(qtd.value) || 0;
+        if (activeUnit && activeUnit !== bUnd && qNum > 0) {
+          const nativeVal = base.toNativeBaseQuantity(b, qNum, activeUnit);
+          convEl.textContent = `= ${trimNum(nativeVal)} ${bUnd}`;
+          convEl.hidden = false;
+        } else {
+          convEl.hidden = true;
+        }
       } else {
-        unitEl.textContent = '';
         precoEl.textContent = '—';
         precoEl.style.color = '';
+        convEl.hidden = true;
       }
 
       const item = {
         baseId: sel.value,
         insumoId: '',
         quantidade: Number(qtd.value) || 0,
+        unidadeUso: activeUnit || '',
       };
       const custo = sel.value ? pricing.custoItem(item, insumos, bases) : 0;
       const isZeroComQtd = sel.value && Number(qtd.value) > 0 && custo === 0;
@@ -763,7 +822,14 @@ function renderBaseRows() {
       updatePreview();
     }
 
-    sel.addEventListener('change', atualizarLinha);
+    sel.addEventListener('change', () => {
+      baseRows[index].unidadeUso = '';
+      atualizarLinha();
+    });
+    unitSel.addEventListener('change', () => {
+      baseRows[index].unidadeUso = unitSel.value;
+      atualizarLinha();
+    });
     qtd.addEventListener('input', () => {
       baseRows[index].quantidade = qtd.value;
       atualizarLinha();
@@ -869,6 +935,16 @@ function renderIngredienteRows() {
     const unitEl = document.createElement('span');
     unitEl.className = 'base-componente-unit';
 
+    const unitSel = document.createElement('select');
+    unitSel.className = 'base-componente-unit-select';
+    unitSel.setAttribute('aria-label', 'Unidade utilizada');
+    unitSel.hidden = true;
+    unitSel.disabled = !isEditing;
+
+    const convEl = document.createElement('span');
+    convEl.className = 'base-componente-conv';
+    convEl.hidden = true;
+
     const precoEl = document.createElement('span');
     precoEl.className = 'base-componente-preco';
     precoEl.title = 'Preço do pacote e quantidade da embalagem (base de custo)';
@@ -893,15 +969,52 @@ function renderIngredienteRows() {
     const uso = document.createElement('div');
     uso.className = 'base-componente-uso';
     uso.setAttribute('data-label', 'Quantidade utilizada');
-    uso.append(qtd, unitEl);
+    uso.append(qtd, unitEl, unitSel, convEl);
+
+    function syncInsumoUnits(ins) {
+      if (!ins) {
+        unitEl.textContent = '';
+        unitEl.hidden = false;
+        unitSel.hidden = true;
+        convEl.hidden = true;
+        ingredienteRows[index].unidadeUso = '';
+        return '';
+      }
+      const allowed = inventory.getAllowedUseUnits(ins);
+      const nat = inventory.subunidade(ins);
+      let active = ingredienteRows[index].unidadeUso || nat;
+      if (!allowed.includes(active)) active = nat;
+      ingredienteRows[index].unidadeUso = active;
+
+      if (allowed.length > 1) {
+        if (unitSel.dataset.forId !== ins.id) {
+          unitSel.innerHTML = '';
+          allowed.forEach((u) => {
+            const opt = document.createElement('option');
+            opt.value = u;
+            opt.textContent = u;
+            unitSel.appendChild(opt);
+          });
+          unitSel.dataset.forId = ins.id;
+        }
+        unitSel.value = active;
+        unitSel.hidden = false;
+        unitEl.hidden = true;
+      } else {
+        unitEl.textContent = nat;
+        unitEl.hidden = false;
+        unitSel.hidden = true;
+      }
+      return active;
+    }
 
     function atualizarLinha() {
       ingredienteRows[index].refId = sel.value;
       ingredienteRows[index].tipo = 'insumo';
 
       const ins = insumos.find((i) => i.id === sel.value);
-      const insUnd = ins ? ins.unidade : '';
-      unitEl.textContent = insUnd === 'unidade' ? 'un' : insUnd;
+      const activeUnit = syncInsumoUnits(ins);
+      const natUnit = ins ? inventory.subunidade(ins) : '';
       const compra = ins ? inventory.ultimaCompra(ins) : null;
       if (compra && Number(compra.custoTotal) > 0) {
         const q = Number(compra.quantidadeCompra) || 0;
@@ -918,10 +1031,20 @@ function renderIngredienteRows() {
         precoEl.style.color = '';
       }
 
+      const qNum = Number(qtd.value) || 0;
+      if (ins && activeUnit && activeUnit !== natUnit && qNum > 0) {
+        const nativeVal = inventory.toNativeQuantity(ins, qNum, activeUnit);
+        convEl.textContent = `= ${trimNum(nativeVal)} ${natUnit}`;
+        convEl.hidden = false;
+      } else {
+        convEl.hidden = true;
+      }
+
       const item = {
         insumoId: sel.value,
         baseId: '',
         quantidade: Number(qtd.value) || 0,
+        unidadeUso: activeUnit || '',
       };
       const custo = sel.value ? pricing.custoItem(item, insumos, bases) : 0;
       const isZeroComQtd = sel.value && Number(qtd.value) > 0 && custo === 0;
@@ -937,7 +1060,14 @@ function renderIngredienteRows() {
       updatePreview();
     }
 
-    sel.addEventListener('change', atualizarLinha);
+    sel.addEventListener('change', () => {
+      ingredienteRows[index].unidadeUso = '';
+      atualizarLinha();
+    });
+    unitSel.addEventListener('change', () => {
+      ingredienteRows[index].unidadeUso = unitSel.value;
+      atualizarLinha();
+    });
     qtd.addEventListener('input', () => {
       ingredienteRows[index].quantidade = qtd.value;
       atualizarLinha();
@@ -988,7 +1118,11 @@ function updateInsumosSummary() {
   const validBases = baseRows.filter((r) => r.refId && Number(r.quantidade) > 0);
   let custoBases = 0;
   validBases.forEach((r) => {
-    custoBases += pricing.custoItem({ baseId: r.refId, insumoId: '', quantidade: Number(r.quantidade) || 0 }, insumos, bases);
+    custoBases += pricing.custoItem(
+      { baseId: r.refId, insumoId: '', quantidade: Number(r.quantidade) || 0, unidadeUso: r.unidadeUso || '' },
+      insumos,
+      bases
+    );
   });
   if (basesSummaryEl && basesCountEl && basesCustoEl) {
     if (validBases.length > 0) {
@@ -1007,7 +1141,11 @@ function updateInsumosSummary() {
   const validIngs = ingredienteRows.filter((r) => r.refId && Number(r.quantidade) > 0);
   let custoIngs = 0;
   validIngs.forEach((r) => {
-    custoIngs += pricing.custoItem({ insumoId: r.refId, baseId: '', quantidade: Number(r.quantidade) || 0 }, insumos, bases);
+    custoIngs += pricing.custoItem(
+      { insumoId: r.refId, baseId: '', quantidade: Number(r.quantidade) || 0, unidadeUso: r.unidadeUso || '' },
+      insumos,
+      bases
+    );
   });
   if (ingSummaryEl && ingCountEl && ingCustoEl) {
     if (validIngs.length > 0) {
@@ -1047,7 +1185,7 @@ function updateInsumosSummary() {
  * Adiciona uma linha de base em branco ao formulário.
  */
 function addBaseRow() {
-  baseRows.push({ refId: '', tipo: 'base', quantidade: '' });
+  baseRows.push({ refId: '', tipo: 'base', quantidade: '', unidadeUso: '' });
   renderBaseRows();
   updatePreview();
 }
@@ -1056,7 +1194,7 @@ function addBaseRow() {
  * Adiciona uma linha de ingrediente direto em branco ao formulário.
  */
 function addInsumoRow() {
-  ingredienteRows.push({ refId: '', tipo: 'insumo', quantidade: '' });
+  ingredienteRows.push({ refId: '', tipo: 'insumo', quantidade: '', unidadeUso: '' });
   renderIngredienteRows();
   updatePreview();
 }
@@ -1274,19 +1412,27 @@ function buildReceitaFromForm() {
 
   const baseItens = baseRows
     .filter((r) => r.refId)
-    .map((r) => ({
-      insumoId: '',
-      baseId: r.refId,
-      quantidade: Number(r.quantidade) || 0,
-    }));
+    .map((r) => {
+      const it = {
+        insumoId: '',
+        baseId: r.refId,
+        quantidade: Number(r.quantidade) || 0,
+      };
+      if (r.unidadeUso) it.unidadeUso = r.unidadeUso;
+      return it;
+    });
 
   const ingItens = ingredienteRows
     .filter((r) => r.refId)
-    .map((r) => ({
-      insumoId: r.refId,
-      baseId: '',
-      quantidade: Number(r.quantidade) || 0,
-    }));
+    .map((r) => {
+      const it = {
+        insumoId: r.refId,
+        baseId: '',
+        quantidade: Number(r.quantidade) || 0,
+      };
+      if (r.unidadeUso) it.unidadeUso = r.unidadeUso;
+      return it;
+    });
 
   return pricing.createReceita({
     id: editingReceita ? editingReceita.id : generateId(),

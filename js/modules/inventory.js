@@ -86,6 +86,9 @@ export function createInsumo(data = {}, existingList = []) {
     codigo = nextInsumoCodigo(existingList);
   }
 
+  const rawPeso = data.pesoPorUnidade != null && data.pesoPorUnidade !== '' ? Number(data.pesoPorUnidade) : null;
+  const pesoPorUnidade = rawPeso != null && Number.isFinite(rawPeso) && rawPeso > 0 ? rawPeso : null;
+
   return {
     id: typeof data.id === 'string' && data.id ? data.id : generateId(),
     codigo: codigo || '',
@@ -94,6 +97,7 @@ export function createInsumo(data = {}, existingList = []) {
     descricao: String(data.descricao || '').trim(),
     estoqueAtual: Number(data.estoqueAtual) || 0,
     estoqueMinimo: data.estoqueMinimo != null && data.estoqueMinimo !== '' ? Number(data.estoqueMinimo) : null,
+    pesoPorUnidade,
     compras,
   };
 }
@@ -206,6 +210,41 @@ export function subunidade(insumo) {
 }
 
 /**
+ * Unidades de uso permitidas na ficha técnica para este insumo.
+ * Quando pesoPorUnidade está configurado, libera alternância entre g/ml e un.
+ * @param {Object} insumo
+ * @returns {Array<string>}
+ */
+export function getAllowedUseUnits(insumo) {
+  const nativeUnit = subunidade(insumo);
+  const peso = Number(insumo && insumo.pesoPorUnidade) || 0;
+  if (!(peso > 0)) return [nativeUnit];
+  if (nativeUnit === 'g') return ['g', 'un'];
+  if (nativeUnit === 'ml') return ['ml', 'un'];
+  return ['un', 'g'];
+}
+
+/**
+ * Converte uma quantidade informada na ficha técnica (unidadeUso) para a subunidade nativa do insumo.
+ * @param {Object} insumo
+ * @param {number} quantidade
+ * @param {string} [unidadeUso] - "g" | "ml" | "un" (vazio = subunidade nativa).
+ * @returns {number}
+ */
+export function toNativeQuantity(insumo, quantidade, unidadeUso = '') {
+  const q = Number(quantidade) || 0;
+  if (!(q > 0)) return 0;
+  const nativeUnit = subunidade(insumo);
+  const rawU = String(unidadeUso || '').trim();
+  const u = (rawU === 'unidade' ? 'un' : rawU) || nativeUnit;
+  const peso = Number(insumo && insumo.pesoPorUnidade) || 0;
+  if (u === nativeUnit || !(peso > 0)) return q;
+  if (nativeUnit !== 'un' && u === 'un') return q * peso;
+  if (nativeUnit === 'un' && (u === 'g' || u === 'ml')) return q / peso;
+  return q;
+}
+
+/**
  * Fator de conversão para a subunidade.
  * g/ml/unidade já estão na unidade da receita (fator 1);
  * dados legados em kg/L mantêm o fator 1000.
@@ -233,14 +272,16 @@ export function custoPorSubunidade(insumo) {
 }
 
 /**
- * Custo de um item de receita: quantidade (na subunidade) × custo por
- * subunidade. Agora sempre arredondado para 2 casas.
+ * Custo de um item de receita: quantidade (convertida para subunidade nativa) × custo por
+ * subunidade. Sempre arredondado para 2 casas.
  * @param {Object} insumo - Insumo.
- * @param {number} quantidade - Quantidade usada na receita (g/ml/un).
+ * @param {number} quantidade - Quantidade usada na receita.
+ * @param {string} [unidadeUso] - Unidade usada na receita ("g" | "ml" | "un").
  * @returns {number} Custo do ingrediente nesta receita.
  */
-export function custoItem(insumo, quantidade) {
-  return round2((Number(quantidade) || 0) * custoPorSubunidade(insumo));
+export function custoItem(insumo, quantidade, unidadeUso = '') {
+  const q = toNativeQuantity(insumo, quantidade, unidadeUso);
+  return round2(q * custoPorSubunidade(insumo));
 }
 
 /**

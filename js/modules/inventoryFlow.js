@@ -19,6 +19,8 @@
 import * as storage from './storage.js';
 import * as estoque from './estoque.js';
 import * as brandConfig from './brandConfig.js';
+import * as inventory from './inventory.js';
+import * as base from './base.js';
 
 /** Arredonda quantidade de estoque com precisão de 3 casas decimais. */
 export function round3(n) {
@@ -165,6 +167,7 @@ export function applyBaseProduction(baseObj, quantidadeProduzida, insumos = [], 
 export function calculateProductConsumption(items = [], precificacoes = [], insumos = [], bases = []) {
   const recByProd = new Map((precificacoes || []).map((r) => [r.produtoId, r]));
   const baseById = new Map((bases || []).map((b) => [b.id, b]));
+  const insById = new Map((insumos || []).map((i) => [i.id, i]));
   const remainingBaseStock = new Map(
     (bases || []).map((b) => [b.id, Math.max(0, round3(Number(b.estoqueAtual) || 0))])
   );
@@ -184,12 +187,16 @@ export function calculateProductConsumption(items = [], precificacoes = [], insu
 
     receita.itens.forEach((comp) => {
       if (!comp) return;
-      const needed = round3((Number(comp.quantidade) || 0) * fatorReceita);
-      if (!(needed > 0)) return;
+      const rawQty = Number(comp.quantidade) || 0;
+      if (!(rawQty > 0)) return;
 
       if (comp.baseId) {
         const b = baseById.get(comp.baseId);
         if (!b) return;
+        const nativePerRecipe = base.toNativeBaseQuantity(b, rawQty, comp.unidadeUso || '');
+        const needed = round3(nativePerRecipe * fatorReceita);
+        if (!(needed > 0)) return;
+
         const availBase = remainingBaseStock.get(b.id) || 0;
         const fromBase = Math.min(needed, availBase);
         if (fromBase > 0) {
@@ -212,7 +219,12 @@ export function calculateProductConsumption(items = [], precificacoes = [], insu
       }
 
       if (comp.insumoId) {
-        insumoDeltas.set(comp.insumoId, round3((insumoDeltas.get(comp.insumoId) || 0) + needed));
+        const ins = insById.get(comp.insumoId);
+        const nativePerRecipe = ins ? inventory.toNativeQuantity(ins, rawQty, comp.unidadeUso || '') : rawQty;
+        const needed = round3(nativePerRecipe * fatorReceita);
+        if (needed > 0) {
+          insumoDeltas.set(comp.insumoId, round3((insumoDeltas.get(comp.insumoId) || 0) + needed));
+        }
       }
     });
   });
@@ -270,6 +282,8 @@ export function applyConsumptionPlan(plan, insumos = [], bases = []) {
  */
 export function revertProductConsumption(items = [], precificacoes = [], insumos = [], bases = []) {
   const recByProd = new Map((precificacoes || []).map((r) => [r.produtoId, r]));
+  const baseById = new Map((bases || []).map((b) => [b.id, b]));
+  const insById = new Map((insumos || []).map((i) => [i.id, i]));
   const baseDeltas = new Map();
   const insumoDeltas = new Map();
 
@@ -285,12 +299,22 @@ export function revertProductConsumption(items = [], precificacoes = [], insumos
 
     receita.itens.forEach((comp) => {
       if (!comp) return;
-      const amount = round3((Number(comp.quantidade) || 0) * fatorReceita);
-      if (!(amount > 0)) return;
+      const rawQty = Number(comp.quantidade) || 0;
+      if (!(rawQty > 0)) return;
       if (comp.baseId) {
-        baseDeltas.set(comp.baseId, round3((baseDeltas.get(comp.baseId) || 0) + amount));
+        const b = baseById.get(comp.baseId);
+        const nativePerRecipe = b ? base.toNativeBaseQuantity(b, rawQty, comp.unidadeUso || '') : rawQty;
+        const amount = round3(nativePerRecipe * fatorReceita);
+        if (amount > 0) {
+          baseDeltas.set(comp.baseId, round3((baseDeltas.get(comp.baseId) || 0) + amount));
+        }
       } else if (comp.insumoId) {
-        insumoDeltas.set(comp.insumoId, round3((insumoDeltas.get(comp.insumoId) || 0) + amount));
+        const ins = insById.get(comp.insumoId);
+        const nativePerRecipe = ins ? inventory.toNativeQuantity(ins, rawQty, comp.unidadeUso || '') : rawQty;
+        const amount = round3(nativePerRecipe * fatorReceita);
+        if (amount > 0) {
+          insumoDeltas.set(comp.insumoId, round3((insumoDeltas.get(comp.insumoId) || 0) + amount));
+        }
       }
     });
   });

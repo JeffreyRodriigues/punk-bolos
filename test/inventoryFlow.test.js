@@ -16,6 +16,7 @@ import {
   isAutoInventoryDeductionEnabled,
 } from '../js/modules/brandConfig.js';
 import { toInsumoRow, fromInsumoRow } from '../js/modules/storage.js';
+import * as pricing from '../js/modules/pricing.js';
 
 const INSUMOS_BASE = [
   { id: 'ins_acem', nome: 'Acém Bovino', unidade: 'g', estoqueAtual: 1000 },
@@ -197,4 +198,99 @@ test('storage.toInsumoRow / fromInsumoRow: persiste estoqueAtual, estoqueMinimo 
   assert.equal(restored.estoqueMinimo, 500);
   assert.equal(restored.compras.length, 1);
   assert.equal(restored.compras[0].id, 'c1');
+});
+
+test('pesoPorUnidade + unidadeUso: converte 2 un <-> 360 g na Precificação (CMV) e na Baixa Automática', () => {
+  const insCarne = {
+    id: 'ins_carne',
+    nome: 'Carne de Hambúrguer',
+    unidade: 'g',
+    estoqueAtual: 360,
+    pesoPorUnidade: 180,
+    compras: [{ id: 'c1', data: '2026-12-22', custoTotal: 50, quantidadeCompra: 1000 }], // R$ 0,05/g
+  };
+
+  // Caso 1: Base em gramas (2520 g) com 1 un = 180 g; receita usa 2 un -> custo de 360 g e desconta 360 g
+  const baseEmGramas = {
+    id: 'base_180g',
+    nome: 'Blend Hambúrguer 180g',
+    rendimento: 180,
+    rendimentoUnidade: 'g',
+    estoqueAtual: 2520,
+    pesoPorUnidade: 180,
+    componentes: [{ insumoId: 'ins_carne', quantidade: 180 }],
+  };
+  const receitaDuploBase = {
+    id: 'rec_duplo',
+    produtoId: 'prod_duplo',
+    rendimento: 1,
+    itens: [{ baseId: 'base_180g', insumoId: '', quantidade: 2, unidadeUso: 'un' }],
+  };
+
+  assert.equal(pricing.custoIngredientes(receitaDuploBase, [insCarne], [baseEmGramas]), 18); // 360g * R$0,05
+
+  const planBase = calculateProductConsumption(
+    [{ produtoId: 'prod_duplo', quantidade: 1 }],
+    [receitaDuploBase],
+    [insCarne],
+    [baseEmGramas]
+  );
+  assert.equal(planBase.baseDeltas.get('base_180g'), 360);
+  assert.equal(planBase.insumoDeltas.size, 0);
+
+  const appliedBase = applyConsumptionPlan(planBase, [insCarne], [baseEmGramas]);
+  assert.equal(appliedBase.bases[0].estoqueAtual, 2160);
+  assert.equal(appliedBase.insumos[0].estoqueAtual, 360);
+
+  const revertedBase = revertProductConsumption(
+    [{ produtoId: 'prod_duplo', quantidade: 1 }],
+    [receitaDuploBase],
+    appliedBase.insumos,
+    appliedBase.bases
+  );
+  assert.equal(revertedBase.bases[0].estoqueAtual, 2520);
+
+  // Caso 2: Insumo direto em gramas (360 g) com 1 un = 180 g; receita usa 2 un -> desconta 360 g
+  const receitaDiretaUn = {
+    id: 'rec_direto',
+    produtoId: 'prod_direto',
+    rendimento: 1,
+    itens: [{ baseId: '', insumoId: 'ins_carne', quantidade: 2, unidadeUso: 'un' }],
+  };
+  assert.equal(pricing.custoIngredientes(receitaDiretaUn, [insCarne], []), 18);
+  const planIns = calculateProductConsumption(
+    [{ produtoId: 'prod_direto', quantidade: 1 }],
+    [receitaDiretaUn],
+    [insCarne],
+    []
+  );
+  assert.equal(planIns.insumoDeltas.get('ins_carne'), 360);
+
+  // Caso 3: Base em unidade (14 un) com 1 un = 180 g; receita usa 360 g -> desconta 2 un
+  const baseEmUn = {
+    id: 'base_un',
+    nome: 'Blend Un 180g',
+    rendimento: 1,
+    rendimentoUnidade: 'unidade',
+    estoqueAtual: 14,
+    pesoPorUnidade: 180,
+    componentes: [{ insumoId: 'ins_carne', quantidade: 180 }],
+  };
+  const receitaEmGramas = {
+    id: 'rec_g',
+    produtoId: 'prod_g',
+    rendimento: 1,
+    itens: [{ baseId: 'base_un', insumoId: '', quantidade: 360, unidadeUso: 'g' }],
+  };
+  const planUn = calculateProductConsumption(
+    [{ produtoId: 'prod_g', quantidade: 1 }],
+    [receitaEmGramas],
+    [insCarne],
+    [baseEmUn]
+  );
+  assert.equal(planUn.baseDeltas.get('base_un'), 2);
+
+  // Persistência de pesoPorUnidade em toInsumoRow / fromInsumoRow
+  const insRestored = fromInsumoRow(toInsumoRow(insCarne));
+  assert.equal(insRestored.pesoPorUnidade, 180);
 });

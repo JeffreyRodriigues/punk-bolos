@@ -652,6 +652,14 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Itens Feito na Hora / Sob Encomenda abatem insumos ao Concluir o pedido (com toast de confirmação `"Inventário atualizado pela Ficha Técnica."`) e estornam ao reabrir, cancelar ou excluir pedido concluído, invalidando automaticamente a aba **Inventário**.
   - Persistência de `estoqueAtual`, `estoqueMinimo` e `codigo` dos Insumos (`PIN`) no JSONB `compras` via `_meta`, carga imediata de `insumos` e `precificacoes` no Estágio 1 quando a baixa automática está ativa, e `Cache-Control: no-cache` + `ETag` para módulos `.js` sem `?v=` em `backend/app.js` (`app.js?v=103`, **325/325** testes passando).
 
+### 77. Equivalência Unidade <-> Peso/Volume em Insumos, Bases e Ficha Técnica
+- **Conversão Centralizada (`js/modules/inventory.js`, `js/modules/base.js`, `js/modules/pricing.js`, `js/modules/inventoryFlow.js`):**
+  - Adicionado campo opcional `pesoPorUnidade` em **Insumos (`PIN`)** e **Bases (`PBA`)** (persistido em JSONB sem migração SQL via `js/modules/storage.js` e `backend/modules/bases.js`), permitindo relacionar unidades/discos/fatias ao peso ou volume real (ex.: `1 un = 180 g`).
+  - Funções `toNativeQuantity` / `toNativeBaseQuantity` convertem automaticamente `un <-> g/ml` tanto no cálculo de **CMV / Precificação** quanto na **Baixa Automática e Estorno** do Inventário.
+- **Exibição Dupla no Inventário e Seletor na Precificação (`js/modules/inventoryView.js`, `js/modules/pricingView.js`, `css/styles.css`, `index.html`, `test/inventoryFlow.test.js`):**
+  - Tabela de **Inventário** mostra a equivalência abaixo do saldo (ex.: `2520 g` e `14 un (180 g/un)`).
+  - Na **Ficha Técnica**, itens com `pesoPorUnidade` exibem seletor compacto `[ g | un ]` / `[ ml | un ]` com conversão ao vivo (`= 360 g`) e salvam `unidadeUso` na receita (`app.js?v=104`, CSS inline recompilado, **326/326** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

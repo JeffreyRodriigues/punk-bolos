@@ -370,6 +370,8 @@ function normalizeInsumo(insumo) {
     : (meta.estoqueAtual != null ? Number(meta.estoqueAtual) : 0);
   const rawMin = insumo.estoqueMinimo !== undefined ? insumo.estoqueMinimo : meta.estoqueMinimo;
   const estoqueMinimo = rawMin != null && rawMin !== '' ? Number(rawMin) : null;
+  const rawPeso = insumo.pesoPorUnidade !== undefined ? insumo.pesoPorUnidade : meta.pesoPorUnidade;
+  const pesoPorUnidade = rawPeso != null && rawPeso !== '' && Number(rawPeso) > 0 ? Number(rawPeso) : null;
 
   return {
     id: insumo.id,
@@ -379,6 +381,7 @@ function normalizeInsumo(insumo) {
     descricao: String(insumo.descricao || '').trim(),
     estoqueAtual: Number.isFinite(estoqueAtual) ? estoqueAtual : 0,
     estoqueMinimo: estoqueMinimo != null && Number.isFinite(estoqueMinimo) ? estoqueMinimo : null,
+    pesoPorUnidade: pesoPorUnidade != null && Number.isFinite(pesoPorUnidade) ? pesoPorUnidade : null,
     compras,
   };
 }
@@ -405,11 +408,15 @@ function normalizePrecificacao(receita) {
     itens: Array.isArray(receita.itens)
       ? receita.itens
           .filter((i) => !i || !i._meta)
-          .map((i) => ({
-            insumoId: String(i.insumoId || '').trim(),
-            baseId: String(i.baseId || '').trim(),
-            quantidade: Number(i.quantidade) || 0,
-          }))
+          .map((i) => {
+            const out = {
+              insumoId: String(i.insumoId || '').trim(),
+              baseId: String(i.baseId || '').trim(),
+              quantidade: Number(i.quantidade) || 0,
+            };
+            if (i.unidadeUso) out.unidadeUso = String(i.unidadeUso).trim();
+            return out;
+          })
       : [],
     margem: Number(receita.lucroLiquidoDesejado != null ? receita.lucroLiquidoDesejado : (receita.lucro_liquido_desejado != null ? receita.lucro_liquido_desejado : (receita.margem || 25))),
     multiplicador: Number(receita.tempoPreparoMinutos != null ? receita.tempoPreparoMinutos : (receita.tempo_preparo_minutos != null ? receita.tempo_preparo_minutos : (receita.multiplicador || 30))),
@@ -433,6 +440,11 @@ function normalizeBase(base) {
   if (!base || typeof base !== 'object') {
     return base;
   }
+  const allComps = Array.isArray(base.componentes) ? base.componentes : [];
+  const meta = allComps.find((c) => c && c._meta) || {};
+  const rawPeso = base.pesoPorUnidade !== undefined ? base.pesoPorUnidade : meta.pesoPorUnidade;
+  const pesoPorUnidade = rawPeso != null && rawPeso !== '' && Number(rawPeso) > 0 ? Number(rawPeso) : null;
+
   return {
     id: base.id,
     codigo: String(base.codigo || '').trim(),
@@ -442,12 +454,13 @@ function normalizeBase(base) {
     rendimentoUnidade: String(base.rendimentoUnidade || 'un').trim(),
     estoqueAtual: Number(base.estoqueAtual) || 0,
     estoqueMinimo: base.estoqueMinimo != null && base.estoqueMinimo !== '' ? Number(base.estoqueMinimo) : null,
-    componentes: Array.isArray(base.componentes)
-      ? base.componentes.map((c) => ({
-          insumoId: String(c.insumoId || ''),
-          quantidade: Number(c.quantidade) || 0,
-        }))
-      : [],
+    pesoPorUnidade: pesoPorUnidade != null && Number.isFinite(pesoPorUnidade) ? pesoPorUnidade : null,
+    componentes: allComps
+      .filter((c) => c && !c._meta)
+      .map((c) => ({
+        insumoId: String(c.insumoId || ''),
+        quantidade: Number(c.quantidade) || 0,
+      })),
   };
 }
 
@@ -612,14 +625,18 @@ function fromProductionRow(row) {
   };
 }
 
-/** Insumo (app) → linha do banco (compras + metadados de estoque embutidos em JSONB). */
+/** Insumo (app) → linha do banco (compras + metadados de estoque/conversão embutidos em JSONB). */
 export function toInsumoRow(insumo) {
   const rawCompras = Array.isArray(insumo.compras) ? insumo.compras.filter((c) => !c || !c._meta) : [];
+  const rawPeso = insumo.pesoPorUnidade != null && insumo.pesoPorUnidade !== '' && Number(insumo.pesoPorUnidade) > 0
+    ? Number(insumo.pesoPorUnidade)
+    : null;
   const metaObj = {
     _meta: true,
     codigo: String(insumo.codigo || '').trim(),
     estoqueAtual: Number(insumo.estoqueAtual) || 0,
     estoqueMinimo: insumo.estoqueMinimo != null && insumo.estoqueMinimo !== '' ? Number(insumo.estoqueMinimo) : null,
+    pesoPorUnidade: rawPeso,
   };
   return {
     id: insumo.id,
@@ -641,6 +658,8 @@ export function fromInsumoRow(row) {
     : (row.estoque_atual != null ? Number(row.estoque_atual) : 0);
   const rawMin = meta.estoqueMinimo !== undefined ? meta.estoqueMinimo : row.estoque_minimo;
   const estoqueMinimo = rawMin != null && rawMin !== '' ? Number(rawMin) : null;
+  const rawPeso = meta.pesoPorUnidade !== undefined ? meta.pesoPorUnidade : row.peso_por_unidade;
+  const pesoPorUnidade = rawPeso != null && rawPeso !== '' && Number(rawPeso) > 0 ? Number(rawPeso) : null;
 
   return {
     id: row.id,
@@ -650,6 +669,7 @@ export function fromInsumoRow(row) {
     descricao: row.descricao || '',
     estoqueAtual: Number.isFinite(estoqueAtual) ? estoqueAtual : 0,
     estoqueMinimo: estoqueMinimo != null && Number.isFinite(estoqueMinimo) ? estoqueMinimo : null,
+    pesoPorUnidade: pesoPorUnidade != null && Number.isFinite(pesoPorUnidade) ? pesoPorUnidade : null,
     compras,
   };
 }

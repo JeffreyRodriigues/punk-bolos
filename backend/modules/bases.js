@@ -7,6 +7,11 @@
    ============================================================ */
 
 function fromBaseRow(row) {
+  const allComps = Array.isArray(row.componentes) ? row.componentes : [];
+  const meta = allComps.find((c) => c && c._meta) || {};
+  const rawPeso = meta.pesoPorUnidade != null ? meta.pesoPorUnidade : row.peso_por_unidade;
+  const pesoPorUnidade = rawPeso != null && rawPeso !== '' && Number(rawPeso) > 0 ? Number(rawPeso) : null;
+
   return {
     id: String(row.id || ''),
     codigo: String(row.codigo || '').trim(),
@@ -16,16 +21,32 @@ function fromBaseRow(row) {
     rendimentoUnidade: String(row.rendimento_unidade || 'un').trim(),
     estoqueAtual: Number(row.estoque_atual) || 0,
     estoqueMinimo: row.estoque_minimo != null && row.estoque_minimo !== '' ? Number(row.estoque_minimo) : null,
-    componentes: Array.isArray(row.componentes)
-      ? row.componentes.map((c) => ({
-          insumoId: String((c && c.insumoId) || ''),
-          quantidade: Number(c && c.quantidade) || 0,
-        }))
-      : [],
+    pesoPorUnidade,
+    componentes: allComps
+      .filter((c) => c && !c._meta)
+      .map((c) => ({
+        insumoId: String(c.insumoId || ''),
+        quantidade: Number(c.quantidade) || 0,
+      })),
   };
 }
 
 function toBaseRow(base) {
+  const cleanComps = Array.isArray(base.componentes)
+    ? base.componentes
+        .filter((c) => c && !c._meta)
+        .map((c) => ({
+          insumoId: String(c.insumoId || ''),
+          quantidade: Number(c.quantidade) || 0,
+        }))
+    : [];
+  const pesoPorUnidade = base.pesoPorUnidade != null && base.pesoPorUnidade !== '' && Number(base.pesoPorUnidade) > 0
+    ? Number(base.pesoPorUnidade)
+    : null;
+  if (pesoPorUnidade != null) {
+    cleanComps.push({ _meta: true, pesoPorUnidade });
+  }
+
   return {
     id: String(base.id || '').trim(),
     codigo: String(base.codigo || '').trim(),
@@ -35,12 +56,7 @@ function toBaseRow(base) {
     rendimento_unidade: String(base.rendimentoUnidade || 'un').trim(),
     estoque_atual: Number(base.estoqueAtual) || 0,
     estoque_minimo: base.estoqueMinimo != null && base.estoqueMinimo !== '' ? Number(base.estoqueMinimo) : null,
-    componentes: Array.isArray(base.componentes)
-      ? base.componentes.map((c) => ({
-          insumoId: String((c && c.insumoId) || ''),
-          quantidade: Number(c && c.quantidade) || 0,
-        }))
-      : [],
+    componentes: cleanComps,
     updated_at: new Date().toISOString(),
   };
 }
@@ -100,6 +116,7 @@ function registerBasesRoutes(app, { requireAuth, supabaseSvc }) {
             rendimentoUnidade: { type: 'string' },
             estoqueAtual: { type: 'number' },
             estoqueMinimo: { type: ['number', 'null'] },
+            pesoPorUnidade: { type: ['number', 'null'] },
             componentes: { type: 'array' },
           },
         },
@@ -159,6 +176,7 @@ function registerBasesRoutes(app, { requireAuth, supabaseSvc }) {
             rendimentoUnidade: { type: 'string' },
             estoqueAtual: { type: 'number' },
             estoqueMinimo: { type: ['number', 'null'] },
+            pesoPorUnidade: { type: ['number', 'null'] },
             componentes: { type: 'array' },
           },
         },
@@ -178,12 +196,18 @@ function registerBasesRoutes(app, { requireAuth, supabaseSvc }) {
       if (body.estoqueAtual !== undefined) patch.estoque_atual = Number(body.estoqueAtual) || 0;
       if (body.estoqueMinimo !== undefined) patch.estoque_minimo = body.estoqueMinimo === null ? null : Number(body.estoqueMinimo);
       if (body.componentes !== undefined) {
-        patch.componentes = Array.isArray(body.componentes)
-          ? body.componentes.map((c) => ({
-              insumoId: String((c && c.insumoId) || ''),
-              quantidade: Number(c && c.quantidade) || 0,
-            }))
+        const cleanComps = Array.isArray(body.componentes)
+          ? body.componentes
+              .filter((c) => c && !c._meta)
+              .map((c) => ({
+                insumoId: String(c.insumoId || ''),
+                quantidade: Number(c.quantidade) || 0,
+              }))
           : [];
+        if (body.pesoPorUnidade != null && Number(body.pesoPorUnidade) > 0) {
+          cleanComps.push({ _meta: true, pesoPorUnidade: Number(body.pesoPorUnidade) });
+        }
+        patch.componentes = cleanComps;
       }
 
       try {

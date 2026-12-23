@@ -136,18 +136,18 @@ export function custoIngredientes(receita, insumos = [], bases = []) {
   const total = (receita.itens || []).reduce((sum, item) => {
     if (item.baseId && baseById.has(item.baseId)) {
       const b = baseById.get(item.baseId);
-      return sum + base.custoBaseItem(b, insumos, Number(item.quantidade) || 0);
+      return sum + base.custoBaseItem(b, insumos, Number(item.quantidade) || 0, item.unidadeUso || '');
     }
     const insumo = insById.get(item.insumoId);
     if (!insumo) return sum;
-    return sum + inventory.custoItem(insumo, Number(item.quantidade) || 0);
+    return sum + inventory.custoItem(insumo, Number(item.quantidade) || 0, item.unidadeUso || '');
   }, 0);
   return round2(total);
 }
 
 /**
  * Custo de um único item (insumo ou base).
- * @param {Object} item - Item { insumoId|baseId, quantidade }.
+ * @param {Object} item - Item { insumoId|baseId, quantidade, unidadeUso? }.
  * @param {Array<Object>} insumos - Lista de insumos.
  * @param {Array<Object>} [bases] - Lista de bases.
  * @returns {number} Custo do item em R$.
@@ -156,11 +156,11 @@ export function custoItem(item, insumos = [], bases = []) {
   if (item.baseId) {
     const b = (bases || []).find((x) => x.id === item.baseId);
     if (!b) return 0;
-    return base.custoBaseItem(b, insumos, Number(item.quantidade) || 0);
+    return base.custoBaseItem(b, insumos, Number(item.quantidade) || 0, item.unidadeUso || '');
   }
   const ins = (insumos || []).find((x) => x.id === item.insumoId);
   if (!ins) return 0;
-  return inventory.custoItem(ins, Number(item.quantidade) || 0);
+  return inventory.custoItem(ins, Number(item.quantidade) || 0, item.unidadeUso || '');
 }
 
 /**
