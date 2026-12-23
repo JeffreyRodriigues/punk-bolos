@@ -534,7 +534,29 @@ function renderCategoriasTab(container, canEdit) {
     `)
     .join('');
 
+  const autoDeductionEnabled = Boolean(draftSettings.identidade && draftSettings.identidade.baixaAutomaticaEstoque);
+
   container.innerHTML = `
+    <div class="settings-card">
+      <div class="settings-card-header">
+        <div>
+          <h3>Operação de Estoque</h3>
+          <p class="settings-card-sub">Controle como o Inventário reage automaticamente às vendas e produções desta marca.</p>
+        </div>
+      </div>
+
+      <label class="settings-service-row ${autoDeductionEnabled ? 'is-enabled' : 'is-disabled'}">
+        <div class="settings-service-info">
+          <strong>Baixa automática de insumos pela Ficha Técnica</strong>
+          <span>Itens de pronta entrega abatem insumos ao registrar Produção. Itens feitos na hora / sob encomenda abatem ao Concluir Pedido. O saldo trava em 0 (nunca fica negativo).</span>
+        </div>
+        <div class="settings-switch">
+          <input type="checkbox" id="cfg-auto-inventory-deduction" ${autoDeductionEnabled ? 'checked' : ''} ${disabled}>
+          <span class="settings-switch-slider"></span>
+        </div>
+      </label>
+    </div>
+
     <div class="settings-card">
       <div class="settings-card-header">
         <div>
@@ -570,7 +592,7 @@ function renderCategoriasTab(container, canEdit) {
                </div>
              </div>
              <div class="settings-actions-row">
-               <button type="button" id="btnSaveCategories" class="btn btn-primary">Salvar Categorias</button>
+               <button type="button" id="btnSaveCategories" class="btn btn-primary">Salvar Categorias e Operação</button>
              </div>`
           : ''
       }
@@ -578,6 +600,16 @@ function renderCategoriasTab(container, canEdit) {
   `;
 
   if (!canEdit) return;
+
+  const autoDeductInput = container.querySelector('#cfg-auto-inventory-deduction');
+  autoDeductInput?.addEventListener('change', () => {
+    draftSettings.identidade.baixaAutomaticaEstoque = Boolean(autoDeductInput.checked);
+    const row = autoDeductInput.closest('.settings-service-row');
+    if (row) {
+      row.classList.toggle('is-enabled', autoDeductInput.checked);
+      row.classList.toggle('is-disabled', !autoDeductInput.checked);
+    }
+  });
 
   const syncRow = (rowEl) => {
     const idx = Number(rowEl.dataset.catIndex);
@@ -663,7 +695,11 @@ function renderCategoriasTab(container, canEdit) {
 
   container.querySelector('#btnSaveCategories')?.addEventListener('click', async () => {
     container.querySelectorAll('.settings-cat-row').forEach(syncRow);
-    await persistDraft('Categorias da brand salvas!');
+    const autoInp = container.querySelector('#cfg-auto-inventory-deduction');
+    if (autoInp) {
+      draftSettings.identidade.baixaAutomaticaEstoque = Boolean(autoInp.checked);
+    }
+    await persistDraft('Categorias e operação de estoque salvas!');
   });
 }
 

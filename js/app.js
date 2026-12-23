@@ -28,6 +28,7 @@ import * as productForm from './modules/productForm.js';
 import * as productList from './modules/productList.js';
 import * as estoque from './modules/estoque.js';
 import * as estoqueView from './modules/estoqueView.js';
+import * as inventoryFlow from './modules/inventoryFlow.js';
 import * as systemInfo from './modules/systemInfo.js';
 import * as realtime from './modules/realtime.js';
 import * as brandConfig from './modules/brandConfig.js';
@@ -253,12 +254,26 @@ function updateStatus(orderToUpdate, newStatus, successMessage) {
     }
   }
 
+  const prevStatus = orders[index].status;
   orders[index].status = newStatus;
   storage.save(orders);
 
+  let shortageNotice = '';
+  if (prevStatus !== 'Concluído' && newStatus === 'Concluído') {
+    const { shortages } = inventoryFlow.deductForOrder(orders[index]);
+    if (shortages.length > 0) {
+      shortageNotice = inventoryFlow.formatShortageNotice(shortages);
+    }
+  } else if (prevStatus === 'Concluído' && newStatus !== 'Concluído') {
+    inventoryFlow.revertForOrder(orders[index]);
+  }
+
   updatePendingOrdersBadge();
-  invalidateViews(['orders', 'dashboard', 'estoque', 'produtos']);
+  invalidateViews(['orders', 'dashboard', 'estoque', 'produtos', 'inventario']);
   showToast(successMessage);
+  if (shortageNotice) {
+    showToast(shortageNotice, 'warning');
+  }
 }
 
 /**
@@ -549,12 +564,12 @@ function init() {
 
   // Ao duplicar ou excluir pedidos na lista, atualiza as telas dependentes
   orderList.setChangeListener(() => {
-    invalidateViews(['orders', 'dashboard', 'estoque', 'produtos']);
+    invalidateViews(['orders', 'dashboard', 'estoque', 'produtos', 'inventario']);
   });
 
   // Após salvar/editar no modal, atualiza todas as telas dependentes
   orderForm.setChangeListener(() => {
-    invalidateViews(['orders', 'dashboard', 'estoque', 'produtos', 'clientes']);
+    invalidateViews(['orders', 'dashboard', 'estoque', 'produtos', 'clientes', 'inventario']);
   });
 
   // Atalho "cadastrar produto" dentro do modal de pedido:
@@ -579,9 +594,9 @@ function init() {
     }
   });
 
-  // Produção (estoque): após registrar/excluir, reflete o estoque no catálogo
+  // Produção (estoque): após registrar/excluir, reflete o estoque no catálogo e inventário
   estoqueView.setChangeListener(() => {
-    invalidateViews(['estoque', 'produtos', 'orders']);
+    invalidateViews(['estoque', 'produtos', 'orders', 'inventario']);
   });
 
   // Importar / exportar planilha (CSV) — módulo carregado sob demanda

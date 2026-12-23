@@ -639,6 +639,18 @@ Registro das correções, evoluções e melhorias aplicadas ao sistema ao longo 
   - Adicionado botão **Duplicar** nos modos **Grade (Cards)** e **Tabela** da aba **Produtos**.
   - `buildDuplicatedProductDraft()` + `productForm.openDuplicate()` pré-preenchem Categoria, Tamanho, Detalhes e Foto com sufixo **`(Cópia)`** no título (sem duplicar o sufixo), limpam `id` e **Valor / Preço (R$)** e colocam foco automático no campo **Título** selecionado (`app.js?v=100`, **318/318** testes passando).
 
+### 76. Produção de Base (PBA) e Baixa Automática de Estoque pela Ficha Técnica
+- **Motor de Fluxo de Inventário (`js/modules/inventoryFlow.js`, `test/inventoryFlow.test.js`):**
+  - Criado módulo dedicado para transformar insumos crus em saldo de Base proporcionalmente ao rendimento (ex.: `800g` Acém + `400g` Peito → `+10 un` Blend 120g) e calcular baixas/estornos automáticos a partir da Ficha Técnica.
+  - Regra de limite segura: o saldo trava em `0` (nunca fica negativo) e exibe toast âmbar discreto indicando insumos zerados.
+  - Bases referenciadas em Fichas Técnicas consomem primeiro do saldo pronto da Base e explodem apenas eventual saldo faltante nos insumos crus componentes.
+- **Modal "Produzir" no Inventário e Chave por Brand (`js/modules/inventoryView.js`, `js/modules/brandConfig.js`, `js/modules/settingsView.js`, `css/styles.css`, `index.html`):**
+  - Adicionada ação **Produzir** em cada linha de Base (`PBA`) com modal `#produceBaseModal` (atalhos `0,5x`, `1x`, `2x`, `3x` e tabela de consumo proporcional em tempo real).
+  - Adicionada chave por marca `identidade.baixaAutomaticaEstoque` (padrão `false`) em **Configurações > Categorias & Operação**, preservando o comportamento atual até ser ativada por marca.
+- **Integração em Produção e Pedidos (`js/modules/estoqueView.js`, `js/modules/orderForm.js`, `js/modules/orderList.js`, `js/app.js`):**
+  - Itens de Pronta Entrega abatem insumos ao registrar Produção (rápida `+1`/`+5`/`+10`, avulsa ou em lote) e estornam ao excluir o registro; corrigido parâmetro `produtoId` em `quickProduce`.
+  - Itens Feito na Hora / Sob Encomenda abatem insumos ao Concluir o pedido e estornam ao reabrir, cancelar ou excluir pedido concluído, invalidando automaticamente a aba **Inventário** (`app.js?v=101`, CSS inline recompilado, **324/324** testes passando).
+
 ---
 
 > **Nota:** o histórico antigo destes documentos fica preservado no git (versões anteriores da branch `main`).

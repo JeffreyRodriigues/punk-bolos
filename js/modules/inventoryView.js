@@ -12,6 +12,7 @@
 import * as storage from './storage.js';
 import * as inventory from './inventory.js';
 import * as base from './base.js';
+import * as inventoryFlow from './inventoryFlow.js';
 import { openExcelImportModal } from './excelModal.js';
 import { showToast } from './toast.js';
 import { formatCurrency, formatPrecise } from '../utils/money.js';
@@ -49,8 +50,14 @@ invDeleteModal?.querySelectorAll('[data-close-inv-delete-modal]').forEach((el) =
 
 // Fechar modal com Esc
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && invDeleteModal?.classList.contains('open')) {
-    closeDeleteModal();
+  if (event.key === 'Escape') {
+    if (invDeleteModal?.classList.contains('open')) {
+      closeDeleteModal();
+    }
+    const produceModal = document.getElementById('produceBaseModal');
+    if (produceModal?.classList.contains('open')) {
+      closeProduceBaseModal();
+    }
   }
 });
 
@@ -636,6 +643,7 @@ function renderBaseRow(b) {
   const tdAcoes = document.createElement('td');
   tdAcoes.className = 'inv-actions';
   tdAcoes.append(
+    createTextActionBtn('Produzir', () => openProduceBaseModal(b), 'action-ok'),
     createTextActionBtn('Editar', () => openEditBase(b)),
     createTextActionBtn('Excluir', () => openDeleteModal('base', b), 'action-danger')
   );
@@ -1378,5 +1386,217 @@ if (baseModal) {
   baseModal.querySelectorAll('[data-close-modal]').forEach((el) => {
     el.addEventListener('click', () => closeModalBase());
   });
+}
+
+/* ============================================================
+   MODAL — Produzir Base (transforma insumos em saldo de Base)
+   ============================================================ */
+
+let producingBase = null;
+
+function showProduceBaseAviso(msg) {
+  const aviso = document.getElementById('produceBaseAviso');
+  if (!aviso) return;
+  aviso.textContent = msg || '';
+  aviso.hidden = !msg;
+}
+
+function renderProduceBasePreview() {
+  if (!producingBase) return;
+  const qtyEl = document.getElementById('produceBaseQty');
+  const tbody = document.getElementById('produceBasePreviewBody');
+  const summaryEl = document.getElementById('produceBaseResultSummary');
+  const warnEl = document.getElementById('produceBaseShortageWarn');
+  const confirmBtn = document.getElementById('btnConfirmProduceBase');
+  if (!tbody) return;
+
+  const qty = Number(qtyEl ? qtyEl.value : 0);
+  const insumos = inventory.getInsumos();
+  const preview = inventoryFlow.previewBaseProduction(producingBase, qty, insumos);
+  const rendUn = producingBase.rendimentoUnidade || 'unidade';
+
+  if (summaryEl) {
+    if (preview.valid) {
+      summaryEl.innerHTML =
+        `<span>Saldo da base: <strong>${inventoryFlow.formatQty(preview.baseAntes)} ${rendUn}</strong> -> <strong>${inventoryFlow.formatQty(preview.baseDepois)} ${rendUn}</strong></span>` +
+        `<span>Lote: <strong>+${inventoryFlow.formatQty(preview.quantidadeProduzida)} ${rendUn}</strong> (${inventoryFlow.formatQty(preview.fator)}x receita)</span>`;
+    } else {
+      summaryEl.innerHTML = `<span>Informe uma quantidade maior que zero para calcular o consumo.</span>`;
+    }
+  }
+
+  tbody.innerHTML = '';
+  if (!preview.valid || preview.items.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.style.textAlign = 'center';
+    td.style.color = 'var(--color-text-muted)';
+    td.textContent = !preview.valid
+      ? 'Informe a quantidade desejada acima.'
+      : 'Esta base não possui insumos componentes cadastrados.';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  } else {
+    preview.items.forEach((it) => {
+      const tr = document.createElement('tr');
+      if (it.insuficiente) tr.classList.add('is-short');
+
+      const tdNome = document.createElement('td');
+      tdNome.textContent = it.nome;
+      if (it.insuficiente) {
+        const tag = document.createElement('span');
+        tag.className = 'produce-base-short-badge';
+        tag.textContent = 'Zera saldo';
+        tdNome.appendChild(tag);
+      }
+
+      const tdAntes = document.createElement('td');
+      tdAntes.className = 'inv-num';
+      tdAntes.textContent = `${inventoryFlow.formatQty(it.estoqueAntes)} ${it.unidade}`;
+
+      const tdCons = document.createElement('td');
+      tdCons.className = 'inv-num';
+      tdCons.textContent = `-${inventoryFlow.formatQty(it.consumo)} ${it.unidade}`;
+
+      const tdDepois = document.createElement('td');
+      tdDepois.className = 'inv-num';
+      tdDepois.innerHTML = `<strong>${inventoryFlow.formatQty(it.estoqueDepois)} ${it.unidade}</strong>`;
+
+      tr.append(tdNome, tdAntes, tdCons, tdDepois);
+      tbody.appendChild(tr);
+    });
+  }
+
+  if (warnEl) {
+    if (preview.valid && preview.hasShortage) {
+      const faltantes = preview.items
+        .filter((i) => i.insuficiente)
+        .map((i) => `${i.nome} (faltam ${inventoryFlow.formatQty(i.faltante)} ${i.unidade})`)
+        .join(', ');
+      warnEl.textContent = `Estoque insuficiente em: ${faltantes}. Ao confirmar, o saldo desses insumos ficará zerado (0) e a produção da base será registrada normalmente.`;
+      warnEl.hidden = false;
+    } else {
+      warnEl.hidden = true;
+      warnEl.textContent = '';
+    }
+  }
+
+  if (confirmBtn) {
+    confirmBtn.disabled = !preview.valid;
+  }
+}
+
+export function openProduceBaseModal(baseObj) {
+  const modal = document.getElementById('produceBaseModal');
+  if (!modal || !baseObj) return;
+
+  producingBase = baseObj;
+  const rend = Number(baseObj.rendimento) || 1;
+  const rendUn = baseObj.rendimentoUnidade || 'unidade';
+
+  const titleEl = document.getElementById('produceBaseModalTitle');
+  const subEl = document.getElementById('produceBaseModalSub');
+  const qtyEl = document.getElementById('produceBaseQty');
+  const unitEl = document.getElementById('produceBaseUnit');
+
+  if (titleEl) titleEl.textContent = `Produzir: ${baseObj.nome}`;
+  if (subEl) {
+    subEl.textContent = `Receita padrão: ${inventoryFlow.formatQty(rend)} ${rendUn}. Informe quanto foi produzido para abater os insumos proporcionalmente.`;
+  }
+  if (qtyEl) qtyEl.value = String(rend);
+  if (unitEl) unitEl.textContent = rendUn;
+  showProduceBaseAviso('');
+
+  renderProduceBasePreview();
+  modal.classList.add('open');
+  document.body.classList.add('modal-open');
+  setTimeout(() => {
+    if (qtyEl) {
+      qtyEl.focus();
+      qtyEl.select();
+    }
+  }, 50);
+}
+
+export function closeProduceBaseModal() {
+  const modal = document.getElementById('produceBaseModal');
+  if (modal) modal.classList.remove('open');
+  document.body.classList.remove('modal-open');
+  producingBase = null;
+  showProduceBaseAviso('');
+}
+
+function handleConfirmProduceBase(event) {
+  event.preventDefault();
+  if (!producingBase) return;
+
+  const qtyEl = document.getElementById('produceBaseQty');
+  const qty = Number(qtyEl ? qtyEl.value : NaN);
+  if (!Number.isFinite(qty) || qty <= 0) {
+    showProduceBaseAviso('Informe uma quantidade produzida maior que zero.');
+    return;
+  }
+
+  const insumos = inventory.getInsumos();
+  const bases = base.getBases();
+  const baseAtual = bases.find((b) => b.id === producingBase.id) || producingBase;
+  const result = inventoryFlow.applyBaseProduction(baseAtual, qty, insumos, bases);
+
+  if (!result.preview.valid) {
+    showProduceBaseAviso('Não foi possível calcular a produção desta base (verifique o rendimento).');
+    return;
+  }
+
+  if (result.preview.items.length > 0) {
+    storage.saveInsumos(result.insumos);
+  }
+  storage.saveBases(result.bases);
+
+  const rendUn = baseAtual.rendimentoUnidade || 'unidade';
+  const baseNome = baseAtual.nome;
+  const shortages = result.preview.items.filter((i) => i.insuficiente);
+
+  closeProduceBaseModal();
+  render();
+  onChange();
+
+  showToast(`+${inventoryFlow.formatQty(qty)} ${rendUn} de "${baseNome}" adicionado ao Inventário!`);
+  if (shortages.length > 0) {
+    const notice = inventoryFlow.formatShortageNotice(shortages);
+    if (notice) showToast(notice, 'warning');
+  }
+}
+
+const produceBaseModal = document.getElementById('produceBaseModal');
+if (produceBaseModal) {
+  produceBaseModal.querySelectorAll('[data-close-produce-base]').forEach((el) => {
+    el.addEventListener('click', () => closeProduceBaseModal());
+  });
+  produceBaseModal.querySelectorAll('[data-produce-mult]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!producingBase) return;
+      const mult = Number(btn.dataset.produceMult) || 1;
+      const rend = Number(producingBase.rendimento) || 1;
+      const qtyEl = document.getElementById('produceBaseQty');
+      if (qtyEl) {
+        qtyEl.value = String(inventoryFlow.round3(rend * mult));
+        renderProduceBasePreview();
+      }
+    });
+  });
+}
+
+const produceBaseQtyEl = document.getElementById('produceBaseQty');
+if (produceBaseQtyEl) {
+  produceBaseQtyEl.addEventListener('input', () => {
+    showProduceBaseAviso('');
+    renderProduceBasePreview();
+  });
+}
+
+const produceBaseForm = document.getElementById('produceBaseForm');
+if (produceBaseForm) {
+  produceBaseForm.addEventListener('submit', handleConfirmProduceBase);
 }
 

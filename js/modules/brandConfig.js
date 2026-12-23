@@ -468,6 +468,7 @@ export function getDefaultBrandSettings() {
       horarioFuncionamento: '',
       lojaPausada: false,
       mensagemPausa: '',
+      baixaAutomaticaEstoque: false,
       rodapeComanda: 'Obrigado pela preferência!',
       textoBoasVindasCardapio: 'Escolha suas delícias fresquinhas de hoje ou monte sua encomenda.',
     },
@@ -605,6 +606,7 @@ export function normalizeBrandSettings(raw) {
     horarioFuncionamento: String(rawId.horarioFuncionamento || '').trim(),
     lojaPausada: Boolean(rawId.lojaPausada),
     mensagemPausa: String(rawId.mensagemPausa || '').trim(),
+    baixaAutomaticaEstoque: Boolean(rawId.baixaAutomaticaEstoque),
     rodapeComanda: String(rawId.rodapeComanda != null ? rawId.rodapeComanda : def.identidade.rodapeComanda).trim(),
     textoBoasVindasCardapio: String(
       rawId.textoBoasVindasCardapio != null ? rawId.textoBoasVindasCardapio : def.identidade.textoBoasVindasCardapio
@@ -960,4 +962,14 @@ export function getDashboardCategories(settings) {
     (c) => c.nome !== 'Adicional' && c.nome !== 'Decoração' && c.nome !== 'Bolo Naked'
   );
   return filtered.length > 0 ? filtered : active;
+}
+
+/**
+ * Indica se a brand ativou a baixa automática de estoque do Inventário pela Ficha Técnica.
+ * @param {Object} settings - Configurações da brand.
+ * @returns {boolean}
+ */
+export function isAutoInventoryDeductionEnabled(settings) {
+  const s = normalizeBrandSettings(settings);
+  return Boolean(s.identidade && s.identidade.baixaAutomaticaEstoque);
 }

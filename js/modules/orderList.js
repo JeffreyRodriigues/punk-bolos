@@ -18,6 +18,7 @@ import * as storage from './storage.js';
 import * as order from './order.js';
 import * as dateFilter from './dateFilter.js';
 import * as brandConfig from './brandConfig.js';
+import * as inventoryFlow from './inventoryFlow.js';
 import { showToast } from './toast.js';
 import { formatCurrency, formatDate } from '../utils/money.js';
 import { formatItemModifiers } from '../utils/describe.js';
@@ -999,6 +1000,9 @@ async function remove(o) {
 
   try {
     await storage.deleteOrder(o.id);
+    if (o && o.status === 'Concluído') {
+      inventoryFlow.revertForOrder(o);
+    }
     render();
     onChange();
     showToast(`Pedido #${o.numero} excluído`);

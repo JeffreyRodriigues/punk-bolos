@@ -15,6 +15,7 @@ import * as storage from './storage.js';
 import * as order from './order.js';
 import * as product from './product.js';
 import * as estoque from './estoque.js';
+import * as inventoryFlow from './inventoryFlow.js';
 import * as customerService from './customerService.js';
 import * as brandConfig from './brandConfig.js';
 import { formatCurrency } from '../utils/money.js';
@@ -990,6 +991,8 @@ function handleSubmit(event) {
 
   const orders = order.getOrders();
   const id = document.getElementById('field-id').value;
+  let prevOrder = null;
+  let savedOrder = null;
 
   if (id) {
     // EDIÇÃO: atualiza o pedido existente mantendo id e número.
@@ -997,16 +1000,19 @@ function handleSubmit(event) {
     // continuam sem abater estoque ao serem apenas editados).
     const index = orders.findIndex((o) => o.id === id);
     if (index !== -1) {
-      orders[index] = {
+      prevOrder = orders[index];
+      savedOrder = {
         ...order.createOrder(data, orders[index].numero),
         id,
         consomeEstoque: orders[index].consomeEstoque !== false,
       };
+      orders[index] = savedOrder;
     }
   } else {
     // CRIAÇÃO: novo pedido com próximo número
     const numero = order.nextOrderNumber(orders);
-    orders.push(order.createOrder(data, numero));
+    savedOrder = order.createOrder(data, numero);
+    orders.push(savedOrder);
   }
 
   // Sincroniza cliente com a base de clientes se for novo ou se tiver contato
@@ -1033,6 +1039,19 @@ function handleSubmit(event) {
   }
 
   storage.save(orders);
+
+  const wasCompleted = Boolean(prevOrder && prevOrder.status === 'Concluído');
+  const isCompleted = Boolean(savedOrder && savedOrder.status === 'Concluído');
+  if (!wasCompleted && isCompleted) {
+    const { shortages } = inventoryFlow.deductForOrder(savedOrder);
+    if (shortages.length > 0) {
+      const notice = inventoryFlow.formatShortageNotice(shortages);
+      if (notice) showToast(notice, 'warning');
+    }
+  } else if (wasCompleted && !isCompleted) {
+    inventoryFlow.revertForOrder(prevOrder);
+  }
+
   closeModal();
   onChange();
   return true;

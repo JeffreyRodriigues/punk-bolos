@@ -7857,6 +7857,146 @@ html.dark .header-store-btn.is-paused {
   display: block;
 }
 
+/* ============================================================
+   PRODUZIR BASE (PBA) — Modal de transformação de insumos
+   ============================================================ */
+
+.produce-base-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: end;
+  margin-bottom: 14px;
+}
+
+.produce-base-qty-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.produce-base-qty-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.produce-base-unit-tag {
+  padding: 0 12px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.produce-base-quick-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.produce-base-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  font-size: 0.88rem;
+  margin-bottom: 12px;
+}
+
+.produce-base-summary strong {
+  color: var(--color-text);
+}
+
+.produce-base-shortage {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #b45309;
+  font-size: 0.83rem;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+
+html.dark .produce-base-shortage {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+.produce-base-preview-wrap {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.produce-base-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.produce-base-preview-table th,
+.produce-base-preview-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.produce-base-preview-table th {
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.produce-base-preview-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.produce-base-preview-table tr.is-short td {
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.produce-base-short-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.18);
+  color: #b45309;
+}
+
+html.dark .produce-base-short-badge {
+  color: #fbbf24;
+}
+
+@media (max-width: 600px) {
+  .produce-base-top {
+    grid-template-columns: 1fr;
+  }
+}
+
+.toast.warning {
+  background: #b45309;
+  color: #ffffff;
+}
+
 
 
 

@@ -13,6 +13,7 @@ import * as storage from './storage.js';
 import * as product from './product.js';
 import * as order from './order.js';
 import * as estoque from './estoque.js';
+import * as inventoryFlow from './inventoryFlow.js';
 import * as dateFilter from './dateFilter.js';
 import * as brandConfig from './brandConfig.js';
 import { showToast } from './toast.js';
@@ -146,23 +147,30 @@ function applySegmentCopy() {
  * @param {string} produtoId - ID do produto.
  * @param {number} amount - Quantidade a adicionar.
  */
-export function quickProduce(productId, amount) {
+export function quickProduce(produtoId, amount) {
   const p = product.getProducts().find((prod) => prod.id === produtoId);
   if (!p) return;
 
   const today = new Date().toISOString().slice(0, 10);
   const meta = getSegmentMeta();
   const producoes = storage.getAllProductions();
-  producoes.push({
+  const novoRegistro = {
     id: generateId(),
     produtoId,
     quantidade: amount,
     data: today,
     observacao: meta.quickObs,
-  });
+  };
+  producoes.push(novoRegistro);
   storage.saveProductions(producoes);
 
+  const { shortages } = inventoryFlow.deductForProductions([novoRegistro]);
+
   showToast(`+${amount} ${estoque.nomeProduto(p)} registrado!`);
+  if (shortages.length > 0) {
+    const notice = inventoryFlow.formatShortageNotice(shortages);
+    if (notice) showToast(notice, 'warning');
+  }
   historyPage = 1;
   onChange();
   updateSaldo();
@@ -605,8 +613,14 @@ function handleSaveFornada(event) {
   producoes.push(...batch);
   storage.saveProductions(producoes);
 
+  const { shortages } = inventoryFlow.deductForProductions(batch);
+
   closeFornadaModal();
   showToast(`${meta.batchToastPrefix} (${batch.length} produtos, ${totalUnidades} un)`);
+  if (shortages.length > 0) {
+    const notice = inventoryFlow.formatShortageNotice(shortages);
+    if (notice) showToast(notice, 'warning');
+  }
   historyPage = 1;
   onChange();
   updateSaldo();
@@ -1070,17 +1084,24 @@ function handleRegister(event) {
   }
 
   const producoes = storage.getAllProductions();
-  producoes.push({
+  const novoRegistro = {
     id: generateId(),
     produtoId,
     quantidade,
     data,
     observacao: obsEl ? String(obsEl.value).trim() : '',
-  });
+  };
+  producoes.push(novoRegistro);
   storage.saveProductions(producoes);
+
+  const { shortages } = inventoryFlow.deductForProductions([novoRegistro]);
 
   closeProducaoModal();
   showToast(getSegmentMeta().singleToastOk);
+  if (shortages.length > 0) {
+    const notice = inventoryFlow.formatShortageNotice(shortages);
+    if (notice) showToast(notice, 'warning');
+  }
   historyPage = 1;
   onChange();
   updateSaldo();
@@ -1097,6 +1118,7 @@ async function handleConfirmDelete() {
 
   try {
     await storage.deleteProduction(pr.id);
+    inventoryFlow.revertForProduction(pr);
     closeDeleteModal();
     showToast('Produção excluída.');
     renderHistory();
