@@ -709,10 +709,14 @@ function renderBaseRows() {
     precoEl.title = 'Custo total de produção da base e seu rendimento';
     precoEl.setAttribute('data-label', 'Custo da base');
 
+    const costWrap = document.createElement('div');
+    costWrap.className = 'base-componente-cost-wrap';
+    costWrap.setAttribute('data-label', 'Quanto custou');
+
     const costEl = document.createElement('span');
     costEl.className = 'base-componente-cost';
     costEl.title = 'Custo proporcional desta base no produto';
-    costEl.setAttribute('data-label', 'Quanto custou');
+    costWrap.append(costEl, convEl);
 
     const del = document.createElement('button');
     del.type = 'button';
@@ -728,7 +732,7 @@ function renderBaseRows() {
     const uso = document.createElement('div');
     uso.className = 'base-componente-uso';
     uso.setAttribute('data-label', 'Quantidade utilizada');
-    uso.append(qtd, unitEl, unitSel, convEl);
+    uso.append(qtd, unitEl, unitSel);
 
     function syncBaseUnits(b) {
       if (!b) {
@@ -840,7 +844,7 @@ function renderBaseRows() {
       updatePreview();
     });
 
-    linha.append(sel, uso, precoEl, costEl, del);
+    linha.append(sel, uso, precoEl, costWrap, del);
     wrap.appendChild(linha);
 
     atualizarLinha();
@@ -950,10 +954,14 @@ function renderIngredienteRows() {
     precoEl.title = 'Preço do pacote e quantidade da embalagem (base de custo)';
     precoEl.setAttribute('data-label', 'Custo e gramas da embalagem');
 
+    const costWrap = document.createElement('div');
+    costWrap.className = 'base-componente-cost-wrap';
+    costWrap.setAttribute('data-label', 'Quanto custou');
+
     const costEl = document.createElement('span');
     costEl.className = 'base-componente-cost';
     costEl.title = 'Custo proporcional deste item';
-    costEl.setAttribute('data-label', 'Quanto custou');
+    costWrap.append(costEl, convEl);
 
     const del = document.createElement('button');
     del.type = 'button';
@@ -969,7 +977,7 @@ function renderIngredienteRows() {
     const uso = document.createElement('div');
     uso.className = 'base-componente-uso';
     uso.setAttribute('data-label', 'Quantidade utilizada');
-    uso.append(qtd, unitEl, unitSel, convEl);
+    uso.append(qtd, unitEl, unitSel);
 
     function syncInsumoUnits(ins) {
       if (!ins) {
@@ -1079,7 +1087,7 @@ function renderIngredienteRows() {
       updatePreview();
     });
 
-    linha.append(sel, uso, precoEl, costEl, del);
+    linha.append(sel, uso, precoEl, costWrap, del);
     wrap.appendChild(linha);
 
     atualizarLinha();

@@ -471,6 +471,10 @@
     text-align: left;
   }
 
+  .base-componente-row .base-componente-cost-wrap {
+    align-items: flex-start;
+  }
+
   .base-componente-row .base-componente-preco::before,
   .base-componente-row .base-componente-cost::before {
     content: attr(data-label) ": ";
