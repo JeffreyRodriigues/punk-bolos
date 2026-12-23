@@ -1401,28 +1401,81 @@ function showProduceBaseAviso(msg) {
   aviso.hidden = !msg;
 }
 
+function formatShortUnit(unit) {
+  return unit === 'unidade' ? 'un' : (unit || 'un');
+}
+
+function renderProduceBaseMultiples(baseObj) {
+  const wrap = document.getElementById('produceBaseMultiples');
+  if (!wrap || !baseObj) return;
+
+  const rend = Number(baseObj.rendimento) || 1;
+  const shortUn = formatShortUnit(baseObj.rendimentoUnidade);
+  const factors = [1, 2, 3, 5, 10];
+  wrap.innerHTML = '';
+
+  factors.forEach((mult) => {
+    const targetQty = inventoryFlow.round3(rend * mult);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'produce-base-mult-btn';
+    btn.dataset.produceMult = String(mult);
+    btn.dataset.produceQty = String(targetQty);
+    btn.innerHTML = `<strong>${mult}x</strong> <span>(${inventoryFlow.formatQty(targetQty)} ${shortUn})</span>`;
+    btn.addEventListener('click', () => {
+      const qtyEl = document.getElementById('produceBaseQty');
+      if (qtyEl) {
+        qtyEl.value = String(targetQty);
+        showProduceBaseAviso('');
+        renderProduceBasePreview();
+      }
+    });
+    wrap.appendChild(btn);
+  });
+}
+
 function renderProduceBasePreview() {
   if (!producingBase) return;
   const qtyEl = document.getElementById('produceBaseQty');
+  const subEl = document.getElementById('produceBaseModalSub');
   const tbody = document.getElementById('produceBasePreviewBody');
-  const summaryEl = document.getElementById('produceBaseResultSummary');
   const warnEl = document.getElementById('produceBaseShortageWarn');
   const confirmBtn = document.getElementById('btnConfirmProduceBase');
+  const decBtn = document.getElementById('btnProduceBaseDec');
   if (!tbody) return;
 
   const qty = Number(qtyEl ? qtyEl.value : 0);
+  const rend = Number(producingBase.rendimento) || 1;
   const insumos = inventory.getInsumos();
   const preview = inventoryFlow.previewBaseProduction(producingBase, qty, insumos);
   const rendUn = producingBase.rendimentoUnidade || 'unidade';
+  const shortUn = formatShortUnit(rendUn);
 
-  if (summaryEl) {
+  if (subEl) {
     if (preview.valid) {
-      summaryEl.innerHTML =
-        `<span>Saldo da base: <strong>${inventoryFlow.formatQty(preview.baseAntes)} ${rendUn}</strong> -> <strong>${inventoryFlow.formatQty(preview.baseDepois)} ${rendUn}</strong></span>` +
-        `<span>Lote: <strong>+${inventoryFlow.formatQty(preview.quantidadeProduzida)} ${rendUn}</strong> (${inventoryFlow.formatQty(preview.fator)}x receita)</span>`;
+      subEl.textContent =
+        `Receita: ${inventoryFlow.formatQty(rend)} ${shortUn} · Saldo: ${inventoryFlow.formatQty(preview.baseAntes)} ${shortUn} -> ${inventoryFlow.formatQty(preview.baseDepois)} ${shortUn} (${preview.fator}x)`;
     } else {
-      summaryEl.innerHTML = `<span>Informe uma quantidade maior que zero para calcular o consumo.</span>`;
+      subEl.textContent =
+        `Receita: ${inventoryFlow.formatQty(rend)} ${shortUn} · Saldo atual: ${inventoryFlow.formatQty(preview.baseAntes)} ${shortUn} (informe um múltiplo de ${inventoryFlow.formatQty(rend)} ${shortUn})`;
     }
+  }
+
+  document.querySelectorAll('#produceBaseMultiples .produce-base-mult-btn').forEach((btn) => {
+    const isMatch = preview.valid && Number(btn.dataset.produceMult) === preview.fator;
+    btn.classList.toggle('is-active', isMatch);
+  });
+
+  if (decBtn) {
+    decBtn.disabled = !(qty > rend);
+  }
+
+  if (preview.invalidMultiple) {
+    showProduceBaseAviso(
+      `A quantidade deve ser múltipla de ${inventoryFlow.formatQty(rend)} ${shortUn} (ex.: ${inventoryFlow.formatQty(rend)}, ${inventoryFlow.formatQty(rend * 2)}, ${inventoryFlow.formatQty(rend * 3)}...).`
+    );
+  } else {
+    showProduceBaseAviso('');
   }
 
   tbody.innerHTML = '';
@@ -1432,9 +1485,11 @@ function renderProduceBasePreview() {
     td.colSpan = 4;
     td.style.textAlign = 'center';
     td.style.color = 'var(--color-text-muted)';
-    td.textContent = !preview.valid
-      ? 'Informe a quantidade desejada acima.'
-      : 'Esta base não possui insumos componentes cadastrados.';
+    td.textContent = preview.invalidMultiple
+      ? `Escolha ou digite um múltiplo de ${inventoryFlow.formatQty(rend)} ${shortUn}.`
+      : !preview.valid
+        ? 'Informe a quantidade desejada acima.'
+        : 'Esta base não possui insumos componentes cadastrados.';
     tr.appendChild(td);
     tbody.appendChild(tr);
   } else {
@@ -1496,18 +1551,19 @@ export function openProduceBaseModal(baseObj) {
   const rendUn = baseObj.rendimentoUnidade || 'unidade';
 
   const titleEl = document.getElementById('produceBaseModalTitle');
-  const subEl = document.getElementById('produceBaseModalSub');
   const qtyEl = document.getElementById('produceBaseQty');
   const unitEl = document.getElementById('produceBaseUnit');
 
   if (titleEl) titleEl.textContent = `Produzir: ${baseObj.nome}`;
-  if (subEl) {
-    subEl.textContent = `Receita padrão: ${inventoryFlow.formatQty(rend)} ${rendUn}. Informe quanto foi produzido para abater os insumos proporcionalmente.`;
+  if (qtyEl) {
+    qtyEl.min = String(rend);
+    qtyEl.step = String(rend);
+    qtyEl.value = String(rend);
   }
-  if (qtyEl) qtyEl.value = String(rend);
   if (unitEl) unitEl.textContent = rendUn;
   showProduceBaseAviso('');
 
+  renderProduceBaseMultiples(baseObj);
   renderProduceBasePreview();
   modal.classList.add('open');
   document.body.classList.add('modal-open');
@@ -1533,8 +1589,17 @@ function handleConfirmProduceBase(event) {
 
   const qtyEl = document.getElementById('produceBaseQty');
   const qty = Number(qtyEl ? qtyEl.value : NaN);
+  const rend = Number(producingBase.rendimento) || 1;
+  const shortUn = formatShortUnit(producingBase.rendimentoUnidade);
+
   if (!Number.isFinite(qty) || qty <= 0) {
     showProduceBaseAviso('Informe uma quantidade produzida maior que zero.');
+    return;
+  }
+  if (!inventoryFlow.isMultipleOfYield(qty, rend)) {
+    showProduceBaseAviso(
+      `A quantidade deve ser múltipla de ${inventoryFlow.formatQty(rend)} ${shortUn} (ex.: ${inventoryFlow.formatQty(rend)}, ${inventoryFlow.formatQty(rend * 2)}, ${inventoryFlow.formatQty(rend * 3)}...).`
+    );
     return;
   }
 
@@ -1573,17 +1638,33 @@ if (produceBaseModal) {
   produceBaseModal.querySelectorAll('[data-close-produce-base]').forEach((el) => {
     el.addEventListener('click', () => closeProduceBaseModal());
   });
-  produceBaseModal.querySelectorAll('[data-produce-mult]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!producingBase) return;
-      const mult = Number(btn.dataset.produceMult) || 1;
-      const rend = Number(producingBase.rendimento) || 1;
-      const qtyEl = document.getElementById('produceBaseQty');
-      if (qtyEl) {
-        qtyEl.value = String(inventoryFlow.round3(rend * mult));
-        renderProduceBasePreview();
-      }
-    });
+}
+
+const btnProduceBaseDec = document.getElementById('btnProduceBaseDec');
+if (btnProduceBaseDec) {
+  btnProduceBaseDec.addEventListener('click', () => {
+    if (!producingBase) return;
+    const rend = Number(producingBase.rendimento) || 1;
+    const qtyEl = document.getElementById('produceBaseQty');
+    if (!qtyEl) return;
+    const curr = Number(qtyEl.value) || rend;
+    const nextMult = Math.max(1, Math.ceil(curr / rend - 1e-6) - 1);
+    qtyEl.value = String(inventoryFlow.round3(rend * nextMult));
+    renderProduceBasePreview();
+  });
+}
+
+const btnProduceBaseInc = document.getElementById('btnProduceBaseInc');
+if (btnProduceBaseInc) {
+  btnProduceBaseInc.addEventListener('click', () => {
+    if (!producingBase) return;
+    const rend = Number(producingBase.rendimento) || 1;
+    const qtyEl = document.getElementById('produceBaseQty');
+    if (!qtyEl) return;
+    const curr = Number(qtyEl.value) || 0;
+    const nextMult = Math.max(1, Math.floor(curr / rend + 1e-6) + 1);
+    qtyEl.value = String(inventoryFlow.round3(rend * nextMult));
+    renderProduceBasePreview();
   });
 }
 

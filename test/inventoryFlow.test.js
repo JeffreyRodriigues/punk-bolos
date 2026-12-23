@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  isMultipleOfYield,
   previewBaseProduction,
   applyBaseProduction,
   calculateProductConsumption,
@@ -57,20 +58,44 @@ const PREC_DUPLO = {
   ],
 };
 
-test('applyBaseProduction: transforma 1.200g de 2 carnes em 10 unidades de Blend 120g (e suporta 0.5x)', () => {
+test('applyBaseProduction: transforma 1.200g de 2 carnes em múltiplos inteiros do rendimento e rejeita frações', () => {
   // 1 lote completo (10 unidades) -> abate 800g Acém e 400g Peito
   const res10 = applyBaseProduction(BASE_BLEND_120, 10, INSUMOS_BASE, [BASE_BLEND_120]);
   assert.equal(res10.preview.valid, true);
+  assert.equal(res10.preview.fator, 1);
   assert.equal(res10.preview.hasShortage, false);
   assert.equal(res10.bases[0].estoqueAtual, 10);
   assert.equal(res10.insumos.find((i) => i.id === 'ins_acem').estoqueAtual, 200);
   assert.equal(res10.insumos.find((i) => i.id === 'ins_peito').estoqueAtual, 100);
 
-  // Meio lote (5 unidades) -> abate 400g Acém e 200g Peito proporcionalmente
+  // Fração não múltipla (5 unidades para rendimento 10) -> rejeitada
   const prev5 = previewBaseProduction(BASE_BLEND_120, 5, INSUMOS_BASE);
-  assert.equal(prev5.items[0].consumo, 400);
-  assert.equal(prev5.items[1].consumo, 200);
-  assert.equal(prev5.baseDepois, 5);
+  assert.equal(prev5.valid, false);
+  assert.equal(prev5.invalidMultiple, true);
+
+  // Base de disco 180g: aceita 180, 360, 900 e rejeita 90 e 200
+  const baseDisco180 = {
+    id: 'base_180',
+    nome: 'Disco 180g',
+    rendimento: 180,
+    rendimentoUnidade: 'g',
+    estoqueAtual: 0,
+    componentes: [{ insumoId: 'ins_acem', quantidade: 180 }],
+  };
+  assert.equal(isMultipleOfYield(180, 180), true);
+  assert.equal(isMultipleOfYield(360, 180), true);
+  assert.equal(isMultipleOfYield(900, 180), true);
+  assert.equal(isMultipleOfYield(90, 180), false);
+  assert.equal(isMultipleOfYield(200, 180), false);
+
+  const prev360 = previewBaseProduction(baseDisco180, 360, INSUMOS_BASE);
+  assert.equal(prev360.valid, true);
+  assert.equal(prev360.fator, 2);
+  assert.equal(prev360.items[0].consumo, 360);
+
+  const prev200 = previewBaseProduction(baseDisco180, 200, INSUMOS_BASE);
+  assert.equal(prev200.valid, false);
+  assert.equal(prev200.invalidMultiple, true);
 });
 
 test('applyBaseProduction: trava estoque de insumo em 0 e sinaliza falta quando saldo é insuficiente', () => {

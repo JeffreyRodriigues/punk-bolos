@@ -33,7 +33,25 @@ export function formatQty(n) {
 }
 
 /**
+ * Verifica se a quantidade informada é um múltiplo inteiro positivo do rendimento da base.
+ * @param {number} quantidade
+ * @param {number} rendimento
+ * @returns {boolean}
+ */
+export function isMultipleOfYield(quantidade, rendimento) {
+  const qtd = Number(quantidade);
+  const rend = Number(rendimento);
+  if (!Number.isFinite(qtd) || !Number.isFinite(rend) || !(qtd > 0) || !(rend > 0)) {
+    return false;
+  }
+  const ratio = qtd / rend;
+  const nearest = Math.round(ratio);
+  return nearest >= 1 && Math.abs(ratio - nearest) < 1e-6;
+}
+
+/**
  * Calcula a prévia de produção de uma Base (PBA) a partir dos seus insumos.
+ * Exige que a quantidade produzida seja múltiplo inteiro positivo do rendimento da base.
  * @param {Object} baseObj - Base a produzir.
  * @param {number} quantidadeProduzida - Quantidade desejada (na unidade de rendimento da base).
  * @param {Array<Object>} insumos - Lista atual de insumos do inventário.
@@ -44,10 +62,13 @@ export function previewBaseProduction(baseObj, quantidadeProduzida, insumos = []
   const rendimento = Number(baseObj && baseObj.rendimento) || 0;
   const baseAntes = round3((baseObj && baseObj.estoqueAtual) || 0);
   const unidade = (baseObj && baseObj.rendimentoUnidade) || 'unidade';
+  const multipleValid = isMultipleOfYield(qtd, rendimento);
 
-  if (!baseObj || !(qtd > 0) || !(rendimento > 0)) {
+  if (!baseObj || !(qtd > 0) || !(rendimento > 0) || !multipleValid) {
     return {
       valid: false,
+      invalidMultiple: Boolean(baseObj && qtd > 0 && rendimento > 0 && !multipleValid),
+      rendimento,
       quantidadeProduzida: Math.max(0, qtd),
       fator: 0,
       baseAntes,
@@ -58,7 +79,7 @@ export function previewBaseProduction(baseObj, quantidadeProduzida, insumos = []
     };
   }
 
-  const fator = qtd / rendimento;
+  const fator = Math.round(qtd / rendimento);
   const insById = new Map((insumos || []).map((i) => [i.id, i]));
   const items = [];
 
@@ -84,6 +105,8 @@ export function previewBaseProduction(baseObj, quantidadeProduzida, insumos = []
 
   return {
     valid: true,
+    invalidMultiple: false,
+    rendimento,
     quantidadeProduzida: qtd,
     fator,
     baseAntes,
